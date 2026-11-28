@@ -4,6 +4,12 @@
   "description": "Put an animated sprite buddy on any website, with a settings page for visitors. Web components, React wrappers and an npx setup command. Plays Codex pet spritesheets.",
   "license": "MIT",
   "author": "Pranay Kumar Bathini",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pranaybathini/sprite-buddy.git"
+  },
+  "homepage": "https://github.com/pranaybathini/sprite-buddy#readme",
+  "bugs": "https://github.com/pranaybathini/sprite-buddy/issues",
   "type": "module",
   "sideEffects": [
     "./src/element.ts",
