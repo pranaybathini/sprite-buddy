@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sprite-buddy demo</title>
+<link rel="icon" href="data:,">
+<style>:root{color-scheme:light dark}body{margin:0;padding:32px 16px 140px;font:16px/1.5 system-ui,sans-serif}header,#last{max-width:760px;margin:0 auto 24px}</style>
+</head>
+<body>
+<header>
+  <h1>sprite-buddy</h1>
+  <p>Blip, the sample pet, sits in the corner. Drag it, open its menu, or change it below.</p>
+</header>
+<p id="last" role="status"></p>
+<buddy-lab pets="../assets/blip/"></buddy-lab>
+<sprite-buddy pets="../assets/blip/" lines="lines.json"></sprite-buddy>
+<script type="module" src="../dist/browser.js"></script>
+<script type="module">
+  document.querySelector('sprite-buddy').addEventListener('buddy-click', (e) => {
+    document.getElementById('last').textContent = `You clicked ${e.detail.pet.name}.`;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "name": "sprite-buddy",
+  "version": "0.1.0",
+  "description": "Put an animated sprite buddy on any website, with a settings page for visitors. Web components, React wrappers and an npx setup command. Plays Codex pet spritesheets.",
+  "license": "MIT",
+  "author": "Pranay Kumar Bathini",
+  "type": "module",
+  "sideEffects": ["./src/element.ts", "./src/browser.ts", "./dist/element.js", "./dist/browser.js", "./dist/react.js", "./dist/chunk-*.js"],
+  "keywords": ["sprite", "pet", "companion", "mascot", "spritesheet", "codex", "codex-pet", "web-component", "custom-elements", "react", "nextjs", "astro", "vite"],
+  "files": ["dist", "assets", "CHANGELOG.md"],
+  "bin": { "sprite-buddy": "dist/cli.js" },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./element": { "types": "./dist/element.d.ts", "default": "./dist/element.js" },
+    "./react": { "types": "./dist/react.d.ts", "default": "./dist/react.js" },
+    "./browser": { "types": "./dist/browser.d.ts", "default": "./dist/browser.js" },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/browser.js",
+  "jsdelivr": "./dist/browser.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check:package": "publint && attw --pack . --profile esm-only",
+    "sample": "node scripts/make-sample-pet.mjs",
+    "demo": "npm run build && node scripts/serve.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run check:package"
+  },
+  "peerDependencies": { "react": ">=18", "sharp": ">=0.33" },
+  "peerDependenciesMeta": { "react": { "optional": true }, "sharp": { "optional": true } },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "fake-indexeddb": "^6.0.0",
+    "jsdom": "^26.0.0",
+    "publint": "^0.3.0",
+    "react": "^19.0.0",
+    "sharp": "^0.34.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  }
+}

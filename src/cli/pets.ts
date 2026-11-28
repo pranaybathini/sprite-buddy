@@ -1,0 +1,103 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { analyzeSheet, SheetError, sheetRowCount } from '../core/analyze';
+import { PET_STATES, type Pet } from '../core/types';
+import { assertWritable, fileInFolder, MAX_SHEET_BYTES, readJson, safeId } from './files';
+import { imageInfo } from './image';
+
+type Sharp = (input: Buffer) => any;
+
+/** `sharp` is optional. It adds optimising and frame counting when the project has it. */
+export async function findSharp(): Promise<Sharp | null> {
+  try {
+    return ((await import('sharp' as string)) as { default: Sharp }).default;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads and validates an untrusted pet folder. */
+export async function readPet(folder: string, sharp: Sharp | null) {
+  const metaPath = path.join(folder, 'pet.json');
+  if (!fs.existsSync(metaPath)) throw new SheetError(`No pet.json in ${folder}.`);
+  const meta = readJson(fileInFolder(folder, 'pet.json'));
+  const sheetPath = fileInFolder(folder, typeof meta.spritesheetPath === 'string' ? meta.spritesheetPath : 'spritesheet.webp');
+  if (fs.statSync(sheetPath).size > MAX_SHEET_BYTES) throw new SheetError('The spritesheet is larger than 20 MB.');
+  const buffer = fs.readFileSync(sheetPath);
+  const info = imageInfo(buffer);
+  const rowCount = sheetRowCount(info.width, info.height);
+  let rows: Pet['rows'] | undefined;
+  if (sharp) {
+    const { data, info: raw } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    rows = analyzeSheet({ data, width: raw.width, height: raw.height });
+  }
+  const id = safeId(meta.id, path.basename(path.resolve(folder)));
+  const name = typeof meta.displayName === 'string' ? meta.displayName : typeof meta.name === 'string' ? meta.name : id;
+  return { id, name: name.slice(0, 48), meta, buffer, info, rowCount, rows };
+}
+
+export interface ListEntry {
+  id: string;
+  name: string;
+  path: string;
+}
+
+export function readList(petsDir: string): ListEntry[] {
+  const file = path.join(petsDir, 'index.json');
+  if (!fs.existsSync(file)) return [];
+  const { pets } = readJson(file);
+  if (!Array.isArray(pets)) throw new SheetError(`${file} needs a "pets" array.`);
+  return pets.filter((p): p is ListEntry => !!p && typeof p === 'object' && typeof (p as ListEntry).id === 'string');
+}
+
+function writeList(root: string, petsDir: string, pets: ListEntry[]) {
+  const file = path.join(petsDir, 'index.json');
+  assertWritable(root, file);
+  fs.writeFileSync(file, JSON.stringify({ pets }, null, 2) + '\n');
+}
+
+/** Copies a pet into the site's pets folder and lists it in index.json. */
+export async function addPet(folder: string, opts: { root: string; petsDir: string; force?: boolean; dryRun?: boolean; sharp?: Sharp | null }) {
+  const sharp = opts.sharp === undefined ? await findSharp() : opts.sharp;
+  const pet = await readPet(folder, sharp);
+  const dir = path.join(opts.petsDir, pet.id);
+  const list = readList(opts.petsDir);
+  if (fs.existsSync(dir) && !opts.force) throw new SheetError(`${dir} already exists. Use --force to replace it.`);
+
+  let sheet: Buffer = pet.buffer;
+  let sheetName = `spritesheet.${pet.info.type}`;
+  if (sharp) {
+    const optimised: Buffer = await sharp(pet.buffer).webp({ quality: 88, alphaQuality: 95, effort: 6 }).toBuffer();
+    if (optimised.length < sheet.length) [sheet, sheetName] = [optimised, 'spritesheet.webp'];
+  }
+  const manifest = {
+    id: pet.id,
+    displayName: pet.name,
+    ...(typeof pet.meta.description === 'string' ? { description: pet.meta.description.slice(0, 280) } : {}),
+    spriteVersionNumber: pet.rowCount === 11 ? 2 : 1,
+    spritesheetPath: sheetName,
+    ...(pet.rows ? { frameCounts: PET_STATES.map((s) => pet.rows![s].frames) } : {}),
+  };
+  if (!opts.dryRun) {
+    for (const file of [sheetName, 'pet.json']) assertWritable(opts.root, path.join(dir, file));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, sheetName), sheet);
+    fs.writeFileSync(path.join(dir, 'pet.json'), JSON.stringify(manifest, null, 2) + '\n');
+    const entry = { id: pet.id, name: pet.name, path: `${pet.id}/` };
+    writeList(opts.root, opts.petsDir, [...list.filter((p) => p.id !== pet.id), entry]);
+  }
+  return { ...pet, dir, bytes: sheet.length, optimised: !!sharp };
+}
+
+/** Removes a listed pet. Only the files this tool writes are deleted. */
+export function removePet(id: string, opts: { root: string; petsDir: string }) {
+  const list = readList(opts.petsDir);
+  if (!list.some((p) => p.id === id) || id !== safeId(id)) throw new SheetError(`No pet called "${id}" in ${opts.petsDir}.`);
+  const dir = path.join(opts.petsDir, id);
+  if (fs.existsSync(dir)) {
+    assertWritable(opts.root, dir);
+    for (const file of ['pet.json', 'spritesheet.webp', 'spritesheet.png']) fs.rmSync(path.join(dir, file), { force: true });
+    if (!fs.readdirSync(dir).length) fs.rmdirSync(dir);
+  }
+  writeList(opts.root, opts.petsDir, list.filter((p) => p.id !== id));
+}
