@@ -52,12 +52,14 @@ export function rowsFromCounts(counts: readonly number[]): Pet['rows'] {
  * Pure function over RGBA bytes, so it runs in the browser (canvas) and in Node (sharp).
  */
 export function analyzeSheet(img: RawImage): Pet['rows'] {
-  sheetRowCount(img.width, img.height);
+  const rowCount = sheetRowCount(img.width, img.height);
   const counts = PET_STATES.map((_, row) => {
     let frames = 0;
     while (frames < COLS && filled(img, frames, row)) frames++;
     return frames;
   });
+  // many version 2 sheets keep a neutral front pose after the six idle frames; it is not part of the loop
+  if (rowCount === ROWS_V2 && counts[0] === 7) counts[0] = 6;
   if (counts[0] < 2 && counts[1] < 2) {
     throw new SheetError('This sheet looks empty because the first rows have no pet frames in them.');
   }

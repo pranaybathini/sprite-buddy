@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fileInFolder, safeId } from '../src/cli/files';
 import { imageInfo } from '../src/cli/image';
-import { runInit } from '../src/cli/init';
+import { addImport, runInit } from '../src/cli/init';
 import { addPet, readList, removePet } from '../src/cli/pets';
 import { detectProject } from '../src/cli/project';
 
@@ -87,9 +87,26 @@ describe('add and remove', () => {
     expect(() => removePet('..', opts())).toThrow(/No pet/);
   });
 
+  it('keeps declared frame counts when sharp is missing', async () => {
+    await addPet(blip, { ...opts(), sharp: null });
+    expect(JSON.parse(read('public/pets/blip/pet.json')).frameCounts).toHaveLength(9);
+  });
+
   it('writes nothing on a dry run', async () => {
     await addPet(blip, { ...opts(), sharp: null, dryRun: true });
     expect(fs.existsSync(path.join(tmp, 'public'))).toBe(false);
+  });
+});
+
+describe('adding an import', () => {
+  const line = "import Buddy from './_buddy/Buddy';";
+  it('follows the last whole import, with or without semicolons', () => {
+    const source = "import a from 'a'\nimport {\n  b,\n} from 'b'\nimport './c.css'\n\nexport default function L() {\n  const x = 1;\n}\n";
+    expect(addImport(source, line)).toContain(`import './c.css'\n${line}\n\nexport default`);
+  });
+  it('stays below comments and directives when there are no imports', () => {
+    expect(addImport("// layout\n'use client';\nexport default 1;\n", line)).toBe(`// layout\n'use client';\n${line}\n\nexport default 1;\n`);
+    expect(addImport('export default 1;\n', line).startsWith(line)).toBe(true);
   });
 });
 

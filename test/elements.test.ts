@@ -7,8 +7,8 @@ import { COUNTS, serve } from './helpers';
 
 const files = {
   '/pets/index.json': { pets: [{ id: 'a', name: 'Ay' }, { id: 'b', name: '<img src=x onerror=alert(1)>' }] },
-  '/pets/a/pet.json': { id: 'a', displayName: 'Ay', frameCounts: COUNTS },
-  '/pets/b/pet.json': { id: 'b', displayName: '<img src=x onerror=alert(1)>', description: '<script>1</script>', frameCounts: COUNTS },
+  '/pets/a/pet.json': { id: 'a', displayName: 'Ay', spriteVersionNumber: 2, frameCounts: COUNTS },
+  '/pets/b/pet.json': { id: 'b', displayName: '<img src=x onerror=alert(1)>', description: '<script>1</script>', spriteVersionNumber: 2, frameCounts: COUNTS },
 };
 const shadow = (el: Element) => el.shadowRoot!;
 const $ = <T extends Element = HTMLElement>(el: Element, selector: string) => shadow(el).querySelector(selector) as T;
@@ -78,6 +78,38 @@ describe('<sprite-buddy>', () => {
     expect(shadow(el).querySelector('img, script')).toBeNull();
   });
 
+  it('has no member named like an attribute, so frameworks set attributes', () => {
+    for (const tag of ['sprite-buddy', 'buddy-lab']) {
+      const el = document.createElement(tag);
+      for (const name of ['pets', 'pet', 'size', 'wander', 'lines', 'labUrl', 'hideOn', 'inline', 'theme']) {
+        el.setAttribute(name, 'x');
+        expect(name in el, `${tag}.${name}`).toBe(false);
+      }
+      document.body.append(el);
+      for (const name of ['pet', 'lines', 'inline']) expect(name in el, `${tag}.${name} once connected`).toBe(false);
+    }
+  });
+
+  it('keeps wandering after a click and stops every timer when removed', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    try {
+      const el = mount('<sprite-buddy wander></sprite-buddy>');
+      await vi.waitFor(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+        expect($(el, '.pet')).toBeTruthy();
+      });
+      const timers = () => (el as unknown as { timers: Record<string, unknown> }).timers;
+      $(el, '.pet').click();
+      expect(timers().wander).toBeDefined();
+      $(el, '.tool').click();
+      el.remove();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('stays away on pages it is told to', async () => {
     const el = mount('<sprite-buddy hide-on="/"></sprite-buddy>');
     await new Promise((r) => setTimeout(r, 50));
@@ -116,6 +148,17 @@ describe('<buddy-lab>', () => {
     expect(getSettings().wander).toBe(true);
     expect($(el, '[data-key="wander"]').getAttribute('aria-checked')).toBe('true');
     expect(shadow(el).querySelector('script')).toBeNull();
+  });
+
+  it('renames the suggestion when another sheet is chosen', async () => {
+    const el = mount('<buddy-lab></buddy-lab>');
+    const input = $<HTMLInputElement>(el, 'input[type="file"]');
+    const name = $<HTMLInputElement>(el, 'input[type="text"]');
+    for (const pet of ['cat', 'dog']) {
+      Object.defineProperty(input, 'files', { value: [new File([''], `${pet}-spritesheet.webp`, { type: 'image/webp' })], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await vi.waitFor(() => expect(name.value).toBe(pet));
+    }
   });
 
   it('refuses a pet.json without a spritesheet', async () => {

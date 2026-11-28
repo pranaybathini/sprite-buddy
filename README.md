@@ -174,7 +174,7 @@ A folder with `pet.json` and a spritesheet (WebP or PNG, transparent).
 ```
 
 Rows in order are the nine states above. `frameCounts` (nine numbers) is optional and added by
-`add` when `sharp` is available.
+`add` when `sharp` is available. The pixels are only skipped when `spriteVersionNumber` is also set.
 
 ## Good to know
 

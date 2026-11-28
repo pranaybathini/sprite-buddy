@@ -5,7 +5,7 @@
   "license": "MIT",
   "author": "Pranay Kumar Bathini",
   "type": "module",
-  "sideEffects": ["./src/element.ts", "./src/browser.ts", "./dist/element.js", "./dist/browser.js", "./dist/react.js", "./dist/chunk-*.js"],
+  "sideEffects": ["./src/element.ts", "./src/browser.ts", "./src/browser-defaults.ts", "./dist/element.js", "./dist/browser.js", "./dist/react.js", "./dist/chunk-*.js"],
   "keywords": ["sprite", "pet", "companion", "mascot", "spritesheet", "codex", "codex-pet", "web-component", "custom-elements", "react", "nextjs", "astro", "vite"],
   "files": ["dist", "assets", "CHANGELOG.md"],
   "bin": { "sprite-buddy": "dist/cli.js" },

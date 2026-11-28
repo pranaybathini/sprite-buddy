@@ -68,6 +68,7 @@ export class BuddyLabElement extends BuddyBase {
   private shown?: Pet;
   private state: PetState = 'idle';
   private file?: File;
+  private suggested = '';
   private token = 0;
 
   connectedCallback() {
@@ -313,7 +314,8 @@ export class BuddyLabElement extends BuddyBase {
         this.say('The pet.json could not be read, so type a name instead.', true);
       }
     }
-    if (!parts.name.value) parts.name.value = name.slice(0, 48);
+    // replace an earlier suggestion, never something the visitor typed
+    if (!parts.name.value || parts.name.value === this.suggested) parts.name.value = this.suggested = name.slice(0, 48);
   }
 
   private async add(e: Event) {

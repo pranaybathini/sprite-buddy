@@ -19,6 +19,7 @@ const doc = (body: string) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buddy lab</title>
+<link rel="icon" href="data:,">
 <style>:root{color-scheme:light dark}body{margin:0;padding:32px 16px 64px;font-family:system-ui,sans-serif}h1{max-width:760px;margin:0 auto 24px}</style>
 </head>
 <body>
@@ -37,6 +38,22 @@ function beforeBody(source: string, lines: string[]) {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const block = lines.map((l) => `${indent}  ${l}${eol}`).join('');
   return source.slice(0, at).replace(/[ \t]*$/, '') + (source.slice(0, at).trimEnd() === source.slice(0, lineStart).trimEnd() ? '' : eol) + block + indent + source.slice(at);
+}
+
+/** A whole import statement, with or without a semicolon, possibly spread over lines. */
+const IMPORT = /^import\s+(?:[\w$*{}\s,]+?\s+from\s+)?(['"])[^'"\r\n]+\1[ \t]*;?[ \t]*(?=\r?$)/gm;
+/** Comments and directives such as 'use client', which must stay first. */
+const PROLOGUE = /^(?:\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/|(['"])use [\w ]+\1[ \t]*;?))*[ \t]*(?:\r?\n)?/;
+
+export function addImport(source: string, line: string) {
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  const last = [...source.matchAll(IMPORT)].at(-1);
+  if (last) {
+    const end = last.index + last[0].length;
+    return `${source.slice(0, end)}${eol}${line}${source.slice(end)}`;
+  }
+  const start = PROLOGUE.exec(source)![0].length;
+  return `${source.slice(0, start)}${line}${eol}${eol}${source.slice(start)}`;
 }
 
 const read = (root: string, file: string) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), 'utf8') : null);
@@ -72,12 +89,7 @@ export function planInit(project: Project, packageRoot: string): Plan {
     const target = app ? ['tsx', 'jsx', 'js'].map((e) => `${sourceDir}/layout.${e}`).find((f) => read(root, f) !== null) : undefined;
     if (target) {
       const importLine = "import Buddy from './_buddy/Buddy';";
-      insert(target, ['<Buddy />'], (s) => {
-        const imports = [...s.matchAll(/^import\s[^;]*?;[ \t]*(?=\r?$)/gm)];
-        const end = imports.length ? imports.at(-1)!.index + imports.at(-1)![0].length : 0;
-        const eol = s.includes('\r\n') ? '\r\n' : '\n';
-        return end ? `${s.slice(0, end)}${eol}${importLine}${s.slice(end)}` : `${importLine}${eol}${s}`;
-      });
+      insert(target, ['<Buddy />'], (s) => addImport(s, importLine));
       if (plan.edit) plan.edit.added = [importLine, '<Buddy />'];
     } else if (app) manual('to your root layout', ["import Buddy from './_buddy/Buddy';", '<Buddy />']);
     else manual(`to ${sourceDir}/_app.${ext}`, ["import Buddy from '../components/Buddy';", '<Buddy />   // next to <Component {...pageProps} />']);

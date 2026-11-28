@@ -1,7 +1,6 @@
 /** The single file build for a script tag. It falls back to the sample pet shipped beside it. */
-import { setDefaultPets } from './elements/shared';
+// first, so the default is in place before the elements on the page are upgraded
+import './browser-defaults';
 import './element';
-
-setDefaultPets(new URL('../assets/blip/', import.meta.url).href);
 
 export * from './element';

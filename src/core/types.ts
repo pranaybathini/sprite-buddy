@@ -32,7 +32,7 @@ export interface PetManifest {
   description?: string;
   spritesheetPath?: string;
   spriteVersionNumber?: number;
-  /** Optional filled-frame count for each of the nine rows. Skips reading the pixels. */
+  /** Optional filled-frame count for each of the nine rows. With spriteVersionNumber, skips reading the pixels. */
   frameCounts?: number[];
 }
 

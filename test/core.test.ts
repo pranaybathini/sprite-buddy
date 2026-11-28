@@ -22,7 +22,7 @@ describe('loading', () => {
   });
 
   it('ignores fields of the wrong type', async () => {
-    vi.stubGlobal('fetch', serve({ '/pets/a/pet.json': { id: 7, displayName: {}, spritesheetPath: 3, frameCounts: COUNTS } }));
+    vi.stubGlobal('fetch', serve({ '/pets/a/pet.json': { id: 7, displayName: {}, spritesheetPath: 3, spriteVersionNumber: 1, frameCounts: COUNTS } }));
     await expect(loadPet('/pets/a/pet.json')).resolves.toMatchObject({ id: 'a', name: 'a', rowCount: 9 });
   });
 

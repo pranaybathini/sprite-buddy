@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { analyzeSheet, SheetError, sheetRowCount } from '../core/analyze';
-import { PET_STATES, type Pet } from '../core/types';
+import { COLS, PET_STATES, type Pet } from '../core/types';
 import { assertWritable, fileInFolder, MAX_SHEET_BYTES, readJson, safeId } from './files';
 import { imageInfo } from './image';
 
@@ -70,13 +70,20 @@ export async function addPet(folder: string, opts: { root: string; petsDir: stri
     const optimised: Buffer = await sharp(pet.buffer).webp({ quality: 88, alphaQuality: 95, effort: 6 }).toBuffer();
     if (optimised.length < sheet.length) [sheet, sheetName] = [optimised, 'spritesheet.webp'];
   }
+  // without sharp, keep the counts the pet already declares
+  const declared = pet.meta.frameCounts;
+  const counts = pet.rows
+    ? PET_STATES.map((s) => pet.rows![s].frames)
+    : Array.isArray(declared) && declared.length === PET_STATES.length && declared.every((n) => Number.isInteger(n) && n > 0 && n <= COLS)
+      ? declared
+      : undefined;
   const manifest = {
     id: pet.id,
     displayName: pet.name,
     ...(typeof pet.meta.description === 'string' ? { description: pet.meta.description.slice(0, 280) } : {}),
     spriteVersionNumber: pet.rowCount === 11 ? 2 : 1,
     spritesheetPath: sheetName,
-    ...(pet.rows ? { frameCounts: PET_STATES.map((s) => pet.rows![s].frames) } : {}),
+    ...(counts ? { frameCounts: counts } : {}),
   };
   if (!opts.dryRun) {
     for (const file of [sheetName, 'pet.json']) assertWritable(opts.root, path.join(dir, file));

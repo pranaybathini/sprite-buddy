@@ -57,10 +57,11 @@ export class SpriteBuddyElement extends BuddyBase {
   private tool?: HTMLButtonElement;
   private back?: HTMLButtonElement;
   private player?: PetPlayer;
-  private pet?: Pet;
+  private current?: Pet;
   private abort?: AbortController;
-  private lines: Lines = {};
+  private speech: Lines = {};
   private petToken = 0;
+  private tilesStale = true;
   private styled = false;
   private timers: Record<string, ReturnType<typeof setTimeout> | undefined> = {};
   private frame = 0;
@@ -98,11 +99,11 @@ export class SpriteBuddyElement extends BuddyBase {
   disconnectedCallback() {
     this.abort?.abort();
     this.unwatchCatalog();
-    this.stopTimers();
     this.closePanel();
+    this.stopTimers();
     this.bubble?.remove();
     this.player?.destroy();
-    this.player = this.pet = this.bubble = undefined;
+    this.player = this.current = this.bubble = undefined;
     this.petToken++;
   }
 
@@ -113,6 +114,10 @@ export class SpriteBuddyElement extends BuddyBase {
     else this.render();
   }
 
+  private get live() {
+    return !!this.abort && !this.abort.signal.aborted;
+  }
+
   /** Plays an animation, then returns to idle. `idle` stops the current one. */
   play(state: PetState, ms = 2400) {
     if (!this.player || !PET_STATES.includes(state)) return;
@@ -120,11 +125,12 @@ export class SpriteBuddyElement extends BuddyBase {
     clearTimeout(this.timers.act);
     this.player.setState(state);
     if (state !== 'idle') this.timers.act = setTimeout(() => this.player?.setState('idle'), state === 'jump' ? 900 : ms);
+    this.scheduleWander();
   }
 
   /** Shows a speech bubble. */
   say(message: string, ms = 9000) {
-    if (!this.pet || this.settings.away || this.panel) return;
+    if (!this.current || this.settings.away || this.panel) return;
     this.hush();
     const bubble = h(
       'div',
@@ -149,7 +155,7 @@ export class SpriteBuddyElement extends BuddyBase {
     saveSettings({ away: false });
   }
 
-  private get inline() {
+  private get floatless() {
     return this.hasAttribute('inline');
   }
 
@@ -164,19 +170,21 @@ export class SpriteBuddyElement extends BuddyBase {
   }
 
   private stopTimers() {
+    this.stopWalk();
     for (const t of Object.values(this.timers)) clearTimeout(t);
     this.timers = {};
-    this.stopWalk();
   }
 
   private async loadLines() {
     const url = this.getAttribute('lines');
-    this.lines = {};
+    this.speech = {};
     if (url) {
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`Could not fetch ${url} (${res.status}).`);
-        this.lines = parseLines(await res.json());
+        const speech = parseLines(await res.json());
+        if (url !== this.getAttribute('lines')) return;
+        this.speech = speech;
       } catch (e) {
         this.fail(e);
       }
@@ -186,10 +194,11 @@ export class SpriteBuddyElement extends BuddyBase {
 
   /** Brings the page up to date with the settings, the pet list and the attributes. */
   private render(listChanged = false) {
+    this.tilesStale ||= listChanged;
     const settings = this.settings;
     const item = this.chosen;
     if (!item || this.hiddenHere) return this.clear();
-    if (settings.away && !this.inline) {
+    if (settings.away && !this.floatless) {
       this.clear();
       this.back = h('button', { class: 'btn back', type: 'button', part: 'back', onclick: () => this.show() }, `Show ${item.name}`);
       this.root.append(this.back);
@@ -198,7 +207,6 @@ export class SpriteBuddyElement extends BuddyBase {
     this.back?.remove();
     this.back = undefined;
     void this.usePet(item, settings);
-    if (this.panel) this.openPanel(listChanged);
   }
 
   private clear() {
@@ -210,7 +218,7 @@ export class SpriteBuddyElement extends BuddyBase {
     this.back = undefined;
     this.box.remove();
     this.player?.destroy();
-    this.player = this.pet = undefined;
+    this.player = this.current = undefined;
   }
 
   private async usePet(item: CatalogItem, settings: Settings) {
@@ -223,20 +231,20 @@ export class SpriteBuddyElement extends BuddyBase {
     }
     if (token !== this.petToken) return;
     const width = SIZES[settings.size];
-    const changed = pet.sheet !== this.pet?.sheet;
-    this.pet = pet;
+    const changed = pet.sheet !== this.current?.sheet;
+    this.current = pet;
     if (!this.player) this.player = new PetPlayer(this.sprite, pet, { width, onDone: () => this.player?.setState('idle') });
     else if (changed) this.player.setPet(pet);
     if (this.sprite.style.width !== `${width}px`) this.player.setWidth(width);
-    this.button.setAttribute('aria-label', this.inline ? pet.name : `${pet.name}, your page buddy. Arrow keys move it.`);
+    this.button.setAttribute('aria-label', this.floatless ? pet.name : `${pet.name}, your page buddy. Arrow keys move it.`);
     if (!this.box.isConnected) {
       this.box.replaceChildren(this.button);
       this.root.append(this.box);
     }
-    if (!this.inline && !this.tool) {
+    if (!this.floatless && !this.tool) {
       this.tool = h('button', { class: 'tool', type: 'button', part: 'tool', 'aria-expanded': 'false', onclick: () => (this.panel ? this.closePanel() : this.openPanel()) }, icon('gear'));
       this.box.append(this.tool);
-    } else if (this.inline) {
+    } else if (this.floatless) {
       this.tool?.remove();
       this.tool = undefined;
     } else if (this.tool && !this.tool.isConnected) this.box.append(this.tool);
@@ -247,11 +255,13 @@ export class SpriteBuddyElement extends BuddyBase {
       this.emit('buddy-change', { pet });
       this.schedule();
     } else this.scheduleWander();
+    // rebuilt only now, so the menu matches the new pet and its size
+    if (this.panel) this.openPanel();
   }
 
   /** Keeps the pet where the visitor left it, pulled back on screen if the window shrank. */
   private place(x = this.settings.x, y = this.settings.y) {
-    if (this.inline) {
+    if (this.floatless) {
       this.box.style.transform = '';
       return { x: 0, y: 0 };
     }
@@ -273,7 +283,7 @@ export class SpriteBuddyElement extends BuddyBase {
     let start: { px: number; py: number; x: number; y: number; lastX: number } | null = null;
     b.addEventListener('pointerdown', (e) => {
       this.suppressClick = false;
-      if (this.inline || e.button !== 0) return;
+      if (this.floatless || e.button !== 0) return;
       this.stopWalk();
       start = { px: e.clientX, py: e.clientY, lastX: e.clientX, ...this.position };
       b.setPointerCapture?.(e.pointerId);
@@ -306,14 +316,14 @@ export class SpriteBuddyElement extends BuddyBase {
     b.addEventListener('pointercancel', drop);
     b.addEventListener('click', () => {
       if (this.suppressClick) return void (this.suppressClick = false);
-      if (!this.pet) return;
+      if (!this.current) return;
       this.play('jump');
-      this.emit('buddy-click', { pet: this.pet });
+      this.emit('buddy-click', { pet: this.current });
     });
     b.addEventListener('pointerenter', () => this.player?.state === 'idle' && !this.walking && this.player.setState('wave'));
     b.addEventListener('pointerleave', () => !this.dragging && this.player?.state === 'wave' && this.player.setState('idle'));
     b.addEventListener('keydown', (e) => {
-      if (this.inline) return;
+      if (this.floatless) return;
       const step = e.shiftKey ? 64 : 16;
       const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
       const move = moves[e.key];
@@ -325,16 +335,18 @@ export class SpriteBuddyElement extends BuddyBase {
     this.box.addEventListener('keydown', (e) => e.key === 'Escape' && this.hush());
   }
 
-  private openPanel(listChanged = true) {
-    const pet = this.pet;
+  private openPanel() {
+    const pet = this.current;
     if (!pet) return;
     this.hush();
+    this.stopWalk();
     const settings = this.settings;
     const focused = (this.root.activeElement as HTMLElement | null)?.dataset.key;
     const toggle = (key: 'wander' | 'talk' | 'look', label: string) =>
       h('button', { class: 'switch', type: 'button', role: 'switch', 'data-key': key, 'aria-checked': String(settings[key]), onclick: () => saveSettings({ [key]: !this.settings[key] }) }, label);
     const act = (label: string, run: () => void, key: string) => h('button', { class: 'btn', type: 'button', 'data-key': key, onclick: run }, label);
-    const oldTiles = !listChanged && this.panel?.querySelector('.tiles');
+    const oldTiles = !this.tilesStale && this.panel?.querySelector('.tiles');
+    this.tilesStale = false;
     const tiles =
       oldTiles ||
       h(
@@ -368,7 +380,7 @@ export class SpriteBuddyElement extends BuddyBase {
         { class: 'group' },
         !this.player?.reducedMotion && toggle('wander', 'Wander around'),
         !this.player?.reducedMotion && pet.rowCount > 9 && toggle('look', 'Watch the cursor'),
-        Object.keys(this.lines).length > 0 && toggle('talk', 'Speech bubbles'),
+        Object.keys(this.speech).length > 0 && toggle('talk', 'Speech bubbles'),
       ),
       h(
         'div',
@@ -382,7 +394,6 @@ export class SpriteBuddyElement extends BuddyBase {
     this.panel?.remove();
     this.root.append((this.panel = panel));
     this.tool?.setAttribute('aria-expanded', 'true');
-    this.stopWalk();
     // beside the pet, on whichever side has room
     const anchor = this.box.getBoundingClientRect();
     const { offsetWidth: w, offsetHeight: ph } = panel;
@@ -421,12 +432,12 @@ export class SpriteBuddyElement extends BuddyBase {
 
   private scheduleTalk(delay: number, again = false) {
     clearTimeout(this.timers.talk);
-    if (!Object.keys(this.lines).length) return;
+    if (!this.live || !Object.keys(this.speech).length) return;
     this.timers.talk = setTimeout(() => {
-      const page = linesFor(this.lines, location.pathname);
-      const idleLines = this.lines.idle ?? [];
+      const page = linesFor(this.speech, location.pathname);
+      const idleLines = this.speech.idle ?? [];
       const pool = again && idleLines.length && (Math.random() < 0.6 || !page.length) ? idleLines : page;
-      if (pool.length && this.settings.talk && !document.hidden && !this.dragging && this.pet && !this.panel) {
+      if (pool.length && this.settings.talk && !document.hidden && !this.dragging && this.current && !this.panel) {
         this.say(pool[Math.floor(Math.random() * pool.length)]);
         if (!this.walking) this.play('wave', 1500);
       }
@@ -436,12 +447,12 @@ export class SpriteBuddyElement extends BuddyBase {
 
   private scheduleWander() {
     clearTimeout(this.timers.wander);
-    if (this.inline || !this.settings.wander || this.player?.reducedMotion || this.walking) return;
+    if (!this.live || this.floatless || !this.settings.wander || this.player?.reducedMotion || this.walking) return;
     this.timers.wander = setTimeout(() => this.walk(), between(5000, 12000));
   }
 
   private walk() {
-    const busy = this.dragging || this.panel || this.bubble || document.hidden || this.box.matches(':hover') || this.root.activeElement;
+    const busy = this.dragging || this.panel || this.bubble || document.hidden || this.player?.state !== 'idle' || this.box.matches(':hover') || this.root.activeElement;
     const room = document.documentElement.clientWidth - this.box.offsetWidth - 32;
     const from = this.position.x;
     const target = -Math.round(Math.random() * room);
@@ -455,26 +466,25 @@ export class SpriteBuddyElement extends BuddyBase {
       const t = Math.min(1, (now - began) / duration);
       this.place(from + (target - from) * t, this.position.y);
       if (t < 1) this.frame = requestAnimationFrame(step);
-      else {
-        this.stopWalk();
-        saveSettings(this.position);
-      }
+      else this.stopWalk();
     };
     this.frame = requestAnimationFrame(step);
   }
 
+  /** Ends a walk where the pet is now and plans the next one. */
   private stopWalk() {
     cancelAnimationFrame(this.frame);
-    clearTimeout(this.timers.wander);
     if (!this.walking) return;
     this.walking = false;
     this.player?.setState('idle');
+    saveSettings(this.position);
+    this.scheduleWander();
   }
 
   /** Turns the pet toward the cursor, then lets it settle when the cursor rests. */
   private follow(e: PointerEvent) {
     const player = this.player;
-    if (!player || !this.pet || this.pet.rowCount < 11 || e.pointerType === 'touch' || this.dragging) return;
+    if (!player || !this.current || this.current.rowCount < 11 || e.pointerType === 'touch' || this.dragging) return;
     if (!this.settings.look || player.reducedMotion) return player.look(null);
     const r = this.sprite.getBoundingClientRect();
     player.look(lookDirection(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height * 0.4), r.width * 0.6));

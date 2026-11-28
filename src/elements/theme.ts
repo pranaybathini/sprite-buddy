@@ -22,7 +22,7 @@ button:disabled{cursor:not-allowed;opacity:.45}
 ::selection{background:var(--_accent);color:var(--_on-accent)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--_border);border-radius:999px;background:var(--_bg);font-weight:600;font-size:13px;text-decoration:none;color:var(--_fg);transition:background-color .15s,border-color .15s}
 .btn:hover:not(:disabled){border-color:var(--_accent);background:var(--_surface)}
-.btn[aria-pressed="true"]{background:var(--_accent);border-color:var(--_accent);color:var(--_on-accent)}
+.btn[aria-pressed="true"],.btn[aria-pressed="true"]:hover:not(:disabled){background:var(--_accent);border-color:var(--_accent);color:var(--_on-accent)}
 .btn.primary{background:var(--_accent);border-color:var(--_accent);color:var(--_on-accent)}
 .btn.primary:hover:not(:disabled){background:var(--_accent);filter:brightness(1.08)}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

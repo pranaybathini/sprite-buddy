@@ -74,8 +74,10 @@ export async function loadPet(src: string): Promise<Pet> {
   const sheet = new URL(text(meta.spritesheetPath, 2048) ?? 'spritesheet.webp', jsonUrl).href;
   const counts = meta.frameCounts;
   const known = Array.isArray(counts) && counts.length === PET_STATES.length && counts.every((n) => Number.isInteger(n) && n > 0 && n <= COLS);
-  const shape = known
-    ? { rows: rowsFromCounts(counts), rowCount: meta.spriteVersionNumber === 2 ? ROWS_V2 : ROWS_V1 }
+  const version = meta.spriteVersionNumber;
+  // without a declared version the row count is unknown, so the image has to be read
+  const shape = known && (version === 1 || version === 2)
+    ? { rows: rowsFromCounts(counts), rowCount: version === 2 ? ROWS_V2 : ROWS_V1 }
     : await measure(sheet);
   const id = text(meta.id, 64) ?? decodeURIComponent(jsonUrl.split('/').slice(-2, -1)[0] || 'pet');
   return {

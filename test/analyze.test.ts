@@ -28,6 +28,11 @@ describe('analyzeSheet', () => {
     expect(Object.keys(rows)).toHaveLength(9);
   });
 
+  it('leaves the neutral pose of a v2 sheet out of the idle loop', () => {
+    expect(analyzeSheet(sheet(11, [7, 8, 8, 4, 5, 8, 6, 6, 6])).idle.frames).toBe(6);
+    expect(analyzeSheet(sheet(9, [7, 8, 8, 4, 5, 8, 6, 6, 6])).idle.frames).toBe(7);
+  });
+
   it('never reports fewer than one frame', () => {
     const rows = analyzeSheet(sheet(9, [6, 8, 8, 0, 5, 6, 6, 8, 6]));
     expect(rows.wave.frames).toBe(1);

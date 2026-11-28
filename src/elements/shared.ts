@@ -1,6 +1,6 @@
 import { loadCatalog, pickPet, type CatalogItem } from '../core/catalog';
 import { onCustomPets } from '../core/custom';
-import { PetPlayer } from '../core/player';
+import { spriteStyle } from '../core/player';
 import { getSettings, type Settings } from '../core/settings';
 import { Base, h, idle } from './dom';
 
@@ -65,9 +65,9 @@ export class BuddyBase extends Base {
 
   /** A still preview of a pet that fills in once its sheet has loaded. */
   protected thumb(item: CatalogItem, width: number) {
-    const el = h('span', { style: null });
+    const el = h('span', { 'aria-hidden': 'true' });
     el.style.cssText = `display:block;width:${width}px;height:${Math.round((width * 208) / 192)}px`;
-    idle(() => item.load().then((pet) => new PetPlayer(el, pet, { width, still: true }), (e) => this.fail(e)));
+    idle(() => item.load().then((pet) => Object.assign(el.style, spriteStyle(pet, 'idle', width)), (e) => this.fail(e)));
     return el;
   }
 }
