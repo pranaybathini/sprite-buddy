@@ -42,7 +42,8 @@ describe('image headers', () => {
 });
 
 describe('untrusted pet folders', () => {
-  it('cannot read outside the folder', () => {
+  // creating symlinks needs extra rights on Windows
+  it.skipIf(process.platform === 'win32')('cannot read outside the folder', () => {
     write('secret.txt', 'x');
     write('pet/ok.txt', 'x');
     fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(tmp, 'pet/link.webp'));
@@ -59,7 +60,7 @@ describe('untrusted pet folders', () => {
     expect(added.dir).toBe(path.join(tmp, 'public/pets/escape'));
   });
 
-  it('will not write through a symlink that leaves the project', async () => {
+  it.skipIf(process.platform === 'win32')('will not write through a symlink that leaves the project', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-'));
     fs.mkdirSync(path.join(tmp, 'public'));
     fs.symlinkSync(outside, path.join(tmp, 'public/pets'));
@@ -115,6 +116,13 @@ describe('init', () => {
     await init();
     expect(read('index.html')).toBe(first);
     expect(read('buddy-lab.html')).toBe('edited by the owner');
+  });
+
+  it('keeps Windows line endings', async () => {
+    write('index.html', html.replace(/\n/g, '\r\n'));
+    await init();
+    expect(read('index.html')).toContain('<sprite-buddy');
+    expect(read('index.html')).not.toMatch(/[^\r]\n/);
   });
 
   it('leaves existing files alone without consent', async () => {

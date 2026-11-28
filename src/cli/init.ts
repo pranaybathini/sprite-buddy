@@ -34,8 +34,9 @@ function beforeBody(source: string, lines: string[]) {
   if (at < 0) return null;
   const lineStart = source.lastIndexOf('\n', at) + 1;
   const indent = /^[ \t]*/.exec(source.slice(lineStart, at))![0];
-  const block = lines.map((l) => `${indent}  ${l}\n`).join('');
-  return source.slice(0, at).replace(/[ \t]*$/, '') + (source.slice(0, at).trimEnd() === source.slice(0, lineStart).trimEnd() ? '' : '\n') + block + indent + source.slice(at);
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  const block = lines.map((l) => `${indent}  ${l}${eol}`).join('');
+  return source.slice(0, at).replace(/[ \t]*$/, '') + (source.slice(0, at).trimEnd() === source.slice(0, lineStart).trimEnd() ? '' : eol) + block + indent + source.slice(at);
 }
 
 const read = (root: string, file: string) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), 'utf8') : null);
@@ -72,9 +73,10 @@ export function planInit(project: Project, packageRoot: string): Plan {
     if (target) {
       const importLine = "import Buddy from './_buddy/Buddy';";
       insert(target, ['<Buddy />'], (s) => {
-        const imports = [...s.matchAll(/^import\s[^;]*?;[ \t]*$/gm)];
+        const imports = [...s.matchAll(/^import\s[^;]*?;[ \t]*(?=\r?$)/gm)];
         const end = imports.length ? imports.at(-1)!.index + imports.at(-1)![0].length : 0;
-        return end ? `${s.slice(0, end)}\n${importLine}${s.slice(end)}` : `${importLine}\n${s}`;
+        const eol = s.includes('\r\n') ? '\r\n' : '\n';
+        return end ? `${s.slice(0, end)}${eol}${importLine}${s.slice(end)}` : `${importLine}${eol}${s}`;
       });
       if (plan.edit) plan.edit.added = [importLine, '<Buddy />'];
     } else if (app) manual('to your root layout', ["import Buddy from './_buddy/Buddy';", '<Buddy />']);
@@ -89,7 +91,7 @@ export function planInit(project: Project, packageRoot: string): Plan {
     const layouts = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.astro') && read(root, `src/layouts/${f}`)!.includes('</body>')) : [];
     const importLine = "import Buddy from '../components/Buddy.astro';";
     if (layouts.length === 1 && /^---\r?\n/.test(read(root, `src/layouts/${layouts[0]}`)!)) {
-      insert(`src/layouts/${layouts[0]}`, ['<Buddy />'], (s) => s.replace(/^---\r?\n/, `---\n${importLine}\n`));
+      insert(`src/layouts/${layouts[0]}`, ['<Buddy />'], (s) => s.replace(/^---(\r?\n)/, `---$1${importLine}$1`));
       if (plan.edit) plan.edit.added = [importLine, '<Buddy />'];
     } else manual('to your layout', [importLine, '<Buddy />']);
   } else if (framework === 'vite') {

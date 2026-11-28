@@ -1,68 +1,192 @@
 # sprite-buddy
 
-Put a [Codex pet](https://developers.openai.com/codex) on any website. Point it at a pet folder
-(`pet.json` + `spritesheet.webp`) and it plays the right animation row. No build step for your pets,
-no manifest to hand-write.
+Put an animated sprite buddy on any website. It sits in the corner, can be dragged around, talks if
+you give it lines, and comes with a settings page where each visitor picks a pet or adds their own.
 
-- **Web component**: `<sprite-buddy src="/pets/fern">`, works in any framework or none
-- **React**: `<SpriteBuddy pet="/pets/fern" state="wave" />`
-- **Vanilla**: `new PetPlayer(element, pet)`
-- **CLI**: `npx sprite-buddy add ~/.codex/pets/fern` optimizes and copies a pet into `public/pets/`
-- Honors `prefers-reduced-motion`, ~3 KB of JS, no runtime dependencies
+- **One command** sets up Next.js, Astro, Vite or plain HTML
+- **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
+- **React** wrappers that are safe to render on the server
+- **Plays [Codex pet](#pet-format) spritesheets**, versions 1 and 2
+- No runtime dependencies, about 14 KB gzipped, respects reduced motion, works under a strict CSP
+- Private by design: visitor choices and uploaded pets stay in their browser
 
-## Install
+## Quick start
 
 ```sh
 npm install sprite-buddy
+npx sprite-buddy init
 ```
 
-## Use
+`init` copies the sample pet, creates a settings page at `/buddy-lab`, and adds the buddy to your
+layout after showing you the lines and asking. It never overwrites a file, and `--dry-run` shows
+what it would do.
+
+### Just a script tag
 
 ```html
-<script type="module">import 'sprite-buddy/element';</script>
-<sprite-buddy src="/pets/fern" state="idle" width="96"></sprite-buddy>
+<script type="module" src="https://unpkg.com/sprite-buddy@0.1.0/dist/browser.js"></script>
+<sprite-buddy></sprite-buddy>
 ```
 
-```js
-document.querySelector('sprite-buddy').play('wave');
-```
+This uses the sample pet. Add `<buddy-lab></buddy-lab>` to any page for settings.
+
+### React and Next.js
 
 ```tsx
-import { SpriteBuddy } from 'sprite-buddy/react';
+import { SpriteBuddy, BuddyLab } from 'sprite-buddy/react';
 
-<SpriteBuddy pet="/pets/fern" state="running" width={128} />
+// in your layout
+<SpriteBuddy pets="/pets/index.json" labUrl="/buddy-lab" onPetClick={(pet) => openSearch()} />
+
+// on your settings page
+<BuddyLab pets="/pets/index.json" />
 ```
+
+### Vite, Astro, Vue, Svelte and others
+
+```js
+import 'sprite-buddy/element'; // defines both elements, safe to import on the server
+```
+
+```html
+<sprite-buddy pets="/pets/index.json" lab-url="/buddy-lab"></sprite-buddy>
+```
+
+In Vue, tell the compiler that `sprite-buddy` and `buddy-lab` are custom elements.
+
+## Add your own pets
+
+```sh
+npx sprite-buddy add ~/.codex/pets/<name>      # copies it to public/pets/ and lists it
+npx sprite-buddy list
+npx sprite-buddy remove <id>
+npx sprite-buddy inspect ~/.codex/pets/<name>  # check a folder without copying
+```
+
+Install `sharp` (`npm install -D sharp`) and `add` also shrinks the sheet and records the frame
+counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `--dry-run`.
+
+## `<sprite-buddy>`
+
+| Attribute | Meaning | Default |
+|---|---|---|
+| `pets` | A pet list (`index.json`), a pet folder or a `pet.json` URL | `/pets/index.json` (script tag: the sample pet) |
+| `pet` | Id of the starting pet | first in the list |
+| `size` | `S`, `M` or `L` | `M` |
+| `wander` | Stroll around now and then | off |
+| `lines` | URL of a speech lines file | no bubbles |
+| `lab-url` | Link to your settings page, shown in the menu | none |
+| `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
+| `inline` | Sit in the page flow instead of floating | off |
+| `theme` | `light` or `dark` | follows the system |
+
+A visitor's own choices override `pet`, `size` and `wander`.
+
+**Methods:** `play(state, ms?)`, `say(text, ms?)`, `hide()`, `show()`.
+
+**Events:** `buddy-click` and `buddy-change` carry `detail.pet`; `buddy-error` carries `detail.error`.
+
+```js
+const buddy = document.querySelector('sprite-buddy');
+buddy.addEventListener('buddy-click', () => openMySearch());
+buddy.play('review');
+buddy.say('Saved!');
+```
+
+**States:** `idle`, `runRight`, `runLeft`, `wave`, `jump` (plays once), `failed`, `waiting`,
+`running`, `review`.
+
+**Visitors can:** drag it, move it with the arrow keys (Shift for bigger steps, Home for the
+corner), change pet and size, toggle behaviour, hide it and bring it back.
+
+### Speech lines
+
+Keys are paths, `*` matches anything, and the most specific key wins. `idle` lines appear while
+someone stays on a page.
+
+```json
+{
+  "/": ["Welcome! Take a look around."],
+  "/blog/*": ["This one is worth reading to the end."],
+  "*": ["Hello there."],
+  "idle": ["Still here if you need me."]
+}
+```
+
+## `<buddy-lab>`
+
+A preview of every animation, a pet picker, upload (drop a spritesheet, optionally with its
+`pet.json`), rename and remove, and behaviour settings. It accepts `pets`, `pet`, `size`, `wander`
+and `theme`; give it the same values as your buddy. It has no page title, so add your own heading.
+
+## Theming
+
+Set any of these on the element or a parent:
+
+```css
+sprite-buddy, buddy-lab {
+  --buddy-accent: #0f766e;
+  --buddy-on-accent: #fff;
+  --buddy-bg: #fff;
+  --buddy-surface: #f4f4f5;
+  --buddy-fg: #18181b;
+  --buddy-muted: #52525b;
+  --buddy-border: #e4e4e7;
+  --buddy-danger: #b91c1c;
+  --buddy-radius: 10px;
+  --buddy-font: inherit;
+}
+sprite-buddy { --buddy-offset: 24px; --buddy-z: 50; }
+```
+
+Setting a colour pins it in both light and dark, so scope dark values under your own dark selector.
+For deeper changes use `::part()`: `pet`, `sprite`, `bubble`, `panel`, `tool`, `back` on the buddy,
+and `stage`, `pets`, `picker`, `upload`, `settings` on the lab.
+
+## Without the elements
 
 ```ts
 import { loadPet, PetPlayer } from 'sprite-buddy';
 
-const pet = await loadPet('/pets/fern');
-const player = new PetPlayer(document.getElementById('buddy')!, pet, { width: 96 });
-player.setState('jump');
+const pet = await loadPet('/pets/blip');
+const player = new PetPlayer(document.getElementById('here')!, pet, { width: 96 });
+player.setState('wave');
 ```
 
-### States
+## Pet format
 
-`idle`, `runRight`, `runLeft`, `wave`, `jump` (plays once), `failed`, `waiting`, `running`, `review`.
-Sheets are 1536 px wide and 9 rows (v1) or 11 rows (v2) of 208 px. Extra v2 rows are ignored for now.
+A folder with `pet.json` and a spritesheet (WebP or PNG, transparent).
 
-### CLI
+| | Version 1 | Version 2 |
+|---|---|---|
+| Sheet size | 1536 x 1872 | 1536 x 2288 |
+| Grid | 8 x 9 cells of 192 x 208 | 8 x 11 |
+| Extra rows | none | 16 look directions, clockwise from up |
 
-```sh
-npx sprite-buddy inspect ~/.codex/pets/fern     # validate + frames per animation
-npx sprite-buddy add ~/.codex/pets/fern         # -> public/pets/fern/{pet.json,spritesheet.webp}
+```json
+{
+  "id": "blip",
+  "displayName": "Blip",
+  "description": "One short sentence.",
+  "spriteVersionNumber": 2,
+  "spritesheetPath": "spritesheet.webp"
+}
 ```
+
+Rows in order are the nine states above. `frameCounts` (nine numbers) is optional and added by
+`add` when `sharp` is available.
+
+## Good to know
+
+- Pets hosted on another domain need CORS headers on `pet.json` and the sheet.
+- A strict CSP needs `img-src blob:` for pets that visitors upload.
+- Uploaded pets live in that browser's storage. Clearing site data removes them.
 
 ## Pets and licensing
 
-The code is MIT. **Pets are not included** except `assets/blip`, an original sample made for this
-repo. Pets based on existing characters belong to their rights holders, so bring your own and check
-that you may use them on your site.
+The code is [MIT](LICENSE). Blip, the sample pet, is original to this project and released as
+[CC0](assets/LICENSE.md). **No other pets are included.** Pets based on existing characters belong
+to their rights holders, so check that you may use a pet before putting it on your site.
 
-## Develop
-
-```sh
-npm install
-npm run sample      # regenerate assets/blip
-npm test && npm run build
-```
+sprite-buddy reads the pet format used by OpenAI's Codex. It is an independent project, not
+affiliated with or endorsed by OpenAI.
