@@ -90,7 +90,7 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `lab-url` | Link to your settings page, shown in the menu | none |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
-| `theme` | `light` or `dark` | follows the system |
+| `theme` | `light` or `dark` | follows the page: a `dark` class or `data-theme` on `<html>`, its `color-scheme`, or its background colour |
 
 A visitor's own choices override `pet`, `size` and `wander`.
 

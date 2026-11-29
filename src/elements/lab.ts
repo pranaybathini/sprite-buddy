@@ -1,3 +1,4 @@
+import { followPageScheme } from './scheme';
 import { MAX_PETS } from '../core/custom';
 import { fetchLines, mergeLines } from '../core/lines';
 import { onOwnLines } from '../core/own-lines';
@@ -75,6 +76,7 @@ export class BuddyLabElement extends BuddyBase {
       this.root.append(...this.parts.sections);
     }
     this.abort = new AbortController();
+    followPageScheme(this, this.abort.signal);
     this.abort.signal.addEventListener(
       'abort',
       onSettings(() => this.render()),

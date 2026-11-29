@@ -1,6 +1,6 @@
 /**
  * Colours and controls shared by both elements. Sites theme them with --buddy-* properties.
- * `theme="light"` or `theme="dark"` pins a scheme, otherwise the system setting is followed.
+ * `theme="light"` or `theme="dark"` pins a scheme, otherwise the page's own scheme is followed (see scheme.ts).
  */
 const palette = (c: [string, string, string, string, string, string, string, string]) =>
   `--_bg:var(--buddy-bg,${c[0]});--_surface:var(--buddy-surface,${c[1]});--_fg:var(--buddy-fg,${c[2]});--_muted:var(--buddy-muted,${c[3]});--_border:var(--buddy-border,${c[4]});--_accent:var(--buddy-accent,${c[5]});--_on-accent:var(--buddy-on-accent,${c[6]});--_danger:var(--buddy-danger,${c[7]});`;
@@ -14,7 +14,7 @@ const DARK =
 
 export const THEME = `
 :host{${LIGHT}--_radius:var(--buddy-radius,14px);font-family:var(--buddy-font,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);font-size:14px;line-height:1.45;color:var(--_fg);-webkit-text-size-adjust:100%;text-align:left;letter-spacing:normal}
-@media (prefers-color-scheme:dark){:host{${DARK}}}
+:host([data-scheme="dark"]){${DARK}}
 :host([theme="light"]){${LIGHT}}
 :host([theme="dark"]){${DARK}}
 :host([hidden]),[hidden]{display:none!important}

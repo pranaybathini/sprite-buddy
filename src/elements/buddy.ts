@@ -1,3 +1,4 @@
+import { followPageScheme } from './scheme';
 import type { CatalogItem } from '../core/catalog';
 import { getOwnLines, onOwnLines } from '../core/own-lines';
 import { lookDirection, matchPath } from '../core/paths';
@@ -77,6 +78,7 @@ export class SpriteBuddyElement extends BuddyBase {
       this.box.addEventListener('keydown', (e) => e.key === 'Escape' && this.talker.hush());
     }
     this.abort = new AbortController();
+    followPageScheme(this, this.abort.signal);
     const { signal } = this.abort;
     window.addEventListener('resize', () => this.place(), { signal });
     window.addEventListener('pointermove', (e) => this.follow(e), { signal, passive: true });
