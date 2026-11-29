@@ -23,12 +23,48 @@ export function fileInFolder(folder: string, name: string) {
   return target;
 }
 
+/* Both patterns name control characters on purpose. */
+/* eslint-disable no-control-regex */
+const CONTROLS =
+  /[\u0000-\u001f\u007f-\u009f\u061c\u00ad\u200b-\u200f\u2060-\u2064\ufeff\u{e0000}-\u{e007f}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu;
+// the same, without the line feed
+const CONTROLS_KEEPING_LINES =
+  /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u00ad\u200b-\u200f\u2060-\u2064\ufeff\u{e0000}-\u{e007f}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+/* eslint-enable no-control-regex */
+
+/** Removes control characters, so text from a downloaded file cannot drive the terminal. */
+export function printable(text: string) {
+  return text.replace(CONTROLS, ' ').trim();
+}
+
+/** Like `printable`, but keeps line breaks, so an error with a stack stays readable. */
+export function stripControls(text: string) {
+  return text.replace(CONTROLS_KEEPING_LINES, '');
+}
+
+/** Names Windows keeps for devices, which cannot be used for a folder. */
+const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/;
+
+function trimDashes(text: string) {
+  let start = 0;
+  let end = text.length;
+  while (start < end && text[start] === '-') start++;
+  while (end > start && text[end - 1] === '-') end--;
+  return text.slice(start, end);
+}
+
 /** A folder name that is safe on every system and in a URL. */
 export function safeId(...candidates: unknown[]) {
   for (const raw of candidates) {
     if (typeof raw !== 'string') continue;
-    const id = raw.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
-    if (id) return id;
+    // cut first and trim by hand: a regular expression for trailing dashes is slow on a long run of them
+    const id = trimDashes(
+      raw
+        .slice(0, 1024)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-'),
+    ).slice(0, 64);
+    if (id) return RESERVED.test(id) ? `pet-${id}` : id;
   }
   return 'pet';
 }
@@ -49,7 +85,10 @@ export function assertWritable(root: string, target: string) {
   let existing = path.resolve(target);
   while (!fs.existsSync(existing)) existing = path.dirname(existing);
   const isLink = fs.lstatSync(path.resolve(target), { throwIfNoEntry: false })?.isSymbolicLink();
-  if (isLink || (isInside(path.resolve(root), existing) && !isInside(fs.realpathSync(root), fs.realpathSync(existing)))) {
+  if (
+    isLink ||
+    (isInside(path.resolve(root), existing) && !isInside(fs.realpathSync(root), fs.realpathSync(existing)))
+  ) {
     throw new SheetError(`Refusing to write through a link: ${target}`);
   }
 }

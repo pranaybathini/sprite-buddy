@@ -18,12 +18,21 @@ export function detectProject(root: string): Project {
   const has = (p: string) => fs.existsSync(path.join(root, p));
   let deps: Record<string, unknown> = {};
   try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, unknown>;
+      devDependencies?: Record<string, unknown>;
+    };
     deps = { ...pkg.dependencies, ...pkg.devDependencies };
   } catch {
     /* a plain site has no package.json */
   }
-  const base = { root, publicDir: 'public', sourceDir: '', typescript: has('tsconfig.json'), installed: 'sprite-buddy' in deps };
+  const base = {
+    root,
+    publicDir: 'public',
+    sourceDir: '',
+    typescript: has('tsconfig.json'),
+    installed: 'sprite-buddy' in deps,
+  };
   const dir = (...options: string[]) => options.find(has);
   if ('next' in deps) {
     const app = dir('app', 'src/app');

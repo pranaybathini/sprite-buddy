@@ -5,8 +5,9 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fileInFolder, safeId } from '../src/cli/files';
-import { imageInfo } from '../src/cli/image';
+import { imageInfo } from '../src/core/image';
 import { addImport, runInit } from '../src/cli/init';
+import type { PetManifest } from '../src/core/types';
 import { addPet, readList, removePet } from '../src/cli/pets';
 import { detectProject } from '../src/cli/project';
 
@@ -27,7 +28,8 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 describe('image headers', () => {
-  const make = () => sharp({ create: { width: 1536, height: 2288, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } });
+  const make = () =>
+    sharp({ create: { width: 1536, height: 2288, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } });
   it.each([
     ['png', () => make().png().toBuffer()],
     ['lossy webp', () => make().webp().toBuffer()],
@@ -48,7 +50,8 @@ describe('untrusted pet folders', () => {
     write('pet/ok.txt', 'x');
     fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(tmp, 'pet/link.webp'));
     const folder = path.join(tmp, 'pet');
-    for (const bad of ['../secret.txt', path.join(tmp, 'secret.txt'), 'link.webp']) expect(() => fileInFolder(folder, bad)).toThrow(/outside/);
+    for (const bad of ['../secret.txt', path.join(tmp, 'secret.txt'), 'link.webp'])
+      expect(() => fileInFolder(folder, bad)).toThrow(/outside/);
   });
 
   it('cannot write outside the pets folder', async () => {
@@ -72,8 +75,11 @@ describe('untrusted pet folders', () => {
 
 describe('add and remove', () => {
   it('adds with frame counts when sharp is there, lists it, and removes it', async () => {
-    const added = await addPet(blip, { ...opts(), sharp: sharp as never });
-    expect(JSON.parse(read('public/pets/blip/pet.json'))).toMatchObject({ spriteVersionNumber: 2, frameCounts: [6, 8, 8, 4, 5, 8, 6, 6, 6] });
+    const added = await addPet(blip, { ...opts(), sharp });
+    expect(JSON.parse(read('public/pets/blip/pet.json'))).toMatchObject({
+      spriteVersionNumber: 2,
+      frameCounts: [6, 8, 8, 4, 5, 8, 6, 6, 6],
+    });
     expect(readList(opts().petsDir)).toEqual([{ id: 'blip', name: 'Blip', path: 'blip/' }]);
     expect(added.optimised).toBe(true);
     await expect(addPet(blip, { ...opts(), sharp: null })).rejects.toThrow(/--force/);
@@ -89,7 +95,7 @@ describe('add and remove', () => {
 
   it('keeps declared frame counts when sharp is missing', async () => {
     await addPet(blip, { ...opts(), sharp: null });
-    expect(JSON.parse(read('public/pets/blip/pet.json')).frameCounts).toHaveLength(9);
+    expect((JSON.parse(read('public/pets/blip/pet.json')) as PetManifest).frameCounts).toHaveLength(9);
   });
 
   it('writes nothing on a dry run', async () => {
@@ -101,11 +107,14 @@ describe('add and remove', () => {
 describe('adding an import', () => {
   const line = "import Buddy from './_buddy/Buddy';";
   it('follows the last whole import, with or without semicolons', () => {
-    const source = "import a from 'a'\nimport {\n  b,\n} from 'b'\nimport './c.css'\n\nexport default function L() {\n  const x = 1;\n}\n";
+    const source =
+      "import a from 'a'\nimport {\n  b,\n} from 'b'\nimport './c.css'\n\nexport default function L() {\n  const x = 1;\n}\n";
     expect(addImport(source, line)).toContain(`import './c.css'\n${line}\n\nexport default`);
   });
   it('stays below comments and directives when there are no imports', () => {
-    expect(addImport("// layout\n'use client';\nexport default 1;\n", line)).toBe(`// layout\n'use client';\n${line}\n\nexport default 1;\n`);
+    expect(addImport("// layout\n'use client';\nexport default 1;\n", line)).toBe(
+      `// layout\n'use client';\n${line}\n\nexport default 1;\n`,
+    );
     expect(addImport('export default 1;\n', line).startsWith(line)).toBe(true);
   });
 });
@@ -116,7 +125,11 @@ describe('init', () => {
     // the browser bundle only exists after a build, so tests stand in their own
     write('.package/dist/browser.js', '// bundle');
     fs.cpSync(blip, path.join(tmp, '.package/assets/blip'), { recursive: true });
-    await runInit(detectProject(tmp), { packageRoot: path.join(tmp, '.package'), confirm: async () => yes, log: (l) => log.push(l) });
+    await runInit(detectProject(tmp), {
+      packageRoot: path.join(tmp, '.package'),
+      confirm: async () => yes,
+      log: (l) => log.push(l),
+    });
     return log.join('\n');
   };
   const html = '<!doctype html>\n<html>\n  <body>\n    <h1>Hi</h1>\n  </body>\n</html>\n';
@@ -152,7 +165,10 @@ describe('init', () => {
   it('sets up the Next.js app router', async () => {
     write('package.json', JSON.stringify({ dependencies: { next: '16' } }));
     write('tsconfig.json', '{}');
-    write('src/app/layout.tsx', "import type { ReactNode } from 'react';\nimport './globals.css';\n\nexport default function L({ children }: { children: ReactNode }) {\n  return (\n    <html>\n      <body>{children}</body>\n    </html>\n  );\n}\n");
+    write(
+      'src/app/layout.tsx',
+      "import type { ReactNode } from 'react';\nimport './globals.css';\n\nexport default function L({ children }: { children: ReactNode }) {\n  return (\n    <html>\n      <body>{children}</body>\n    </html>\n  );\n}\n",
+    );
     const log = await init();
     const layout = read('src/app/layout.tsx');
     expect(layout).toContain("import './globals.css';\nimport Buddy from './_buddy/Buddy';");

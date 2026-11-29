@@ -2,15 +2,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { analyzeSheet, SheetError, sheetRowCount } from '../core/analyze';
 import { COLS, PET_STATES, type Pet } from '../core/types';
-import { assertWritable, fileInFolder, MAX_SHEET_BYTES, readJson, safeId } from './files';
-import { imageInfo } from './image';
+import { assertWritable, fileInFolder, MAX_SHEET_BYTES, printable, readJson, safeId } from './files';
+import { imageInfo } from '../core/image';
 
-type Sharp = (input: Buffer) => any;
+interface SharpImage {
+  ensureAlpha(): SharpImage;
+  raw(): SharpImage;
+  webp(options: { quality: number; alphaQuality: number; effort: number }): SharpImage;
+  toBuffer(): Promise<Buffer>;
+  toBuffer(options: { resolveWithObject: true }): Promise<{ data: Buffer; info: { width: number; height: number } }>;
+}
+/** The part of `sharp` this tool uses. */
+export type Sharp = (input: Buffer) => SharpImage;
 
 /** `sharp` is optional. It adds optimising and frame counting when the project has it. */
 export async function findSharp(): Promise<Sharp | null> {
   try {
-    return ((await import('sharp' as string)) as { default: Sharp }).default;
+    const name: string = 'sharp';
+    return ((await import(name)) as { default: Sharp }).default;
   } catch {
     return null;
   }
@@ -21,7 +30,10 @@ export async function readPet(folder: string, sharp: Sharp | null) {
   const metaPath = path.join(folder, 'pet.json');
   if (!fs.existsSync(metaPath)) throw new SheetError(`No pet.json in ${folder}.`);
   const meta = readJson(fileInFolder(folder, 'pet.json'));
-  const sheetPath = fileInFolder(folder, typeof meta.spritesheetPath === 'string' ? meta.spritesheetPath : 'spritesheet.webp');
+  const sheetPath = fileInFolder(
+    folder,
+    typeof meta.spritesheetPath === 'string' ? meta.spritesheetPath : 'spritesheet.webp',
+  );
   if (fs.statSync(sheetPath).size > MAX_SHEET_BYTES) throw new SheetError('The spritesheet is larger than 20 MB.');
   const buffer = fs.readFileSync(sheetPath);
   const info = imageInfo(buffer);
@@ -33,7 +45,7 @@ export async function readPet(folder: string, sharp: Sharp | null) {
   }
   const id = safeId(meta.id, path.basename(path.resolve(folder)));
   const name = typeof meta.displayName === 'string' ? meta.displayName : typeof meta.name === 'string' ? meta.name : id;
-  return { id, name: name.slice(0, 48), meta, buffer, info, rowCount, rows };
+  return { id, name: printable(name).slice(0, 48) || id, meta, buffer, info, rowCount, rows };
 }
 
 export interface ListEntry {
@@ -57,7 +69,10 @@ function writeList(root: string, petsDir: string, pets: ListEntry[]) {
 }
 
 /** Copies a pet into the site's pets folder and lists it in index.json. */
-export async function addPet(folder: string, opts: { root: string; petsDir: string; force?: boolean; dryRun?: boolean; sharp?: Sharp | null }) {
+export async function addPet(
+  folder: string,
+  opts: { root: string; petsDir: string; force?: boolean; dryRun?: boolean; sharp?: Sharp | null },
+) {
   const sharp = opts.sharp === undefined ? await findSharp() : opts.sharp;
   const pet = await readPet(folder, sharp);
   const dir = path.join(opts.petsDir, pet.id);
@@ -74,7 +89,9 @@ export async function addPet(folder: string, opts: { root: string; petsDir: stri
   const declared = pet.meta.frameCounts;
   const counts = pet.rows
     ? PET_STATES.map((s) => pet.rows![s].frames)
-    : Array.isArray(declared) && declared.length === PET_STATES.length && declared.every((n) => Number.isInteger(n) && n > 0 && n <= COLS)
+    : Array.isArray(declared) &&
+        declared.length === PET_STATES.length &&
+        declared.every((n) => Number.isInteger(n) && n > 0 && n <= COLS)
       ? declared
       : undefined;
   const manifest = {
@@ -99,12 +116,18 @@ export async function addPet(folder: string, opts: { root: string; petsDir: stri
 /** Removes a listed pet. Only the files this tool writes are deleted. */
 export function removePet(id: string, opts: { root: string; petsDir: string }) {
   const list = readList(opts.petsDir);
-  if (!list.some((p) => p.id === id) || id !== safeId(id)) throw new SheetError(`No pet called "${id}" in ${opts.petsDir}.`);
+  if (!list.some((p) => p.id === id) || id !== safeId(id))
+    throw new SheetError(`No pet called "${id}" in ${opts.petsDir}.`);
   const dir = path.join(opts.petsDir, id);
   if (fs.existsSync(dir)) {
     assertWritable(opts.root, dir);
-    for (const file of ['pet.json', 'spritesheet.webp', 'spritesheet.png']) fs.rmSync(path.join(dir, file), { force: true });
+    for (const file of ['pet.json', 'spritesheet.webp', 'spritesheet.png'])
+      fs.rmSync(path.join(dir, file), { force: true });
     if (!fs.readdirSync(dir).length) fs.rmdirSync(dir);
   }
-  writeList(opts.root, opts.petsDir, list.filter((p) => p.id !== id));
+  writeList(
+    opts.root,
+    opts.petsDir,
+    list.filter((p) => p.id !== id),
+  );
 }
