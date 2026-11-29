@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { analyzeSheet, SheetError, sheetRowCount } from '../core/analyze';
 import { COLS, PET_STATES, type Pet } from '../core/types';
-import { assertWritable, fileInFolder, MAX_SHEET_BYTES, printable, readJson, safeId } from './files';
+import { MAX_SHEET_BYTES } from '../core/limits';
+import { assertWritable, fileInFolder, printable, readJson, safeId } from './files';
 import { imageInfo } from '../core/image';
 import { parseLines, type Lines } from '../core/paths';
 

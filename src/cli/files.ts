@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SheetError } from '../core/analyze';
 
-export const MAX_SHEET_BYTES = 20 * 1024 * 1024;
 const MAX_JSON_BYTES = 1024 * 1024;
 
 /** True when `child` is `parent` or sits inside it. */
