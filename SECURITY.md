@@ -3,6 +3,9 @@
 Please report a vulnerability privately through GitHub's "Report a vulnerability" button on the
 repository's Security tab rather than in a public issue. Include steps to reproduce it.
 
+You can expect a first reply within a week. Fixes go into the latest release, and the changelog
+says what was fixed once it is out. Only the latest minor version is supported.
+
 ## What is trusted
 
 The site owner and their code are trusted. These are not:

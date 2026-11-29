@@ -1,5 +1,10 @@
 # sprite-buddy
 
+[![CI](https://github.com/pranaybathini/sprite-buddy/actions/workflows/ci.yml/badge.svg)](https://github.com/pranaybathini/sprite-buddy/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+![A sprite buddy in the corner of a page, beside the settings page where visitors pick a pet](.github/preview.png)
+
 Put an animated sprite buddy on any website. It sits in the corner, can be dragged around, talks if
 you give it lines, and comes with a settings page where each visitor picks a pet or adds their own.
 
