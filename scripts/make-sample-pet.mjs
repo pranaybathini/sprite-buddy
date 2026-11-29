@@ -6,7 +6,9 @@
 import sharp from 'sharp';
 import fs from 'node:fs';
 
-const FW = 192, FH = 208, COLS = 8;
+const FW = 192,
+  FH = 208,
+  COLS = 8;
 // state, frame count, motion(t in 0..1) -> {dx, dy, squash, tilt, eyes}
 const STATES = [
   ['idle', 6, (t) => ({ dy: Math.sin(t * Math.PI * 2) * -4, sq: 1 + Math.sin(t * Math.PI * 2) * 0.04 })],
@@ -22,9 +24,13 @@ const STATES = [
 
 function frame(m) {
   const { dx = 0, dy = 0, sq = 1, tilt = 0, arm = 0, look = 0, lookY = 0, sad = false, glass = false } = m;
-  const cx = FW / 2 + dx, cy = 118 + dy;
-  const rx = 52 / sq, ry = 56 * sq;
-  const eyeY = cy - 8 + lookY * 0.6, ex = 18, pupil = look;
+  const cx = FW / 2 + dx,
+    cy = 118 + dy;
+  const rx = 52 / sq,
+    ry = 56 * sq;
+  const eyeY = cy - 8 + lookY * 0.6,
+    ex = 18,
+    pupil = look;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${FW}" height="${FH}">
   <ellipse cx="${FW / 2}" cy="188" rx="${40 - Math.min(0, dy) / 3}" ry="7" fill="#0f172a" opacity=".18"/>
   <g transform="rotate(${tilt} ${cx} ${cy + ry})">
@@ -46,13 +52,26 @@ const LOOKS = Array.from({ length: 16 }, (_, i) => {
 });
 
 const layers = [];
-LOOKS.forEach((m, i) => layers.push({ input: Buffer.from(frame(m)), left: (i % COLS) * FW, top: (STATES.length + Math.floor(i / COLS)) * FH }));
+LOOKS.forEach((m, i) =>
+  layers.push({
+    input: Buffer.from(frame(m)),
+    left: (i % COLS) * FW,
+    top: (STATES.length + Math.floor(i / COLS)) * FH,
+  }),
+);
 STATES.forEach(([, n, motion], row) => {
   for (let c = 0; c < n; c++) layers.push({ input: Buffer.from(frame(motion(c / n))), left: c * FW, top: row * FH });
 });
 const out = new URL('../assets/blip/', import.meta.url);
 fs.mkdirSync(out, { recursive: true });
-await sharp({ create: { width: COLS * FW, height: (STATES.length + 2) * FH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+await sharp({
+  create: {
+    width: COLS * FW,
+    height: (STATES.length + 2) * FH,
+    channels: 4,
+    background: { r: 0, g: 0, b: 0, alpha: 0 },
+  },
+})
   .composite(layers)
   .webp({ quality: 90, alphaQuality: 100 })
   .toFile(new URL('spritesheet.webp', out).pathname);

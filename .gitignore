@@ -5,3 +5,6 @@ dist
 .playwright-mcp
 *.tgz
 .impeccable
+coverage
+test-results
+playwright-report
