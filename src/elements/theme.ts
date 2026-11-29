@@ -37,6 +37,8 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .tile[aria-pressed="true"]{border-color:var(--_accent);box-shadow:inset 0 0 0 1px var(--_accent);background:var(--_surface)}
 .tile .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
 .switch{display:flex;width:100%;align-items:center;justify-content:space-between;gap:16px;min-height:40px;text-align:left}
+.switch>svg{color:var(--_muted);margin-right:-6px}
+.switch>span{flex:1}
 .switch::after{content:"";flex:none;width:34px;height:20px;border-radius:999px;background:radial-gradient(circle at 10px 10px,var(--_bg) 7px,transparent 7.5px) var(--_muted);transition:background-color .18s,background-position .18s}
 .switch[aria-checked="true"]::after{background:radial-gradient(circle at 24px 10px,var(--_bg) 7px,transparent 7.5px) var(--_accent)}
 @media (forced-colors:active){.switch::after{border:1px solid CanvasText;forced-color-adjust:none}.btn[aria-pressed="true"],.tile[aria-pressed="true"]{outline:2px solid Highlight}}

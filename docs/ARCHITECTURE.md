@@ -22,7 +22,9 @@ src/cli/        the sprite-buddy command; `templates.ts` holds the files `init` 
 | `walker.ts` | Wandering |
 | `talker.ts` | When and what the companion says, from the site's, the pet's and the visitor's lines |
 | `bubble.ts` | The comic speech bubble outline, drawn as SVG |
-| `speech.ts` | The per-pet, per-page lines editor in the lab |
+| `speech.ts` | The per-pet, per-page lines editor in the lab: page search and one row per line |
+| `pages.ts` | Finds the site's pages from its links and an advertised sitemap |
+| `icons.ts` | Lucide icon shapes (ISC) drawn as inline SVG |
 | `menu.ts` | The quick settings menu |
 | `lab.ts` | The settings page: preview, picker and preferences |
 | `upload.ts`, `own-pet.ts` | Adding, renaming and removing a visitor's pets |

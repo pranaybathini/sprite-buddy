@@ -1,3 +1,5 @@
+import { ICONS, type IconName } from './icons';
+
 /** `HTMLElement`, or an empty stand-in so the modules can be imported during server rendering. */
 export const Base = (typeof HTMLElement !== 'undefined' ? HTMLElement : class {}) as typeof HTMLElement;
 
@@ -31,19 +33,14 @@ export function adoptStyles(root: ShadowRoot, css: string) {
   }
 }
 
-const ICONS = {
-  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.1-1.2L14.4 3h-4.8l-.4 2.6a7.5 7.5 0 0 0-2.1 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.1 1.2l.4 2.6h4.8l.4-2.6a7.5 7.5 0 0 0 2.1-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z',
-  close: 'M6 6l12 12M18 6 6 18',
-  upload: 'M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
-} as const;
-
-export function icon(name: keyof typeof ICONS) {
+/** A Lucide icon drawn as inline SVG, in the text colour. */
+export function icon(name: IconName, size = 16) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   for (const [k, v] of Object.entries({
     viewBox: '0 0 24 24',
-    width: '16',
-    height: '16',
+    width: String(size),
+    height: String(size),
     fill: 'none',
     stroke: 'currentColor',
     'stroke-width': '1.8',
@@ -52,9 +49,11 @@ export function icon(name: keyof typeof ICONS) {
     'aria-hidden': 'true',
   }))
     svg.setAttribute(k, v);
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', ICONS[name]);
-  svg.append(path);
+  for (const [tag, attrs] of ICONS[name]) {
+    const shape = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) shape.setAttribute(k, v);
+    svg.append(shape);
+  }
   return svg;
 }
 

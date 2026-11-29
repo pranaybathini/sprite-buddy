@@ -1,22 +1,25 @@
 import { saveSettings, SIZES, type Settings } from '../core/settings';
-import { h } from './dom';
+import { h, icon } from './dom';
+import type { IconName } from './icons';
 
 const SIZE_NAMES = { S: 'Small', M: 'Medium', L: 'Large' } as const;
 
 /** An on/off row. `data-key` lets focus be restored after the controls are rebuilt. */
-export function toggle(key: string, label: string, on: boolean, change: () => void) {
+export function toggle(key: string, label: string, on: boolean, change: () => void, symbol?: IconName) {
   return h(
     'button',
     { class: 'switch', type: 'button', role: 'switch', 'data-key': key, 'aria-checked': String(on), onclick: change },
-    label,
+    symbol && icon(symbol),
+    h('span', {}, label),
   );
 }
 
 /** A button. `hint` shows the keyboard shortcut beside the label. */
-export function action(key: string, label: string, run: () => void, hint?: string) {
+export function action(key: string, label: string, run: () => void, hint?: string, symbol?: IconName) {
   return h(
     'button',
     { class: 'btn', type: 'button', 'data-key': key, onclick: run },
+    symbol && icon(symbol, 15),
     label,
     hint && h('kbd', {}, hint),
   );

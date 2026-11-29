@@ -275,7 +275,7 @@ export class SpriteBuddyElement extends BuddyBase {
         'aria-expanded': 'false',
         onclick: () => (this.panel ? this.closePanel() : this.openPanel()),
       },
-      icon('gear'),
+      icon('settings'),
     );
     this.tool.setAttribute('aria-label', `${name} settings`);
     if (this.tool.parentNode !== this.box) this.box.append(this.tool);

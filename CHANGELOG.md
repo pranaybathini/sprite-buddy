@@ -12,9 +12,11 @@ Lab and buddy:
 - Every pet can have its own speech lines: `index.json` entries take a `lines` file, and `add` copies a
   pet's `lines.json`. A page with no match gets a random line, and a line is never repeated twice in a
   row. The `lines` attribute still applies to every pet underneath.
-- Visitors can edit what each pet says on each page in `<buddy-lab>` (add, change or reset a page), kept
-  in their browser. `<buddy-lab>` accepts the `lines` attribute too.
+- Visitors can edit what each pet says on each page in `<buddy-lab>`, kept in their browser. The editor
+  finds the site's pages from its links (and a sitemap named by `sitemap` or `<link rel="sitemap">`),
+  has a search like a command palette, and shows one row per line with + and - buttons. `<buddy-lab>` accepts the `lines` attribute too.
 - Speech bubbles are drawn as hand-made comic outlines in seven styles, with a tail aimed at the pet.
+- Icons now come from Lucide, the set the author's site uses.
 - `<buddy-lab>` is tidier: behaviour settings sit in a bordered list, with Hide and Back to corner
   buttons and a keyboard shortcuts list.
 - Alt+H (Option+H on a Mac) hides the buddy or brings it back, and Alt+C sends it to its corner, from

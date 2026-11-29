@@ -22,7 +22,7 @@ export function uploadSection() {
   const drop = h(
     'label',
     { class: 'drop' },
-    icon('upload'),
+    icon('imagePlus', 24),
     dropText,
     h('small', {}, 'WebP or PNG, 1536 pixels wide. Add its pet.json too to fill in the name.'),
     input,

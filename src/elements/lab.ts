@@ -7,11 +7,13 @@ import { onSettings, resetSettings, saveSettings, type Settings } from '../core/
 import { PET_STATES, type Pet, type PetState } from '../core/types';
 import type { CatalogItem } from '../core/catalog';
 import { action, restoreFocus, sizePicker, toggle } from './controls';
-import { adoptStyles, h } from './dom';
+import type { IconName } from './icons';
+import { adoptStyles, h, icon } from './dom';
 import { LAB_CSS } from './lab-styles';
 import { ownPetControls } from './own-pet';
 import { BuddyBase } from './shared';
 import { ALT_LABEL } from './shortcuts';
+import { findPages } from './pages';
 import { speechSection } from './speech';
 import { uploadSection } from './upload';
 
@@ -177,8 +179,8 @@ export class BuddyLabElement extends BuddyBase {
     const token = ++this.speechToken;
     speech.hide(!item);
     if (!item) return;
-    const shipped = await this.shippedLines(item);
-    if (token === this.speechToken) speech.show(item.id, item.name, shipped);
+    const [shipped, pages] = await Promise.all([this.shippedLines(item), findPages(this.getAttribute('sitemap'))]);
+    if (token === this.speechToken) speech.show(item.id, item.name, shipped, pages);
   }
 
   private async shippedLines(item: CatalogItem): Promise<Lines> {
@@ -272,25 +274,26 @@ export class BuddyLabElement extends BuddyBase {
   private renderPrefs(settings: Settings) {
     const { prefs } = this.parts!;
     const focused = (this.root.activeElement as HTMLElement | null)?.dataset.key;
-    const behaviour = (key: 'wander' | 'look' | 'talk', label: string) =>
-      toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }));
+    const behaviour = (key: 'wander' | 'look' | 'talk', label: string, symbol: IconName) =>
+      toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
     prefs.replaceChildren(
-      toggle('away', 'Show the buddy on pages', !settings.away, () => saveSettings({ away: !settings.away })),
-      h('div', { class: 'size' }, h('span', {}, 'Size'), sizePicker(settings.size)),
-      behaviour('wander', 'Wander around'),
-      behaviour('look', 'Watch the cursor'),
-      behaviour('talk', 'Speech bubbles'),
+      toggle('away', 'Show the buddy on pages', !settings.away, () => saveSettings({ away: !settings.away }), 'eye'),
+      h('div', { class: 'size' }, icon('scaling'), h('span', {}, 'Size'), sizePicker(settings.size)),
+      behaviour('wander', 'Wander around', 'footprints'),
+      behaviour('look', 'Watch the cursor', 'mousePointer2'),
+      behaviour('talk', 'Speech bubbles', 'messageCircle'),
       h(
         'div',
         { class: 'row' },
-        action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`),
+        action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
         action(
           'hide',
           settings.away ? 'Show buddy' : 'Hide buddy',
           () => saveSettings({ away: !settings.away }),
           `${ALT_LABEL} H`,
+          settings.away ? 'eye' : 'eyeOff',
         ),
-        action('reset', 'Reset settings', () => resetSettings()),
+        action('reset', 'Reset settings', () => resetSettings(), undefined, 'undo2'),
       ),
     );
     restoreFocus(prefs, focused);

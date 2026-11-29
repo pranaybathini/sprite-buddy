@@ -29,6 +29,7 @@ The site owner and their code are trusted. These are not:
 | Huge JSON files, long pet lists, hosts that never answer | Size limit in the CLI and the upload form; in the browser a 256 KB limit read as a stream, at most 500 pets in a list, a timeout on every fetch and decode, and four pet loads at a time | `cli/files.ts`, `elements/upload.ts`, `core/limits.ts`, `core/load.ts` |
 | A pet's own lines file | Same limits as any lines file (256 KB, timeout, 500 keys, 20 lines of 200 characters per page); only web addresses are followed; `add` cleans the file it copies | `core/lines.ts`, `core/load.ts`, `cli/pets.ts` |
 | Visitor's own speech lines | Shown as text; at most 50 pets, 30 pages each, 20 lines of 200 characters per page; checked again on every read because other scripts can write storage | `core/own-lines.ts` |
+| Site pages found for the lines editor | Only same-origin links and a sitemap the page names are read; the sitemap goes through `readLimited` and `withTimeout`, at most 100 pages are kept, names are shown as text | `elements/pages.ts` |
 | Slow or polluting lines patterns | Patterns are matched with a linear scan, not a regular expression; at most 500 keys of 200 characters; `__proto__` ignored; lines file limited to 256 KB | `core/paths.ts`, `elements/talker.ts` |
 | `javascript:` in `lab-url` | Only http, https and relative links are shown | `elements/menu.ts` |
 | Losing an owner's files | `init` never overwrites; edits need consent; `remove` deletes only its own files | `cli/` |

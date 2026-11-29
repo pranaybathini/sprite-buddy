@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { forgetPages } from '../src/elements/pages';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/element';
@@ -233,46 +234,63 @@ describe('<buddy-lab>', () => {
     };
     const submit = (el: Element) =>
       $(el, '[part="speech"] form').dispatchEvent(new Event('submit', { cancelable: true }));
-    const page = (el: Element) => $<HTMLSelectElement>(el, '[part="speech"] select');
-    const area = (el: Element) => $<HTMLTextAreaElement>(el, '[part="speech"] textarea');
+    const S = '[part="speech"]';
+    const type = (input: HTMLInputElement, value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    const option = (el: Element, text: string) =>
+      [...shadow(el).querySelectorAll<HTMLElement>(`${S} [role="option"]`)].find((o) => o.textContent?.includes(text))!;
+    const fields = (el: Element) => [...shadow(el).querySelectorAll<HTMLInputElement>(`${S} .line input`)];
 
-    it("shows the pet's own pages and lets the visitor change one", async () => {
+    beforeEach(() => forgetPages());
+    it("shows the pet's own pages and lets the visitor add, edit and remove lines", async () => {
       withLines();
       const el = mount('<buddy-lab pet="a"></buddy-lab>');
-      await vi.waitFor(() => expect($(el, '[part="speech"] h2').textContent).toBe('What Ay says'));
-      expect([...page(el).options].map((o) => o.value)).toEqual(['*', 'idle', '/', '\u0000new']);
-      page(el).value = '/';
-      page(el).dispatchEvent(new Event('change'));
-      expect(area(el).value).toBe('hello from Ay');
-      area(el).value = '  Welcome back \n\n<b>Hi</b>';
+      await vi.waitFor(() => expect($(el, `${S} h2`).textContent).toBe('What Ay says'));
+      option(el, 'Home').click();
+      expect(fields(el).map((f) => f.value)).toEqual(['hello from Ay']);
+      type(fields(el)[0], '  Welcome back ');
+      $(el, `${S} .btn:not(.primary):not(:disabled)`).click();
+      expect(fields(el)).toHaveLength(2);
+      type(fields(el)[1], '<b>Hi</b>');
       submit(el);
       expect(getOwnLines('a')).toEqual({ '/': ['Welcome back', '<b>Hi</b>'] });
-      expect($(el, '[part="speech"] .note').textContent).toContain('Saved 2 lines');
-      expect([...page(el).options].some((o) => o.textContent?.endsWith('(edited)'))).toBe(true);
-      $(el, '[part="speech"] button[type="button"]').click();
+      expect($(el, `${S} .note`).textContent).toContain('Saved 2 lines');
+      expect(option(el, 'Home').textContent).toContain('Edited');
+      shadow(el).querySelectorAll<HTMLElement>(`${S} .iconbtn`)[0].click();
+      expect(fields(el).map((f) => f.value)).toEqual(['<b>Hi</b>']);
+      shadow(el).querySelectorAll<HTMLElement>(`${S} .iconbtn`)[0].click();
+      expect(fields(el).map((f) => f.value)).toEqual(['']);
+      $(el, `${S} .row.actions .btn:not(.primary)`).click();
       expect(getOwnLines('a')).toEqual({});
-      expect(area(el).value).toBe('hello from Ay');
+      expect(fields(el)[0].value).toBe('hello from Ay');
       expect(shadow(el).querySelector('b')).toBeNull();
     });
 
-    it('adds a new page, and sends a path that is not one to any page', async () => {
+    it('searches the pages, adds a page that is not listed, and offers nothing for a non-path', async () => {
       withLines();
+      forgetPages();
       const el = mount('<buddy-lab pet="b"></buddy-lab>');
-      await vi.waitFor(() => expect($(el, '[part="speech"] h2').textContent).toBe('What Bee says'));
-      const path = $<HTMLInputElement>(el, '[part="speech"] input');
-      page(el).value = '\u0000new';
-      page(el).dispatchEvent(new Event('change'));
-      path.value = '/blog/*';
-      area(el).value = 'a post';
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<a href="/pricing">Plans</a><a href="https://other.example/x">Away</a><a href="/files/a.pdf">Pdf</a>',
+      );
+      await vi.waitFor(() => expect($(el, `${S} h2`).textContent).toBe('What Bee says'));
+      expect(option(el, 'Plans').textContent).toContain('/pricing');
+      expect(option(el, 'Away')).toBeUndefined();
+      expect(option(el, 'Pdf')).toBeUndefined();
+      const search = $<HTMLInputElement>(el, `${S} input[type="search"]`);
+      type(search, 'plan');
+      expect(shadow(el).querySelectorAll(`${S} [role="option"]`)).toHaveLength(1);
+      type(search, '/blog/*');
+      option(el, 'Add /blog/*').click();
+      type(fields(el)[0], 'a post');
       submit(el);
       expect(getOwnLines('b')).toEqual({ '/blog/*': ['a post'] });
-      page(el).value = '\u0000new';
-      page(el).dispatchEvent(new Event('change'));
-      path.value = 'blog posts';
-      area(el).value = 'anywhere';
-      submit(el);
-      expect(getOwnLines('b')['*']).toEqual(['anywhere']);
-      expect($(el, '[part="speech"] .note').textContent).toContain('not a page path');
+      type(search, 'blog posts');
+      expect(shadow(el).querySelectorAll(`${S} [role="option"]`)).toHaveLength(0);
+      expect($(el, `${S} .empty-row`).textContent).toContain('No page matches');
     });
   });
 

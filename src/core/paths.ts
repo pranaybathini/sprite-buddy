@@ -59,11 +59,16 @@ export function parseOwnLines(text: string): string[] {
     .slice(0, MAX_LINES_PER_KEY);
 }
 
-/** The lines for a page: the longest matching pattern wins. `idle` is never matched as a path. */
-export function linesFor(lines: Lines, path: string): string[] {
-  const key = Object.keys(lines)
+/** The key whose lines apply to a page: the longest matching pattern wins. `idle` is never matched as a path. */
+export function keyFor(lines: Lines, path: string): string | undefined {
+  return Object.keys(lines)
     .filter((k) => k !== 'idle' && matchPath(k, path))
     .sort((a, b) => b.replace(/\*/g, '').length - a.replace(/\*/g, '').length)[0];
+}
+
+/** The lines for a page. */
+export function linesFor(lines: Lines, path: string): string[] {
+  const key = keyFor(lines, path);
   return key ? lines[key] : [];
 }
 

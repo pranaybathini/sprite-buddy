@@ -214,7 +214,7 @@ export function speechBubble(message: string, { up, right, petWidth, onClose }: 
     { class: 'frame' },
     canvas,
     text,
-    h('button', { type: 'button', 'aria-label': 'Dismiss message', onclick: onClose }, icon('close')),
+    h('button', { type: 'button', 'aria-label': 'Dismiss message', onclick: onClose }, icon('x')),
   );
   const element = h('div', { class: 'bubble', part: 'bubble', role: 'status' }, frame);
   element.classList.toggle('left', !right);

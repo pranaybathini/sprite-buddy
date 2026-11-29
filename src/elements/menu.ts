@@ -2,6 +2,7 @@ import type { CatalogItem } from '../core/catalog';
 import { saveSettings, type Settings } from '../core/settings';
 import { action, sizePicker, toggle } from './controls';
 import { h } from './dom';
+import type { IconName } from './icons';
 import { ALT_LABEL } from './shortcuts';
 
 export interface MenuModel {
@@ -48,8 +49,8 @@ export function safeHref(href: string) {
 
 /** The quick settings menu that opens beside the companion. */
 export function buildMenu({ title, tiles, settings, can, labUrl, onHide }: MenuModel) {
-  const behaviour = (key: 'wander' | 'look' | 'talk', label: string) =>
-    can[key] && toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }));
+  const behaviour = (key: 'wander' | 'look' | 'talk', label: string, symbol: IconName) =>
+    can[key] && toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
   return h(
     'div',
     { class: 'panel', part: 'panel', role: 'dialog', 'aria-label': 'Buddy settings' },
@@ -59,15 +60,15 @@ export function buildMenu({ title, tiles, settings, can, labUrl, onHide }: MenuM
     h(
       'div',
       { class: 'group' },
-      behaviour('wander', 'Wander around'),
-      behaviour('look', 'Watch the cursor'),
-      behaviour('talk', 'Speech bubbles'),
+      behaviour('wander', 'Wander around', 'footprints'),
+      behaviour('look', 'Watch the cursor', 'mousePointer2'),
+      behaviour('talk', 'Speech bubbles', 'messageCircle'),
     ),
     h(
       'div',
       { class: 'group row' },
-      action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`),
-      action('hide', 'Hide', onHide, `${ALT_LABEL} H`),
+      action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
+      action('hide', 'Hide', onHide, `${ALT_LABEL} H`, 'eyeOff'),
       labUrl && safeHref(labUrl) && h('a', { class: 'btn primary', href: labUrl }, 'All settings'),
     ),
   );

@@ -86,6 +86,7 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `size` | `S`, `M` or `L` | `M` |
 | `wander` | Stroll around now and then | off |
 | `lines` | URL of a speech lines file used for every pet (a pet's own file replaces the same pages) | none |
+| `sitemap` | `<buddy-lab>` only: a sitemap whose pages are offered in the speech editor. A `<link rel="sitemap">` is used too | none |
 | `lab-url` | Link to your settings page, shown in the menu | none |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
