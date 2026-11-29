@@ -195,16 +195,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await open(page, '/e2e/fixtures/custom.html');
     await pet(page).hover();
-    // no `search`, `pets` or lab link: only the settings button is left in the dock
+    // no `search` or lab link: only the settings button is left in the dock
     await expect(buddy(page).locator('[data-key="settings"]')).toBeVisible();
-    await expect(buddy(page).locator('[data-key="pets"]')).toBeHidden();
+    await expect(buddy(page).locator('[data-key="lab"]')).toBeHidden();
     await expect(buddy(page).locator('[data-key="search"]')).toBeHidden();
     await openMenu(page);
     const menu = buddy(page).getByRole('dialog');
     await expect(menu.getByRole('group', { name: 'Size' })).toBeVisible();
+    await expect(menu.getByRole('group', { name: 'Choose a pet' })).toHaveCount(0);
     await expect(menu.getByRole('switch', { name: 'Show tips' })).toHaveAttribute('aria-checked', 'true');
     await expect(menu.getByRole('button', { name: /Hide/ })).toBeVisible();
-    await expect(menu.getByRole('button', { name: /Back to corner/ })).toHaveCount(0);
+    await expect(menu.getByRole('button', { name: /Back to the corner/ })).toHaveCount(0);
     await expect(menu.getByRole('switch', { name: 'Wander around' })).toHaveCount(0);
     const inside = (await menu.boundingBox())!;
     const view = page.viewportSize()!;

@@ -109,18 +109,25 @@ describe('the dock and the page search on the buddy', () => {
     input.dispatchEvent(new Event('input'));
   };
 
-  it('has search, settings and pets buttons, and the last two open different views', async () => {
+  it('has search and settings buttons, and a paw that only appears with a lab to link to', async () => {
     const el = await ready();
-    expect(all(el, '.dock button').map((b) => b.dataset.key)).toEqual(['search', 'settings', 'pets']);
+    expect(all(el, '.dock button').map((b) => b.dataset.key)).toEqual(['search', 'settings']);
+    expect($<HTMLElement>(el, '.dock [data-key="lab"]').hidden).toBe(true);
     expect($(el, '[data-key="search"]').dataset.tip).toMatch(/^Search \(/);
-    $(el, '[data-key="pets"]').click();
-    expect($(el, '.panel .tiles')).toBeTruthy();
-    expect($(el, '.panel [data-key="wander"]')).toBeNull();
-    expect($(el, '[data-key="pets"]').getAttribute('aria-expanded')).toBe('true');
     $(el, '[data-key="settings"]').click();
-    expect($(el, '.panel [data-key="search"]')).toBeTruthy();
-    expect($(el, '.panel .tiles')).toBeNull();
-    expect($(el, '[data-key="pets"]').getAttribute('aria-expanded')).toBe('false');
+    expect($(el, '.panel .hero')).toBeTruthy();
+    expect($(el, '.panel [data-key="wander"]')).toBeTruthy();
+    // one pet is nothing to choose from
+    expect($(el, '.panel .companions')).toBeNull();
+    expect($(el, '[data-key="settings"]').getAttribute('aria-expanded')).toBe('true');
+    $(el, '[data-key="settings"]').click();
+    expect($(el, '.panel')).toBeNull();
+    expect($(el, '[data-key="settings"]').getAttribute('aria-expanded')).toBe('false');
+    el.setAttribute('lab-url', '/lab');
+    await vi.waitFor(() => expect($<HTMLElement>(el, '.dock [data-key="lab"]').hidden).toBe(false));
+    expect($(el, '.dock [data-key="lab"]').getAttribute('href')).toBe('/lab');
+    el.setAttribute('lab-url', 'javascript:alert(1)');
+    await vi.waitFor(() => expect($<HTMLElement>(el, '.dock [data-key="lab"]').hidden).toBe(true));
   });
 
   it('opens with Ctrl+K, lists the site pages, filters, and goes to a path unless the page handles it', async () => {

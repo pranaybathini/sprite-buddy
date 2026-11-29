@@ -11,7 +11,7 @@ export const BUDDY_CSS = `${THEME}
 .dock{display:flex;margin-top:6px;padding:3px;border:1px solid var(--_border);border-radius:999px;background:color-mix(in srgb,var(--_bg) 92%,var(--_surface));box-shadow:0 4px 12px rgb(15 17 40 / .12);opacity:0;transition:opacity .15s}
 .buddy:hover .dock,.buddy:focus-within .dock,.dock:has([aria-expanded="true"]){opacity:1}
 @media (hover:none){.dock{opacity:1}}
-.dockbtn{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:999px;color:var(--_muted);transition:background-color .15s,color .15s}
+.dockbtn{cursor:pointer;text-decoration:none;position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:999px;color:var(--_muted);transition:background-color .15s,color .15s}
 .dockbtn:hover,.dockbtn:focus-visible,.dockbtn[aria-expanded="true"]{background:var(--_surface);color:var(--_fg)}
 .dockbtn::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:8px;background:var(--_fg);color:var(--_bg);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
 .dockbtn:hover::after,.dockbtn:focus-visible::after{opacity:1}
@@ -50,11 +50,30 @@ export const BUDDY_CSS = `${THEME}
 .bubble button{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--_border);border-radius:999px;background:var(--_bg);color:var(--_muted);opacity:.85;box-shadow:0 2px 6px rgb(15 17 40 / .14);transition:opacity .15s,color .15s}
 .bubble button:hover,.bubble button:focus-visible{opacity:1;color:var(--_fg)}
 .panel{position:fixed;width:min(288px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain;padding:14px;border:1px solid var(--_border);border-radius:calc(var(--_radius) + 4px);background:var(--_bg);box-shadow:0 18px 44px rgb(15 17 40 / .26);pointer-events:auto;scrollbar-width:thin;animation:pop .18s cubic-bezier(.16,1,.3,1)}
-.panel h2{margin:0 0 10px;font-size:15px}
-.panel .tiles{max-height:208px;overflow:auto;padding:4px;margin:-4px}
-.panel .group{margin-top:12px}
+.panel .hero{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px;background:var(--_surface)}
+.panel .hero div{display:flex;flex-direction:column;min-width:0}
+.panel .hero strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.panel .hero span{font-size:13px;color:var(--_muted)}
+.panel .labrow{display:flex;align-items:center;gap:12px;margin-top:8px;padding:9px 8px;border-radius:10px;font-weight:500;text-decoration:none;color:var(--_fg)}
+.panel .labrow:hover,.panel .labrow:focus-visible{background:var(--_surface)}
+.panel .labrow>span{flex:1}
+.panel .labrow small{font-size:13px;color:var(--_muted)}
+.panel section{margin-top:14px}
+.panel h3{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--_muted)}
+.panel .head{display:flex;align-items:center;justify-content:space-between;min-height:30px}
+.panel .head h3{margin:0}
+.panel .pager{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--_muted)}
+.panel .step{width:30px;min-height:30px;padding:0}
+.panel .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.panel .tile{border-color:transparent;padding:8px 2px}
+.panel .tile:hover{border-color:var(--_border)}
+.panel .tile[aria-pressed="true"]{border-color:var(--_accent)}
 .panel .between{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .panel .between .btn{min-width:38px;padding:0}
+.panel .actions{display:flex;flex-direction:column;margin-top:12px;padding-top:8px;border-top:1px solid var(--_border)}
+.panel .actions .btn{justify-content:flex-start;gap:12px;width:100%;min-height:40px;padding:0 8px;border:0;border-radius:10px;background:none;font-size:14px;font-weight:500}
+.panel .actions .btn:hover:not(:disabled){background:var(--_surface)}
+.panel .actions .btn kbd{margin-left:auto;border:0;background:none;font-family:ui-monospace,monospace}
 .back{position:absolute;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));pointer-events:auto;border-radius:999px 0 0 999px;border-right:0;box-shadow:0 6px 18px rgb(15 17 40 / .18)}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 `;

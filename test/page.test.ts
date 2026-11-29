@@ -56,7 +56,8 @@ describe('the quick menu', () => {
     saveSettings({ x: -50, y: -50 });
     $(el, '[data-key="settings"]').click();
     await vi.waitFor(() => expect($(el, '[data-key="talk"]')).toBeTruthy());
-    expect($(el, 'a.primary').getAttribute('href')).toBe('/lab');
+    expect($(el, '.panel a.labrow').getAttribute('href')).toBe('/lab');
+    expect($(el, '.dock a[data-key="lab"]').getAttribute('href')).toBe('/lab');
     $(el, '[data-key="size-S"]').click();
     await vi.waitFor(() => expect($(el, '[part="sprite"]').style.width).toBe('80px'));
     for (const key of ['wander', 'look', 'talk', 'corner']) $(el, `[data-key="${key}"]`).click();
@@ -65,11 +66,39 @@ describe('the quick menu', () => {
     expect($(el, '.panel')).toBeNull();
   });
 
+  it('pages through more pets than fit, starting on the page of the chosen one', async () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    vi.stubGlobal(
+      'fetch',
+      serve({
+        ...files,
+        '/many/index.json': { pets: ids.map((id) => ({ id, name: id.toUpperCase() })) },
+        ...Object.fromEntries(ids.map((id) => [`/many/${id}/pet.json`, pet(id)])),
+      }),
+    );
+    const el = await ready('pets="/many/index.json" pet="g"');
+    $(el, '[data-key="settings"]').click();
+    expect(all(el, '.panel .tile .name').map((n) => n.textContent)).toEqual(['G', 'H']);
+    expect($(el, '.panel .pager span').textContent).toBe('2 / 2');
+    expect($<HTMLButtonElement>(el, '[data-key="pets-next"]').disabled).toBe(true);
+    $(el, '[data-key="pets-prev"]').click();
+    expect(all(el, '.panel .tile .name').map((n) => n.textContent)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    expect($(el, '.panel .pager span').textContent).toBe('1 / 2');
+    expect($<HTMLButtonElement>(el, '[data-key="pets-prev"]').disabled).toBe(true);
+  });
+
+  it('shows no pager when every pet fits on one page', async () => {
+    const el = await ready();
+    $(el, '[data-key="settings"]').click();
+    expect(all(el, '.panel .tile')).toHaveLength(3);
+    expect($(el, '.panel .pager')).toBeNull();
+  });
+
   it('switches pets, keeping the tiles and the focus', async () => {
     const el = await ready();
     const changed = vi.fn();
     el.addEventListener('buddy-change', changed);
-    $(el, '[data-key="pets"]').click();
+    $(el, '[data-key="settings"]').click();
     const tiles = $(el, '.panel .tiles');
     const second = $(el, '[data-key="pet-b"]');
     second.focus();

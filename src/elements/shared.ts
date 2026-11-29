@@ -32,7 +32,16 @@ export const FEATURES = [
 export type FeatureName = (typeof FEATURES)[number];
 
 /** The features that put a control in the buddy's settings menu. */
-export const MENU_FEATURES: readonly FeatureName[] = ['size', 'wander', 'look', 'talk', 'search', 'corner', 'hide'];
+export const MENU_FEATURES: readonly FeatureName[] = [
+  'pets',
+  'size',
+  'wander',
+  'look',
+  'talk',
+  'search',
+  'corner',
+  'hide',
+];
 
 /** The saved choice each feature owns. A site that turns the feature off also stops listening to it. */
 const OWNS: Partial<Record<FeatureName, (keyof Settings)[]>> = {

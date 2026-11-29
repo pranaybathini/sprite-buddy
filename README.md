@@ -162,7 +162,7 @@ visitor saved earlier for it is ignored. The visitor's own switches only choose 
 |---|---|
 | `search` | The Ctrl or Cmd and K page search, its dock button and its switch |
 | `talk` | Speech bubbles, the speech editor in the lab and its switch |
-| `pets` | Choosing a pet: the Pets button, the menu picker and the lab picker |
+| `pets` | Choosing a pet: the picker in the menu and in the lab |
 | `upload` | Adding their own pet in the lab (needs `pets`) |
 | `size` | The S, M and L buttons |
 | `wander` | The "Wander around" switch |
@@ -222,7 +222,8 @@ is sent anywhere. If you need those, serve the files above from your own backend
 
 ### Page search
 
-Under the buddy there is a small dock with three buttons: search, settings and pets. Search (or Ctrl+K,
+Under the buddy there is a small dock with up to three buttons: search, settings, and a paw that opens the
+lab (all settings) when `lab-url` is set. Settings opens one menu with the pet picker, size and switches. Search (or Ctrl+K,
 Cmd+K on a Mac) opens a box that finds the site's pages from its links, and from a sitemap if the page
 names one. Choosing a result goes to that path. Your own list goes in a JSON file named by `search-index`, either a list or `{ "entries": [...] }` of
 `{ "path": "/pricing", "title": "Plans", "hint": "What it costs" }`, up to 200 results, and only

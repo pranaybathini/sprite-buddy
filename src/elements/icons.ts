@@ -162,6 +162,8 @@ export const ICONS = {
     ['line', { x1: '8', x2: '8', y1: '10', y2: '14' }],
     ['line', { x1: '16', x2: '16', y1: '18', y2: '22' }],
   ],
+  chevronLeft: [['path', { d: 'm15 18-6-6 6-6' }]],
+  chevronRight: [['path', { d: 'm9 18 6-6-6-6' }]],
   pawPrint: [
     ['circle', { cx: '11', cy: '4', r: '2' }],
     ['circle', { cx: '18', cy: '8', r: '2' }],

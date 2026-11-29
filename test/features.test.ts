@@ -60,7 +60,7 @@ describe('features on the buddy menu', () => {
     openSettings(el);
     for (const k of ['size-M', 'wander', 'look', 'talk', 'search', 'corner', 'hide'])
       expect($(el, `.panel [data-key="${k}"]`), k).toBeTruthy();
-    expect($(el, '[data-key="pets"]').hidden).toBe(false);
+    expect($(el, '.panel .companions')).toBeTruthy();
   });
 
   it.each([
@@ -77,9 +77,11 @@ describe('features on the buddy menu', () => {
     expect($(el, '.panel [data-key="talk"]')).toBeTruthy();
   });
 
-  it('removes the pets button and the picker when `pets` is not listed', async () => {
+  it('removes the pet picker from the menu when `pets` is not listed', async () => {
     const el = await buddy('features="size"');
-    expect($(el, '[data-key="pets"]').hidden).toBe(true);
+    openSettings(el);
+    expect($(el, '.panel .companions')).toBeNull();
+    expect($(el, '.panel .hero')).toBeTruthy();
     expect($(el, '[data-key="settings"]').hidden).toBe(false);
   });
 

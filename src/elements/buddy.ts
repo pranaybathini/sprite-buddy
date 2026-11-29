@@ -11,7 +11,7 @@ import { restoreFocus } from './controls';
 import { adoptStyles, h, icon, idle } from './dom';
 import type { IconName } from './icons';
 import { bindGestures } from './gestures';
-import { buildMenu, petTiles, placeBeside, safeHref, type MenuMode } from './menu';
+import { buildMenu, petPages, petPicker, placeBeside, PETS_PER_PAGE, safeHref } from './menu';
 import { listSettings } from '../core/extras';
 import { findPages } from './pages';
 import { mergeEntries, searchPalette } from './search';
@@ -39,7 +39,8 @@ export class SpriteBuddyElement extends BuddyBase {
   private button = h('button', { class: 'pet', type: 'button', part: 'pet' }, this.sprite);
   private panel?: HTMLElement;
   private dock?: HTMLElement;
-  private mode: MenuMode = 'settings';
+  /** The page of the pet picker that is showing. */
+  private page = 0;
   private palette?: ReturnType<typeof searchPalette>;
   private back?: HTMLButtonElement;
   private player?: PetPlayer;
@@ -311,7 +312,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (this.dock.parentNode !== this.box) this.box.append(this.dock);
   }
 
-  /** The row of tools under the pet: search, settings and pets. */
+  /** The row of tools under the pet: search, settings and a link to the pet lab. */
   private buildDock() {
     const tool = (key: string, label: string, symbol: IconName, run: () => void) =>
       h(
@@ -321,10 +322,14 @@ export class SpriteBuddyElement extends BuddyBase {
       );
     return h(
       'div',
-      { class: 'dock', part: 'dock' },
+      { class: 'dock', part: 'dock', role: 'region', 'aria-label': 'Buddy tools' },
       tool('search', `Search (${MOD_LABEL}K)`, 'search', () => this.openSearch()),
-      tool('settings', 'Settings', 'slidersHorizontal', () => this.toggleMenu('settings')),
-      tool('pets', 'Pets', 'pawPrint', () => this.toggleMenu('pets')),
+      tool('settings', 'Settings', 'slidersHorizontal', () => this.toggleMenu()),
+      h(
+        'a',
+        { class: 'dockbtn', 'data-key': 'lab', 'data-tip': 'Pet Lab', 'aria-label': 'Pet Lab, all settings' },
+        icon('pawPrint', 16),
+      ),
     );
   }
 
@@ -332,33 +337,37 @@ export class SpriteBuddyElement extends BuddyBase {
   private syncTools() {
     const dock = this.dock;
     if (!dock) return;
-    const offered = { search: this.searchOn, settings: this.settingsOffered, pets: this.feature('pets') };
+    const labUrl = this.labLink;
+    const offered = { search: this.searchOn, settings: this.settingsOffered, lab: !!labUrl };
     for (const [key, on] of Object.entries(offered)) {
       const button = dock.querySelector<HTMLElement>(`[data-key="${key}"]`);
       if (button) button.hidden = !on;
     }
+    const link = dock.querySelector('a');
+    if (labUrl) link?.setAttribute('href', labUrl);
+    else link?.removeAttribute('href');
     dock.hidden = !Object.values(offered).some(Boolean);
   }
 
-  /** Whether the settings menu would hold anything: a control, a setting the site added, or the lab link. */
-  private get settingsOffered() {
+  /** The `lab-url` link, only when it is a web address or a path on this site. */
+  private get labLink() {
     const labUrl = this.getAttribute('lab-url');
-    return (
-      MENU_FEATURES.some((name) => this.feature(name)) || listSettings().length > 0 || !!(labUrl && safeHref(labUrl))
-    );
+    return labUrl && safeHref(labUrl) ? labUrl : null;
   }
 
-  private toggleMenu(mode: MenuMode) {
-    if ((mode === 'pets' && !this.feature('pets')) || (mode === 'settings' && !this.settingsOffered)) return;
-    if (this.panel && this.mode === mode) this.closePanel();
-    else this.openPanel(mode);
+  /** Whether the menu would hold anything: a control, a setting the site added, or the lab link. */
+  private get settingsOffered() {
+    return MENU_FEATURES.some((name) => this.feature(name)) || listSettings().length > 0 || !!this.labLink;
+  }
+
+  private toggleMenu() {
+    if (!this.settingsOffered) return;
+    if (this.panel) this.closePanel();
+    else this.openPanel();
   }
 
   private syncDock() {
-    for (const mode of ['settings', 'pets'] as const)
-      this.dock
-        ?.querySelector(`[data-key="${mode}"]`)
-        ?.setAttribute('aria-expanded', String(!!this.panel && this.mode === mode));
+    this.dock?.querySelector('[data-key="settings"]')?.setAttribute('aria-expanded', String(!!this.panel));
   }
 
   private openSearch() {
@@ -444,26 +453,49 @@ export class SpriteBuddyElement extends BuddyBase {
     });
   }
 
-  private openPanel(mode: MenuMode = this.mode) {
+  private openPanel() {
     const pet = this.current;
     if (!pet) return;
     this.closeSearch();
     this.talker.hush();
     this.walker.stop();
-    const changed = this.mode !== mode;
-    this.mode = mode;
+    const opening = !this.panel;
+    // a fresh menu starts on the page that holds the chosen pet
+    if (opening) {
+      this.page = Math.floor(
+        Math.max(
+          0,
+          this.catalog.findIndex((item) => item.id === this.chosen?.id),
+        ) / PETS_PER_PAGE,
+      );
+      this.tilesStale = true;
+    }
+    this.page = Math.min(this.page, petPages(this.catalog.length) - 1);
     const focused = (this.root.activeElement as HTMLElement | null)?.dataset.key;
-    const reuse = !this.tilesStale && this.panel?.querySelector<HTMLElement>('.tiles');
+    const reuse = !this.tilesStale && this.panel?.querySelector<HTMLElement>('.companions');
     this.tilesStale = false;
-    const tiles = mode !== 'pets' ? h('div') : reuse || petTiles(this.catalog, (item) => this.thumb(item, 44));
-    for (const tile of tiles.querySelectorAll('button')) {
-      tile.setAttribute('aria-pressed', String(tile.dataset.id === this.chosen?.id));
+    const companions =
+      this.feature('pets') && this.catalog.length > 1
+        ? reuse ||
+          petPicker(
+            this.catalog,
+            (item) => this.thumb(item, 44),
+            this.page,
+            (page) => {
+              this.page = page;
+              this.tilesStale = true;
+              this.openPanel();
+            },
+          )
+        : null;
+    for (const tile of companions?.querySelectorAll('button.tile') ?? []) {
+      tile.setAttribute('aria-pressed', String((tile as HTMLElement).dataset.id === this.chosen?.id));
     }
     const moving = !this.player?.reducedMotion;
     const panel = buildMenu({
-      mode,
       title: this.chosen?.name ?? pet.name,
-      tiles,
+      portrait: this.chosen ? this.thumb(this.chosen, 40) : null,
+      companions,
       settings: this.settings,
       can: {
         size: this.feature('size'),
@@ -473,16 +505,16 @@ export class SpriteBuddyElement extends BuddyBase {
         search: this.feature('search'),
         corner: this.feature('corner'),
         hide: this.feature('hide'),
+        upload: this.feature('upload'),
       },
-      labUrl: this.getAttribute('lab-url'),
+      labUrl: this.labLink,
       onHide: () => this.hide(),
     });
-    const opening = !this.panel;
     this.panel?.remove();
     this.root.append((this.panel = panel));
     this.syncDock();
     placeBeside(panel, this.box.getBoundingClientRect());
-    if (!restoreFocus(panel, focused) && (opening || changed)) panel.querySelector('button')?.focus();
+    if (!restoreFocus(panel, focused) && opening) panel.querySelector('button')?.focus();
   }
 
   private closePanel(refocus = false) {
@@ -490,7 +522,7 @@ export class SpriteBuddyElement extends BuddyBase {
     this.panel.remove();
     this.panel = undefined;
     this.syncDock();
-    if (refocus) this.dock?.querySelector<HTMLElement>(`[data-key="${this.mode}"]`)?.focus();
+    if (refocus) this.dock?.querySelector<HTMLElement>(`[data-key="settings"]`)?.focus();
     this.walker.schedule();
   }
 

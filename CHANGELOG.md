@@ -27,7 +27,9 @@ Lab and buddy:
 - The lab and buddy follow the site's own light or dark theme (class, `data-theme`, `color-scheme` or
   background colour, and they react when the site switches) instead of the visitor's system setting.
   `theme="light"` or `"dark"` still pins one.
-- The buddy has a dock of three icon buttons under it: Search, Settings and Pets. Search (also Ctrl or
+- The buddy has a dock of icon buttons under it: Search, Settings and, when `lab-url` is set, a paw that opens
+  the lab (all settings). Settings is one menu: the pet, a Pet Lab link, a paged pet picker, size, switches and
+  the corner and hide actions. Search (also Ctrl or
   Cmd and K) opens a page search like a command palette, with the `buddy-navigate` event for single page
   apps. In `<buddy-lab>`, "Customize search" adds, renames and removes results, and "Page search" turns it off.
 - `features` turns search or dialogue off for a whole site, and `search-index` gives the page search a list

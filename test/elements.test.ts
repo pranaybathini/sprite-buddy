@@ -127,7 +127,7 @@ describe('<sprite-buddy>', () => {
   it('renders untrusted names as text', async () => {
     const el = await ready('pet="b"');
     $(el, '[data-key="settings"]').click();
-    expect($(el, '.panel h2').textContent).toBe('<img src=x onerror=alert(1)>');
+    expect($(el, '.panel .hero strong').textContent).toBe('<img src=x onerror=alert(1)>');
     expect(shadow(el).querySelector('img, script')).toBeNull();
   });
 
