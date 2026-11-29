@@ -101,8 +101,9 @@ any entry on a server must not touch browser globals; `npm run smoke` checks thi
 
 ## Release
 
-Publishing is manual: the `Publish` workflow runs `npm publish` with provenance. It needs the
-`NPM_TOKEN` secret. Nothing in this repository should call it, and agents must not.
+Publishing is manual: the `Publish` workflow runs `npm publish` with provenance, and npm trusts it through
+a trusted publisher set up on npmjs.com, so there is no token to store. Nothing in this repository should
+call it, and agents must not.
 
 ## Before you finish
 

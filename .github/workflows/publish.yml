@@ -18,6 +18,5 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - run: npm ci
-      - run: npm publish --access public --provenance=${{ !github.event.repository.private }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # no token: npm trusts this workflow through OpenID Connect (id-token above) and adds provenance
+      - run: npm publish --access public
