@@ -5,8 +5,12 @@
 const palette = (c: [string, string, string, string, string, string, string, string]) =>
   `--_bg:var(--buddy-bg,${c[0]});--_surface:var(--buddy-surface,${c[1]});--_fg:var(--buddy-fg,${c[2]});--_muted:var(--buddy-muted,${c[3]});--_border:var(--buddy-border,${c[4]});--_accent:var(--buddy-accent,${c[5]});--_on-accent:var(--buddy-on-accent,${c[6]});--_danger:var(--buddy-danger,${c[7]});`;
 
-const LIGHT = palette(['#ffffff', '#f3f4f8', '#17182b', '#555873', '#d9dbe6', '#4338ca', '#ffffff', '#b42318']) + 'color-scheme:light;';
-const DARK = palette(['#17182b', '#22243c', '#eef0fb', '#aeb2d0', '#383b5c', '#a5b4fc', '#17182b', '#ffa198']) + 'color-scheme:dark;';
+const LIGHT =
+  palette(['#ffffff', '#f3f4f8', '#17182b', '#555873', '#d9dbe6', '#4338ca', '#ffffff', '#b42318']) +
+  'color-scheme:light;';
+const DARK =
+  palette(['#17182b', '#22243c', '#eef0fb', '#aeb2d0', '#383b5c', '#a5b4fc', '#17182b', '#ffa198']) +
+  'color-scheme:dark;';
 
 export const THEME = `
 :host{${LIGHT}--_radius:var(--buddy-radius,14px);font-family:var(--buddy-font,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);font-size:14px;line-height:1.45;color:var(--_fg);-webkit-text-size-adjust:100%;text-align:left;letter-spacing:normal}

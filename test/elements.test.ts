@@ -3,12 +3,24 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/element';
 import { getSettings, resetSettings, saveSettings } from '../src/core/settings';
+import type { BuddyEventMap } from '../src/element';
 import { COUNTS, serve } from './helpers';
 
 const files = {
-  '/pets/index.json': { pets: [{ id: 'a', name: 'Ay' }, { id: 'b', name: '<img src=x onerror=alert(1)>' }] },
+  '/pets/index.json': {
+    pets: [
+      { id: 'a', name: 'Ay' },
+      { id: 'b', name: '<img src=x onerror=alert(1)>' },
+    ],
+  },
   '/pets/a/pet.json': { id: 'a', displayName: 'Ay', spriteVersionNumber: 2, frameCounts: COUNTS },
-  '/pets/b/pet.json': { id: 'b', displayName: '<img src=x onerror=alert(1)>', description: '<script>1</script>', spriteVersionNumber: 2, frameCounts: COUNTS },
+  '/pets/b/pet.json': {
+    id: 'b',
+    displayName: '<img src=x onerror=alert(1)>',
+    description: '<script>1</script>',
+    spriteVersionNumber: 2,
+    frameCounts: COUNTS,
+  },
 };
 const shadow = (el: Element) => el.shadowRoot!;
 const $ = <T extends Element = HTMLElement>(el: Element, selector: string) => shadow(el).querySelector(selector) as T;
@@ -37,7 +49,9 @@ describe('<sprite-buddy>', () => {
   it('shows the first pet and reports clicks', async () => {
     const el = await ready();
     const clicked = vi.fn();
-    el.addEventListener('buddy-click', (e) => clicked((e as CustomEvent).detail.pet.id));
+    el.addEventListener('buddy-click', (e) => {
+      clicked((e as BuddyEventMap['buddy-click']).detail.pet.id);
+    });
     expect($(el, '.pet').getAttribute('aria-label')).toContain('Ay');
     $(el, '.pet').click();
     expect(clicked).toHaveBeenCalledWith('a');
@@ -53,7 +67,7 @@ describe('<sprite-buddy>', () => {
 
   it('hides and comes back', async () => {
     const el = await ready();
-    ($(el, '.tool') as HTMLElement).click();
+    $(el, '.tool').click();
     $(el, '[data-key="hide"]').click();
     expect(getSettings().away).toBe(true);
     expect($(el, '.pet')).toBeNull();
@@ -67,7 +81,7 @@ describe('<sprite-buddy>', () => {
     expect(getSettings()).toMatchObject({ x: 0, y: 0 });
     $(el, '.tool').click();
     expect($(el, '.panel')).toBeTruthy();
-    $(el, '.panel').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    $(el, '.panel').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
     expect($(el, '.panel')).toBeNull();
   });
 
@@ -98,9 +112,9 @@ describe('<sprite-buddy>', () => {
         await vi.advanceTimersByTimeAsync(10);
         expect($(el, '.pet')).toBeTruthy();
       });
-      const timers = () => (el as unknown as { timers: Record<string, unknown> }).timers;
+      const planned = () => (el as unknown as { walker: { timer?: unknown } }).walker.timer;
       $(el, '.pet').click();
-      expect(timers().wander).toBeDefined();
+      expect(planned()).toBeDefined();
       $(el, '.tool').click();
       el.remove();
       await vi.advanceTimersByTimeAsync(60_000);
@@ -155,7 +169,10 @@ describe('<buddy-lab>', () => {
     const input = $<HTMLInputElement>(el, 'input[type="file"]');
     const name = $<HTMLInputElement>(el, 'input[type="text"]');
     for (const pet of ['cat', 'dog']) {
-      Object.defineProperty(input, 'files', { value: [new File([''], `${pet}-spritesheet.webp`, { type: 'image/webp' })], configurable: true });
+      Object.defineProperty(input, 'files', {
+        value: [new File([''], `${pet}-spritesheet.webp`, { type: 'image/webp' })],
+        configurable: true,
+      });
       input.dispatchEvent(new Event('change'));
       await vi.waitFor(() => expect(name.value).toBe(pet));
     }
@@ -164,7 +181,10 @@ describe('<buddy-lab>', () => {
   it('refuses a pet.json without a spritesheet', async () => {
     const el = mount('<buddy-lab></buddy-lab>');
     const input = $<HTMLInputElement>(el, 'input[type="file"]');
-    Object.defineProperty(input, 'files', { value: [new File(['{}'], 'pet.json', { type: 'application/json' })], configurable: true });
+    Object.defineProperty(input, 'files', {
+      value: [new File(['{}'], 'pet.json', { type: 'application/json' })],
+      configurable: true,
+    });
     input.dispatchEvent(new Event('change'));
     await vi.waitFor(() => expect($(el, '.note').textContent).toContain('spritesheet'));
   });

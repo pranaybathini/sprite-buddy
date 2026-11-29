@@ -1,0 +1,84 @@
+import type { CatalogItem } from '../core/catalog';
+import { saveSettings, type Settings } from '../core/settings';
+import { action, sizePicker, toggle } from './controls';
+import { h } from './dom';
+
+export interface MenuModel {
+  title: string;
+  /** The pet picker, passed in so it can be reused while the list is unchanged. */
+  tiles: HTMLElement;
+  settings: Settings;
+  /** Which behaviour switches make sense for this pet, page and visitor. */
+  can: { wander: boolean; look: boolean; talk: boolean };
+  labUrl: string | null;
+  onHide: () => void;
+}
+
+export function petTiles(items: CatalogItem[], thumb: (item: CatalogItem) => HTMLElement) {
+  return h(
+    'div',
+    { class: 'tiles', role: 'group', 'aria-label': 'Choose a pet' },
+    ...items.map((item) =>
+      h(
+        'button',
+        {
+          class: 'tile',
+          type: 'button',
+          'data-id': item.id,
+          'data-key': `pet-${item.id}`,
+          onclick: () => saveSettings({ pet: item.id }),
+        },
+        thumb(item),
+        h('span', { class: 'name' }, item.name),
+      ),
+    ),
+  );
+}
+
+/** True for a web address or a path on this site, so a `javascript:` link from a page's data is never shown. */
+export function safeHref(href: string) {
+  try {
+    const { protocol } = new URL(href, 'https://site.invalid');
+    return protocol === 'https:' || protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+/** The quick settings menu that opens beside the companion. */
+export function buildMenu({ title, tiles, settings, can, labUrl, onHide }: MenuModel) {
+  const behaviour = (key: 'wander' | 'look' | 'talk', label: string) =>
+    can[key] && toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }));
+  return h(
+    'div',
+    { class: 'panel', part: 'panel', role: 'dialog', 'aria-label': 'Buddy settings' },
+    h('h2', {}, title),
+    tiles,
+    h('div', { class: 'group between' }, h('span', {}, 'Size'), sizePicker(settings.size)),
+    h(
+      'div',
+      { class: 'group' },
+      behaviour('wander', 'Wander around'),
+      behaviour('look', 'Watch the cursor'),
+      behaviour('talk', 'Speech bubbles'),
+    ),
+    h(
+      'div',
+      { class: 'group row' },
+      action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 })),
+      action('hide', 'Hide', onHide),
+      labUrl && safeHref(labUrl) && h('a', { class: 'btn primary', href: labUrl }, 'All settings'),
+    ),
+  );
+}
+
+/** Puts the menu beside the pet, on whichever side has room, and keeps it on screen. */
+export function placeBeside(panel: HTMLElement, anchor: DOMRect) {
+  const margin = 8;
+  const { offsetWidth: width, offsetHeight: height } = panel;
+  const view = document.documentElement;
+  const within = (v: number, room: number) => Math.max(margin, Math.min(room - margin, v));
+  const left = anchor.left >= width + margin * 2 ? anchor.left - width - margin : anchor.right + margin;
+  panel.style.left = `${within(left, view.clientWidth - width)}px`;
+  panel.style.top = `${within(anchor.bottom - height, view.clientHeight - height)}px`;
+}

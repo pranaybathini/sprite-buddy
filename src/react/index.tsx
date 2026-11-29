@@ -1,6 +1,7 @@
 import { createElement, useEffect, useRef, type CSSProperties } from 'react';
 import 'sprite-buddy/element';
 import type { Pet } from '../core/types';
+import type { BuddyEventMap } from '../elements/events';
 
 interface SharedProps {
   /** A pet list (index.json), a pet folder or a pet.json URL. Default `/pets/index.json`. */
@@ -36,14 +37,15 @@ function useElement(tag: string, props: SpriteBuddyProps) {
   handlers.current = props;
   useEffect(() => {
     const el = ref.current!;
-    const listeners: [string, (e: Event) => void][] = [
-      ['buddy-click', (e) => handlers.current.onPetClick?.((e as CustomEvent).detail.pet)],
-      ['buddy-change', (e) => handlers.current.onPetChange?.((e as CustomEvent).detail.pet)],
-      ['buddy-error', (e) => handlers.current.onError?.((e as CustomEvent).detail.error)],
-    ];
-    for (const [name, fn] of listeners) el.addEventListener(name, fn);
+    const listeners: { [K in keyof BuddyEventMap]: (e: BuddyEventMap[K]) => void } = {
+      'buddy-click': (e) => handlers.current.onPetClick?.(e.detail.pet),
+      'buddy-change': (e) => handlers.current.onPetChange?.(e.detail.pet),
+      'buddy-error': (e) => handlers.current.onError?.(e.detail.error),
+    };
+    const entries = Object.entries(listeners) as [string, EventListener][];
+    for (const [name, fn] of entries) el.addEventListener(name, fn);
     return () => {
-      for (const [name, fn] of listeners) el.removeEventListener(name, fn);
+      for (const [name, fn] of entries) el.removeEventListener(name, fn);
     };
   }, []);
   const { pets, pet, size, wander, theme, className, style, lines, labUrl, hideOn, inline } = props;

@@ -6,6 +6,7 @@ import type { BuddyLabElement } from './elements/lab';
 register();
 
 export { register };
+export type { BuddyEventMap } from './elements/events';
 export { SpriteBuddyElement } from './elements/buddy';
 export { BuddyLabElement } from './elements/lab';
 export { setDefaultPets } from './elements/shared';

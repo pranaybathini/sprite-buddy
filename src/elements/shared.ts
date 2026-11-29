@@ -1,8 +1,12 @@
 import { loadCatalog, pickPet, type CatalogItem } from '../core/catalog';
 import { onCustomPets } from '../core/custom';
+import { queue } from '../core/limits';
 import { spriteStyle } from '../core/player';
 import { getSettings, type Settings } from '../core/settings';
 import { Base, h, idle } from './dom';
+
+// a long list must not start hundreds of loads at once
+const loads = queue(4);
 
 let defaultPets = '/pets/index.json';
 /** Changes where pets come from when an element has no `pets` attribute. */
@@ -67,7 +71,13 @@ export class BuddyBase extends Base {
   protected thumb(item: CatalogItem, width: number) {
     const el = h('span', { 'aria-hidden': 'true' });
     el.style.cssText = `display:block;width:${width}px;height:${Math.round((width * 208) / 192)}px`;
-    idle(() => item.load().then((pet) => Object.assign(el.style, spriteStyle(pet, 'idle', width)), (e) => this.fail(e)));
+    idle(
+      () =>
+        void loads(() => item.load()).then(
+          (pet) => Object.assign(el.style, spriteStyle(pet, 'idle', width)),
+          (e) => this.fail(e),
+        ),
+    );
     return el;
   }
 }
