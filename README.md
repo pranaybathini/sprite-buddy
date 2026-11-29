@@ -14,7 +14,7 @@ you give it lines, and comes with a settings page where each visitor picks a pet
 - **One command** sets up Next.js, Astro, Vite or plain HTML
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
-- **Plays [Codex pet](#pet-format) spritesheets**, versions 1 and 2
+- **Works with Codex pets**: drop in a pet made for [Codex](#pet-format) (spritesheet versions 1 and 2) and it runs on your site, no conversion needed
 - No runtime dependencies, about 30 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
 - Private by design: visitor choices and uploaded pets stay in their browser
 
@@ -314,7 +314,8 @@ player.setState('wave');
 
 ## Pet format
 
-A folder with `pet.json` and a spritesheet (WebP or PNG, transparent).
+sprite-buddy plays **Codex pets**, so a pet you already have in `~/.codex/pets/` works on your site as it is.
+A pet is a folder with `pet.json` and a spritesheet (WebP or PNG, transparent).
 
 | | Version 1 | Version 2 |
 |---|---|---|
