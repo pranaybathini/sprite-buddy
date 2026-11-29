@@ -78,14 +78,24 @@ describe('init output', () => {
     return lines.join('\n');
   }
 
-  it('prints a layout name without terminal commands', async () => {
+  // Windows refuses file names with control characters, so there is nothing to print there
+  const names = it.skipIf(process.platform === 'win32');
+
+  names('prints a layout name without terminal commands', async () => {
     const output = await initWithLayout('L\u001b]0;PWNED\u0007.astro');
     expect(output).toContain('PWNED');
     expect(output).not.toMatch(UNSAFE);
   });
 
-  it('does not let a line feed in a layout name forge a line of output', async () => {
+  names('does not let a line feed in a layout name forge a line of output', async () => {
     const output = await initWithLayout('L\n  updated  Real.astro');
     expect(output.split('\n').some((line) => line.startsWith('  updated'))).toBe(false);
+  });
+
+  // a name every system allows, so this one also runs on Windows
+  it('prints a layout name without direction overrides', async () => {
+    const output = await initWithLayout('Lgnp\u202e.astro');
+    expect(output).toContain('Lgnp');
+    expect(output).not.toMatch(UNSAFE);
   });
 });
