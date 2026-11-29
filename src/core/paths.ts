@@ -29,6 +29,7 @@ export function matchPath(pattern: string, path: string) {
 
 const MAX_KEYS = 500;
 const MAX_KEY_LENGTH = 200;
+const MAX_LINE_LENGTH = 200;
 
 export type Lines = Record<string, string[]>;
 
@@ -38,10 +39,23 @@ export function parseLines(body: unknown): Lines {
   if (!body || typeof body !== 'object') return out;
   for (const [key, value] of Object.entries(body).slice(0, MAX_KEYS)) {
     if (!Array.isArray(value) || key === '__proto__' || key.length > MAX_KEY_LENGTH) continue;
-    const list = value.filter((v): v is string => typeof v === 'string' && !!v.trim()).map((v) => v.slice(0, 200));
+    const list = value
+      .filter((v): v is string => typeof v === 'string' && !!v.trim())
+      .map((v) => v.slice(0, MAX_LINE_LENGTH));
     if (list.length) out[key] = list;
   }
   return out;
+}
+
+const MAX_OWN_LINES = 20;
+
+/** Turns the visitor's text into speech lines: one per row, blank rows dropped, each kept short. */
+export function parseOwnLines(text: string): string[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim().slice(0, MAX_LINE_LENGTH))
+    .filter(Boolean)
+    .slice(0, MAX_OWN_LINES);
 }
 
 /** The lines for a page: the longest matching pattern wins. `idle` is never matched as a path. */

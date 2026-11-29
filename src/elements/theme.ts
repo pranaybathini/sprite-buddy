@@ -19,7 +19,7 @@ export const THEME = `
 :host([theme="dark"]){${DARK}}
 :host([hidden]),[hidden]{display:none!important}
 *,*::before,*::after{box-sizing:border-box}
-button,input{font:inherit;color:inherit;margin:0;letter-spacing:inherit}
+button,input,textarea{font:inherit;color:inherit;margin:0;letter-spacing:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 button:disabled{cursor:not-allowed;opacity:.45}
 :focus-visible{outline:2px solid var(--_accent);outline-offset:2px}

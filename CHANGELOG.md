@@ -5,6 +5,13 @@
 First release: `<sprite-buddy>` companion, `<buddy-lab>` settings page, React wrappers, core loader
 and player, and the `init`, `add`, `list`, `remove` and `inspect` commands.
 
+Lab and buddy:
+
+- `<buddy-lab>` is tidier: behaviour settings sit in a bordered list, with Hide and Back to corner
+  buttons, a keyboard shortcuts list and a "What your buddy says" box where visitors write their own
+  speech lines (kept in their browser, replacing the site's lines while set).
+- Press H on the focused buddy to hide it.
+
 Hardening before release:
 
 - Visitor pets save and removal can be confirmed in Safari; Escape closes the menu there too.

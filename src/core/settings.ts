@@ -6,6 +6,8 @@ export interface Settings {
   talk: boolean;
   look: boolean;
   away: boolean;
+  /** The visitor's own speech lines, one per line. Replaces the site's lines while it is not empty. */
+  lines: string;
   /** Offset from the bottom right corner in CSS pixels, zero or negative. */
   x: number;
   y: number;
@@ -19,9 +21,12 @@ export const DEFAULTS: Settings = {
   talk: true,
   look: true,
   away: false,
+  lines: '',
   x: 0,
   y: 0,
 };
+/** Longest text kept for the visitor's own lines; storage is writable by other scripts. */
+export const MAX_OWN_LINES_TEXT = 4000;
 export const SETTINGS_KEY = 'sprite-buddy:settings';
 export const SETTINGS_EVENT = 'sprite-buddy:settings';
 
@@ -39,7 +44,7 @@ function clean(raw: unknown): Partial<Settings> {
         : key === 'size'
           ? v === 'S' || v === 'M' || v === 'L'
           : typeof v === typeof fallback && (typeof v !== 'number' || Number.isFinite(v));
-    if (ok) out[key] = v;
+    if (ok) out[key] = key === 'lines' ? (v as string).slice(0, MAX_OWN_LINES_TEXT) : v;
   }
   return out;
 }

@@ -102,6 +102,20 @@ describe('Talker', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('says only the visitor lines while there are some, as text', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    const { anchor, talker } = make();
+    expect(talker.hasLines).toBe(false);
+    expect(talker.setOwn(['<i>mine</i>'])).toBe(true);
+    expect(talker.setOwn(['<i>mine</i>'])).toBe(false);
+    expect(talker.hasLines).toBe(true);
+    talker.schedule();
+    vi.advanceTimersByTime(1800);
+    expect(anchor.querySelector('.bubble')!.textContent).toBe('<i>mine</i>');
+    expect(anchor.querySelector('i')).toBeNull();
+    talker.cancel();
+  });
+
   it('says nothing when it may not, and can be dismissed', () => {
     const quiet = make({ canShow: () => false });
     quiet.talker.say('no');
@@ -145,6 +159,7 @@ describe('gestures', () => {
       animate: vi.fn(),
       save: vi.fn(),
       home: vi.fn(),
+      hide: vi.fn(),
       click: vi.fn(),
       hover: vi.fn(),
     } satisfies GestureHost;
@@ -184,6 +199,8 @@ describe('gestures', () => {
     expect(host.home).toHaveBeenCalledOnce();
     key('a');
     expect(host.save).toHaveBeenCalledTimes(2);
+    key('h');
+    expect(host.hide).toHaveBeenCalledOnce();
   });
 
   it('keeps an inline pet still but clickable', () => {

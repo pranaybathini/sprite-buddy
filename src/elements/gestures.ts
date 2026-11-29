@@ -12,6 +12,7 @@ export interface GestureHost {
   /** Called after a move that should be remembered. */
   save(): void;
   home(): void;
+  hide(): void;
   click(): void;
   hover(inside: boolean): void;
 }
@@ -72,6 +73,7 @@ export function bindGestures(button: HTMLElement, host: GestureHost) {
   button.addEventListener('pointerleave', () => !dragging && host.hover(false));
   button.addEventListener('keydown', (e) => {
     if (!host.movable()) return;
+    if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) return host.hide();
     const arrow = ARROWS[e.key];
     if (!arrow && e.key !== 'Home') return;
     e.preventDefault();

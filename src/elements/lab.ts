@@ -7,6 +7,7 @@ import { adoptStyles, h } from './dom';
 import { LAB_CSS } from './lab-styles';
 import { ownPetControls } from './own-pet';
 import { BuddyBase } from './shared';
+import { speechSection } from './speech';
 import { uploadSection } from './upload';
 
 const LABELS: Record<PetState, string> = {
@@ -21,9 +22,17 @@ const LABELS: Record<PetState, string> = {
   review: 'Reviewing',
 };
 
+const SHORTCUTS: [string[], string][] = [
+  [['Arrow keys'], 'Move it a little'],
+  [['Shift', 'Arrow keys'], 'Move it a lot'],
+  [['Home'], 'Back to the corner'],
+  [['H'], 'Hide it (use the Show button to bring it back)'],
+  [['Esc'], 'Close the menu or a speech bubble'],
+];
+
 /**
  * <buddy-lab> a settings page for the visitor: pick a pet, preview its animations, add one of
- * their own (kept in this browser only) and change how the buddy behaves.
+ * their own (kept in this browser only), change how the buddy behaves and write what it says.
  *
  * Attributes: pets, pet, size, wander, theme. Use the same values as on <sprite-buddy>.
  * Events: buddy-change, buddy-error.
@@ -101,7 +110,29 @@ export class BuddyLabElement extends BuddyBase {
 
     const prefs = h('div', { class: 'prefs' });
     const behaviour = h('section', { part: 'settings' }, h('h2', {}, 'Behaviour'), prefs);
-    return { sections: [stage, picker, upload.element, behaviour], upload, sprite, title, about, states, list, prefs };
+    const speech = speechSection();
+    const shortcuts = h(
+      'section',
+      { part: 'shortcuts' },
+      h('h2', {}, 'Keyboard shortcuts'),
+      h('p', {}, 'Focus your buddy with Tab, then:'),
+      h(
+        'dl',
+        { class: 'keys' },
+        ...SHORTCUTS.flatMap(([keys, what]) => [h('dt', {}, ...keys.map((k) => h('kbd', {}, k))), h('dd', {}, what)]),
+      ),
+    );
+    return {
+      sections: [stage, picker, upload.element, behaviour, speech.element, shortcuts],
+      upload,
+      speech,
+      sprite,
+      title,
+      about,
+      states,
+      list,
+      prefs,
+    };
   }
 
   private render(listChanged = false) {
@@ -112,6 +143,7 @@ export class BuddyLabElement extends BuddyBase {
       tile.setAttribute('aria-pressed', String(tile.dataset.id === this.chosen?.id));
     parts.upload.setFull(this.catalog.filter((i) => i.custom).length >= MAX_PETS);
     this.renderPrefs(settings);
+    parts.speech.sync(settings);
     void this.renderStage();
   }
 
@@ -208,6 +240,7 @@ export class BuddyLabElement extends BuddyBase {
         'div',
         { class: 'row' },
         action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 })),
+        action('hide', settings.away ? 'Show buddy' : 'Hide buddy', () => saveSettings({ away: !settings.away })),
         action('reset', 'Reset settings', () => resetSettings()),
       ),
     );

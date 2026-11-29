@@ -107,7 +107,8 @@ buddy.say('Saved!');
 `running`, `review`.
 
 **Visitors can:** drag it, move it with the arrow keys (Shift for bigger steps, Home for the
-corner), change pet and size, toggle behaviour, hide it and bring it back.
+corner, H to hide it), change pet and size, toggle behaviour, write their own speech lines, hide it and
+bring it back.
 
 ### Speech lines
 
@@ -126,7 +127,8 @@ someone stays on a page.
 ## `<buddy-lab>`
 
 A preview of every animation, a pet picker, upload (drop a spritesheet, optionally with its
-`pet.json`), rename and remove, and behaviour settings. It accepts `pets`, `pet`, `size`, `wander`
+`pet.json`), rename and remove, behaviour settings, a box for the visitor's own speech lines, and a
+list of keyboard shortcuts. It accepts `pets`, `pet`, `size`, `wander`
 and `theme`; give it the same values as your buddy. It has no page title, so add your own heading.
 
 ## Theming

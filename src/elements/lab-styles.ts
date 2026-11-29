@@ -25,9 +25,17 @@ p{margin:0 0 12px;max-width:68ch;color:var(--_muted);text-wrap:pretty}
 .form .btn{min-height:40px;padding:0 22px}
 .note{min-height:22px;margin-top:8px;font-size:13px}
 .note.error{color:var(--_danger)}
-.prefs{max-width:420px}
-.prefs .size{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.prefs{padding:4px 20px 16px;border:1px solid var(--_border);border-radius:var(--_radius)}
+.prefs .switch,.prefs .size{min-height:52px;border-bottom:1px solid var(--_border);font-size:15px}
+.prefs .size{display:flex;justify-content:space-between;align-items:center}
 .prefs .size .btn{min-width:44px}
-.prefs>.row{margin-top:12px}
+.prefs>.row{margin-top:16px}
+textarea{display:block;width:100%;min-height:120px;padding:10px 12px;border:1px solid var(--_border);border-radius:10px;background:var(--_bg);color:inherit;font:inherit;line-height:1.5;resize:vertical;caret-color:var(--_accent)}
+.field textarea{font-weight:400}
+.actions{margin-top:12px}
+.keys{display:grid;grid-template-columns:max-content 1fr;gap:10px 20px;align-items:center;margin:0;padding:16px 20px;border:1px solid var(--_border);border-radius:var(--_radius)}
+.keys dt{display:flex;gap:4px;margin:0}
+.keys dd{margin:0;color:var(--_muted)}
+kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid var(--_border);border-bottom-width:2px;border-radius:6px;background:var(--_surface);font-family:inherit;font-size:12px;font-weight:600;line-height:1.5;text-align:center}
 .empty{padding:20px;border:1px solid var(--_border);border-radius:var(--_radius)}
 `;

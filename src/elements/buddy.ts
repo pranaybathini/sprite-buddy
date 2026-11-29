@@ -1,5 +1,5 @@
 import type { CatalogItem } from '../core/catalog';
-import { lookDirection, matchPath } from '../core/paths';
+import { lookDirection, matchPath, parseOwnLines } from '../core/paths';
 import { PetPlayer } from '../core/player';
 import { onSettings, saveSettings, SIZES, type Settings } from '../core/settings';
 import { PET_STATES, ROWS_V2, type Pet, type PetState } from '../core/types';
@@ -169,6 +169,7 @@ export class SpriteBuddyElement extends BuddyBase {
   private render(listChanged = false) {
     this.tilesStale ||= listChanged;
     const settings = this.settings;
+    if (this.talker.setOwn(parseOwnLines(settings.lines))) this.talker.schedule();
     const item = this.chosen;
     if (!item || this.hiddenHere) return this.clear();
     if (settings.away && !this.isInline) {
@@ -230,7 +231,10 @@ export class SpriteBuddyElement extends BuddyBase {
 
   /** Adds the pet and, when it floats, its settings button. */
   private mount(name: string) {
-    this.button.setAttribute('aria-label', this.isInline ? name : `${name}, your page buddy. Arrow keys move it.`);
+    this.button.setAttribute(
+      'aria-label',
+      this.isInline ? name : `${name}, your page buddy. Arrow keys move it, H hides it.`,
+    );
     if (!this.box.isConnected) {
       this.box.replaceChildren(this.button);
       this.root.append(this.box);
@@ -286,6 +290,7 @@ export class SpriteBuddyElement extends BuddyBase {
       },
       save: () => saveSettings(this.position),
       home: () => saveSettings({ x: 0, y: 0 }),
+      hide: () => this.hide(),
       click: () => {
         if (!this.current) return;
         this.play('jump');

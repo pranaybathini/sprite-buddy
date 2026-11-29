@@ -164,6 +164,32 @@ describe('<buddy-lab>', () => {
     expect(shadow(el).querySelector('script')).toBeNull();
   });
 
+  it('hides the buddy and sends it back to the corner from its quick actions', async () => {
+    const el = mount('<buddy-lab></buddy-lab>');
+    saveSettings({ x: -80, y: -40 });
+    $(el, '[data-key="corner"]').click();
+    expect(getSettings()).toMatchObject({ x: 0, y: 0 });
+    $(el, '[data-key="hide"]').click();
+    expect(getSettings().away).toBe(true);
+    expect($(el, '[data-key="hide"]').textContent).toBe('Show buddy');
+    $(el, '[data-key="hide"]').click();
+    expect(getSettings().away).toBe(false);
+  });
+
+  it('saves the visitor lines, trimmed, and goes back to the site lines', async () => {
+    const el = mount('<buddy-lab></buddy-lab>');
+    const area = $<HTMLTextAreaElement>(el, 'textarea');
+    area.value = '  Hello there \n\n<b>Hi</b>';
+    $(el, '[part="speech"] form').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(getSettings().lines).toBe('Hello there\n<b>Hi</b>');
+    expect($(el, '[part="speech"] .note').textContent).toBe('Saved 2 lines.');
+    expect($<HTMLButtonElement>(el, '[part="speech"] button[type="button"]').disabled).toBe(false);
+    $(el, '[part="speech"] button[type="button"]').click();
+    expect(getSettings().lines).toBe('');
+    expect(area.value).toBe('');
+    expect(shadow(el).querySelector('b')).toBeNull();
+  });
+
   it('renames the suggestion when another sheet is chosen', async () => {
     const el = mount('<buddy-lab></buddy-lab>');
     const input = $<HTMLInputElement>(el, 'input[type="file"]');

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadPet, loadPetList } from '../src/core/load';
-import { linesFor, lookDirection, matchPath, parseLines } from '../src/core/paths';
+import { linesFor, lookDirection, matchPath, parseLines, parseOwnLines } from '../src/core/paths';
 import { frameKeyframes, PetPlayer, spriteStyle } from '../src/core/player';
 import { getSettings, onSettings, resetSettings, saveSettings, SETTINGS_KEY } from '../src/core/settings';
 import { durationsFor } from '../src/core/types';
@@ -134,6 +134,13 @@ describe('settings', () => {
     expect(getSettings().size).toBe('M');
   });
 
+  it('keeps the visitor lines short, even if storage was written by another script', () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ lines: 'x'.repeat(100_000) }));
+    expect(getSettings().lines).toHaveLength(4000);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ lines: ['not', 'text'] }));
+    expect(getSettings().lines).toBe('');
+  });
+
   it('still remembers choices when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
@@ -145,5 +152,16 @@ describe('settings', () => {
     stop();
     expect(getSettings()).toMatchObject({ away: true, size: 'L' });
     expect(seen).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('parseOwnLines', () => {
+  it('keeps one trimmed line per row and drops blank rows', () => {
+    expect(parseOwnLines('  Hello \n\n\t\nBye')).toEqual(['Hello', 'Bye']);
+  });
+
+  it('caps the number and the length of lines', () => {
+    expect(parseOwnLines(Array.from({ length: 50 }, (_, i) => `line ${i}`).join('\n'))).toHaveLength(20);
+    expect(parseOwnLines('x'.repeat(1000))[0]).toHaveLength(200);
   });
 });

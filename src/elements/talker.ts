@@ -23,12 +23,13 @@ export class Talker {
   private bubble?: HTMLElement;
   private nextTimer?: ReturnType<typeof setTimeout>;
   private hideTimer?: ReturnType<typeof setTimeout>;
+  private own: string[] = [];
   private source: string | null = null;
 
   constructor(private host: TalkerHost) {}
 
   get hasLines() {
-    return Object.keys(this.lines).length > 0;
+    return this.own.length > 0 || Object.keys(this.lines).length > 0;
   }
 
   get showing() {
@@ -45,6 +46,13 @@ export class Talker {
     // a lines file is a few kilobytes; stop reading a bigger one, whatever it says about its size
     const lines = parseLines(JSON.parse(await withTimeout(readLimited(res))));
     if (url === this.source) this.lines = lines;
+  }
+
+  /** Sets the visitor's own lines, which replace the site's. Returns whether anything changed. */
+  setOwn(lines: string[]) {
+    const changed = lines.join('\n') !== this.own.join('\n');
+    this.own = lines;
+    return changed;
   }
 
   say(message: string, ms = SHOWN_MS) {
@@ -91,6 +99,7 @@ export class Talker {
   }
 
   private pick(again: boolean) {
+    if (this.own.length) return this.own[Math.floor(Math.random() * this.own.length)];
     const page = linesFor(this.lines, location.pathname);
     const idle = this.lines.idle ?? [];
     const pool = again && idle.length && (!page.length || Math.random() < 0.6) ? idle : page;
