@@ -1,0 +1,150 @@
+import { animations, box, buddy, expect, open, openMenu, pet, test } from './helpers';
+
+test('loads, animates and sits in the bottom right corner @mobile', async ({ page }) => {
+  await open(page);
+  await expect.poll(() => animations(page)).toBe(1);
+  const { x, y, width, height } = await box(page);
+  const view = page.viewportSize()!;
+  expect(view.width - (x + width)).toBeLessThan(40);
+  expect(view.height - (y + height)).toBeLessThan(40);
+});
+
+test('stays where it is dragged, also after a reload', async ({ page }) => {
+  await open(page);
+  const start = await box(page);
+  await page.mouse.move(start.x + 30, start.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(start.x - 270, start.y - 170, { steps: 8 });
+  await page.mouse.up();
+  const moved = await box(page);
+  expect(moved.x).toBeCloseTo(start.x - 300, -1);
+  await page.reload();
+  await expect.poll(async () => (await box(page)).x).toBeCloseTo(moved.x, -1);
+});
+
+test('cannot be dragged off the screen and returns when the window shrinks', async ({ page }) => {
+  await open(page);
+  const start = await box(page);
+  await page.mouse.move(start.x + 30, start.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(-500, -500, { steps: 5 });
+  await page.mouse.up();
+  const corner = await box(page);
+  expect(corner.x).toBeGreaterThanOrEqual(0);
+  expect(corner.y).toBeGreaterThanOrEqual(0);
+  await page.setViewportSize({ width: 400, height: 400 });
+  await expect.poll(async () => (await box(page)).y).toBeGreaterThanOrEqual(0);
+});
+
+test('moves with the keyboard and Home returns it', async ({ page }) => {
+  await open(page);
+  const start = await box(page);
+  await pet(page).focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect.poll(async () => (await box(page)).x).toBeCloseTo(start.x - 64, 0);
+  await page.keyboard.press('Home');
+  await expect.poll(async () => (await box(page)).x).toBeCloseTo(start.x, 0);
+});
+
+test('hides, stays hidden after a reload and comes back @mobile', async ({ page }) => {
+  await open(page);
+  await openMenu(page);
+  await buddy(page).getByRole('button', { name: 'Hide' }).click();
+  await page.reload();
+  await expect(pet(page)).toHaveCount(0);
+  await buddy(page).getByRole('button', { name: 'Show Blip' }).click();
+  await expect(pet(page)).toBeVisible();
+});
+
+test('menu fits on screen, changes size and closes with Escape @mobile', async ({ page }) => {
+  await open(page);
+  await openMenu(page);
+  await buddy(page).getByRole('button', { name: 'Large' }).click();
+  await expect.poll(async () => (await box(page)).width).toBe(136);
+  const panel = (await buddy(page).getByRole('dialog').boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(panel.x).toBeGreaterThanOrEqual(0);
+  expect(panel.y).toBeGreaterThanOrEqual(0);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(view.width);
+  expect(panel.y + panel.height).toBeLessThanOrEqual(view.height);
+  await page.keyboard.press('Escape');
+  await expect(buddy(page).getByRole('dialog')).toHaveCount(0);
+  await expect(buddy(page).locator('.tool')).toBeFocused();
+});
+
+test('closes the menu on an outside click', async ({ page }) => {
+  await open(page);
+  await openMenu(page);
+  await page.getByRole('heading', { name: 'Test page' }).click();
+  await expect(buddy(page).getByRole('dialog')).toHaveCount(0);
+});
+
+test('speaks a line, which can be dismissed', async ({ page }) => {
+  await open(page);
+  const bubble = buddy(page).getByRole('status');
+  await expect(bubble).toBeVisible({ timeout: 8000 });
+  await buddy(page).getByRole('button', { name: 'Dismiss message' }).click();
+  await expect(bubble).toHaveCount(0);
+});
+
+test('wanders when asked to', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/e2e/fixtures/page.html');
+  await page.clock.runFor(1000);
+  await expect(pet(page)).toBeVisible();
+  const start = (await box(page)).x;
+  await buddy(page).evaluate((el) => el.removeAttribute('lines'));
+  await buddy(page).evaluate((el) => el.setAttribute('wander', ''));
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(4000);
+        return Math.abs((await box(page)).x - start);
+      },
+      { timeout: 20000 },
+    )
+    .toBeGreaterThan(20);
+});
+
+test('holds still for visitors who prefer reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  expect(await animations(page)).toBe(0);
+  await openMenu(page);
+  await expect(buddy(page).getByRole('switch', { name: 'Wander around' })).toHaveCount(0);
+});
+
+test('emits an event when clicked', async ({ page }) => {
+  await open(page);
+  const clicked = buddy(page).evaluate(
+    (el) =>
+      new Promise<string>((done) =>
+        el.addEventListener('buddy-click', (e) => done((e as CustomEvent<{ pet: { id: string } }>).detail.pet.id), {
+          once: true,
+        }),
+      ),
+  );
+  await pet(page).click();
+  expect(await clicked).toBe('blip');
+});
+
+test('works from a bare script tag with the sample pet', async ({ page }) => {
+  await open(page, '/e2e/fixtures/default.html');
+  await expect(page.locator('buddy-lab').locator('.tile')).toHaveText(['Blip']);
+});
+
+test('works under a strict content security policy', async ({ page }) => {
+  await page.route('**/page.html', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: {
+        ...response.headers(),
+        'content-security-policy': "default-src 'self'; style-src 'self'; img-src 'self' blob: data:",
+      },
+    });
+  });
+  await open(page);
+  await expect.poll(() => animations(page)).toBe(1);
+  await expect(buddy(page)).toHaveCSS('position', 'fixed');
+});
