@@ -7,6 +7,8 @@ and player, and the `init`, `add`, `list`, `remove` and `inspect` commands.
 
 Lab and buddy:
 
+- A second sample pet, Ember (a small fox spirit), ships in `assets/ember` with its own lines. `npm run sample`
+  draws both pets from a shared drawing kit.
 - Every pet can have its own speech lines: `index.json` entries take a `lines` file, and `add` copies a
   pet's `lines.json`. A page with no match gets a random line, and a line is never repeated twice in a
   row. The `lines` attribute still applies to every pet underneath.

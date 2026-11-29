@@ -68,6 +68,7 @@ In Vue, tell the compiler that `sprite-buddy` and `buddy-lab` are custom element
 
 ```sh
 npx sprite-buddy add ~/.codex/pets/<name>      # copies it to public/pets/ and lists it
+npx sprite-buddy add node_modules/sprite-buddy/assets/ember   # the second sample pet
 npx sprite-buddy list
 npx sprite-buddy remove <id>
 npx sprite-buddy inspect ~/.codex/pets/<name>  # check a folder without copying
@@ -212,7 +213,7 @@ Rows in order are the nine states above. `frameCounts` (nine numbers) is optiona
 
 ## Pets and licensing
 
-The code is [MIT](LICENSE). Blip, the sample pet, is original to this project and released as
+The code is [MIT](LICENSE). Blip and Ember, the sample pets, are original to this project and released as
 [CC0](assets/LICENSE.md). **No other pets are included.** Pets based on existing characters belong
 to their rights holders, so check that you may use a pet before putting it on your site.
 

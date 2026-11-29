@@ -100,6 +100,18 @@ describe('add and remove', () => {
     expect(fs.existsSync(path.join(tmp, 'public/pets/mine'))).toBe(false);
   });
 
+  it.each(['blip', 'ember'])('bundles the %s sample pet with full animations and its own lines', async (id) => {
+    const folder = path.join(packageRoot, 'assets', id);
+    const added = await addPet(folder, { ...opts(), sharp });
+    expect(added.rows).toBeDefined();
+    expect((JSON.parse(read(`public/pets/${id}/pet.json`)) as PetManifest).frameCounts).toEqual([
+      6, 8, 8, 4, 5, 8, 6, 6, 6,
+    ]);
+    const lines = JSON.parse(read(`public/pets/${id}/lines.json`)) as Record<string, string[]>;
+    expect(Object.keys(lines)).toEqual(expect.arrayContaining(['/', '*', 'idle']));
+    expect(readList(opts().petsDir)[0]).toMatchObject({ id, lines: `${id}/lines.json` });
+  });
+
   it('will not remove what it does not list', () => {
     expect(() => removePet('..', opts())).toThrow(/No pet/);
   });

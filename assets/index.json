@@ -1,3 +1,6 @@
 {
-  "pets": [{ "id": "blip", "name": "Blip", "path": "blip/", "lines": "blip/lines.json" }]
+  "pets": [
+    { "id": "blip", "name": "Blip", "path": "blip/", "lines": "blip/lines.json" },
+    { "id": "ember", "name": "Ember", "path": "ember/", "lines": "ember/lines.json" }
+  ]
 }
