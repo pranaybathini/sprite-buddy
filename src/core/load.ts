@@ -9,12 +9,26 @@ export interface PetEntry {
   name: string;
   /** Pet folder or pet.json URL. */
   src: string;
+  /** This pet's own speech lines file, when the list names one. */
+  lines?: string;
 }
 
 const pageUrl = () => (typeof location !== 'undefined' ? location.href : 'http://localhost/');
 const isJson = (url: URL) => /\.json$/i.test(url.pathname);
 const text = (value: unknown, max: number) =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined;
+
+/** The lines file a list entry names, resolved against the list. Only web addresses are kept. */
+function linesUrl(value: unknown, base: string) {
+  const given = text(value, 2048);
+  if (!given) return undefined;
+  try {
+    const url = new URL(given, base);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Treats a URL without a .json ending as a folder. */
 function asBase(src: string, base = pageUrl()) {
@@ -144,6 +158,7 @@ export async function loadPetList(src: string): Promise<PetEntry[]> {
         id,
         name: text(entry.name, 48) ?? id,
         src: asBase(text(entry.path, 2048) ?? `${encodeURIComponent(id)}/`, url).href,
+        lines: linesUrl(entry.lines, url),
       },
     ];
   });

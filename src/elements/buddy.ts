@@ -1,5 +1,6 @@
 import type { CatalogItem } from '../core/catalog';
-import { lookDirection, matchPath, parseOwnLines } from '../core/paths';
+import { getOwnLines, onOwnLines } from '../core/own-lines';
+import { lookDirection, matchPath } from '../core/paths';
 import { PetPlayer } from '../core/player';
 import { onSettings, saveSettings, SIZES, type Settings } from '../core/settings';
 import { PET_STATES, ROWS_V2, type Pet, type PetState } from '../core/types';
@@ -88,6 +89,10 @@ export class SpriteBuddyElement extends BuddyBase {
       'abort',
       onSettings(() => this.render()),
     );
+    signal.addEventListener(
+      'abort',
+      onOwnLines(() => this.render()),
+    );
     // single page apps change the address without a load event, so the path is checked twice a second
     this.path = location.pathname;
     const watch = setInterval(() => this.checkPath(), 500);
@@ -170,6 +175,16 @@ export class SpriteBuddyElement extends BuddyBase {
     this.schedule();
   }
 
+  /** Loads the lines this pet brings, then starts the walking and talking again. */
+  private async loadPetLines(item: CatalogItem) {
+    try {
+      await this.talker.loadPet(item.lines);
+    } catch (e) {
+      this.fail(e);
+    }
+    this.schedule();
+  }
+
   private schedule() {
     if (!this.live) return;
     this.talker.schedule();
@@ -180,8 +195,8 @@ export class SpriteBuddyElement extends BuddyBase {
   private render(listChanged = false) {
     this.tilesStale ||= listChanged;
     const settings = this.settings;
-    if (this.talker.setOwn(parseOwnLines(settings.lines))) this.talker.schedule();
     const item = this.chosen;
+    if (item && this.talker.setOwn(getOwnLines(item.id))) this.talker.schedule();
     if (!item || this.hiddenHere) return this.clear();
     if (settings.away && !this.isInline) {
       this.clear();
@@ -234,7 +249,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (changed) {
       this.talker.hush();
       this.emit('buddy-change', { pet });
-      this.schedule();
+      void this.loadPetLines(item);
     } else this.walker.schedule();
     // rebuilt only now, so the menu matches the new pet and its size
     if (this.panel) this.openPanel();

@@ -1,0 +1,3 @@
+{
+  "pets": [{ "id": "blip", "name": "Blip", "path": "blip/", "lines": "blip/lines.json" }]
+}

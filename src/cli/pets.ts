@@ -4,6 +4,7 @@ import { analyzeSheet, SheetError, sheetRowCount } from '../core/analyze';
 import { COLS, PET_STATES, type Pet } from '../core/types';
 import { assertWritable, fileInFolder, MAX_SHEET_BYTES, printable, readJson, safeId } from './files';
 import { imageInfo } from '../core/image';
+import { parseLines, type Lines } from '../core/paths';
 
 interface SharpImage {
   ensureAlpha(): SharpImage;
@@ -23,6 +24,13 @@ export async function findSharp(): Promise<Sharp | null> {
   } catch {
     return null;
   }
+}
+
+/** The speech lines a pet folder brings, cleaned the same way the browser cleans them. */
+function readLines(folder: string): Lines | undefined {
+  if (!fs.existsSync(path.join(folder, 'lines.json'))) return undefined;
+  const lines = parseLines(readJson(fileInFolder(folder, 'lines.json')));
+  return Object.keys(lines).length ? lines : undefined;
 }
 
 /** Reads and validates an untrusted pet folder. */
@@ -45,13 +53,15 @@ export async function readPet(folder: string, sharp: Sharp | null) {
   }
   const id = safeId(meta.id, path.basename(path.resolve(folder)));
   const name = typeof meta.displayName === 'string' ? meta.displayName : typeof meta.name === 'string' ? meta.name : id;
-  return { id, name: printable(name).slice(0, 48) || id, meta, buffer, info, rowCount, rows };
+  return { id, name: printable(name).slice(0, 48) || id, meta, buffer, info, rowCount, rows, lines: readLines(folder) };
 }
 
 export interface ListEntry {
   id: string;
   name: string;
   path: string;
+  /** This pet's speech lines file, relative to the list. */
+  lines?: string;
 }
 
 export function readList(petsDir: string): ListEntry[] {
@@ -107,7 +117,16 @@ export async function addPet(
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, sheetName), sheet);
     fs.writeFileSync(path.join(dir, 'pet.json'), JSON.stringify(manifest, null, 2) + '\n');
-    const entry = { id: pet.id, name: pet.name, path: `${pet.id}/` };
+    if (pet.lines) {
+      assertWritable(opts.root, path.join(dir, 'lines.json'));
+      fs.writeFileSync(path.join(dir, 'lines.json'), JSON.stringify(pet.lines, null, 2) + '\n');
+    }
+    const entry = {
+      id: pet.id,
+      name: pet.name,
+      path: `${pet.id}/`,
+      ...(pet.lines ? { lines: `${pet.id}/lines.json` } : {}),
+    };
     writeList(opts.root, opts.petsDir, [...list.filter((p) => p.id !== pet.id), entry]);
   }
   return { ...pet, dir, bytes: sheet.length, optimised: !!sharp };
@@ -121,7 +140,7 @@ export function removePet(id: string, opts: { root: string; petsDir: string }) {
   const dir = path.join(opts.petsDir, id);
   if (fs.existsSync(dir)) {
     assertWritable(opts.root, dir);
-    for (const file of ['pet.json', 'spritesheet.webp', 'spritesheet.png'])
+    for (const file of ['pet.json', 'spritesheet.webp', 'spritesheet.png', 'lines.json'])
       fs.rmSync(path.join(dir, file), { force: true });
     if (!fs.readdirSync(dir).length) fs.rmdirSync(dir);
   }

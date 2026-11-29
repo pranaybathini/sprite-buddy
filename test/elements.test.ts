@@ -2,6 +2,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/element';
+import { getOwnLines, setOwnLines } from '../src/core/own-lines';
 import { getSettings, resetSettings, saveSettings } from '../src/core/settings';
 import type { BuddyEventMap } from '../src/element';
 import { COUNTS, serve } from './helpers';
@@ -36,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = '';
   resetSettings();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -63,6 +65,25 @@ describe('<sprite-buddy>', () => {
     saveSettings({ pet: 'a', size: 'S' });
     await vi.waitFor(() => expect($(el, '[part="sprite"]').style.width).toBe('80px'));
     expect($(el, '.pet').getAttribute('aria-label')).toContain('Ay');
+  });
+
+  it("speaks the pet's own lines, and the visitor's edit of the same page instead", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    try {
+      const listed = { pets: [{ id: 'a', name: 'Ay', lines: 'a/lines.json' }] };
+      vi.stubGlobal(
+        'fetch',
+        serve({ ...files, '/pets/index.json': listed, '/pets/a/lines.json': { '*': ['from the pet'] } }),
+      );
+      const el = mount('<sprite-buddy></sprite-buddy>');
+      await vi.advanceTimersByTimeAsync(4000);
+      expect($(el, '.bubble .text').textContent).toBe('from the pet');
+      setOwnLines('a', '*', ['from the visitor']);
+      await vi.advanceTimersByTimeAsync(4000);
+      expect($(el, '.bubble .text').textContent).toBe('from the visitor');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('hides and comes back', async () => {
@@ -193,18 +214,73 @@ describe('<buddy-lab>', () => {
     expect(getSettings().away).toBe(false);
   });
 
-  it('saves the visitor lines, trimmed, and goes back to the site lines', async () => {
+  describe('speech lines', () => {
+    const withLines = () => {
+      const listed = {
+        pets: [
+          { id: 'a', name: 'Ay', lines: 'a/lines.json' },
+          { id: 'b', name: 'Bee' },
+        ],
+      };
+      vi.stubGlobal(
+        'fetch',
+        serve({
+          ...files,
+          '/pets/index.json': listed,
+          '/pets/a/lines.json': { '/': ['hello from Ay'], idle: ['idle Ay'] },
+        }),
+      );
+    };
+    const submit = (el: Element) =>
+      $(el, '[part="speech"] form').dispatchEvent(new Event('submit', { cancelable: true }));
+    const page = (el: Element) => $<HTMLSelectElement>(el, '[part="speech"] select');
+    const area = (el: Element) => $<HTMLTextAreaElement>(el, '[part="speech"] textarea');
+
+    it("shows the pet's own pages and lets the visitor change one", async () => {
+      withLines();
+      const el = mount('<buddy-lab pet="a"></buddy-lab>');
+      await vi.waitFor(() => expect($(el, '[part="speech"] h2').textContent).toBe('What Ay says'));
+      expect([...page(el).options].map((o) => o.value)).toEqual(['*', 'idle', '/', '\u0000new']);
+      page(el).value = '/';
+      page(el).dispatchEvent(new Event('change'));
+      expect(area(el).value).toBe('hello from Ay');
+      area(el).value = '  Welcome back \n\n<b>Hi</b>';
+      submit(el);
+      expect(getOwnLines('a')).toEqual({ '/': ['Welcome back', '<b>Hi</b>'] });
+      expect($(el, '[part="speech"] .note').textContent).toContain('Saved 2 lines');
+      expect([...page(el).options].some((o) => o.textContent?.endsWith('(edited)'))).toBe(true);
+      $(el, '[part="speech"] button[type="button"]').click();
+      expect(getOwnLines('a')).toEqual({});
+      expect(area(el).value).toBe('hello from Ay');
+      expect(shadow(el).querySelector('b')).toBeNull();
+    });
+
+    it('adds a new page, and sends a path that is not one to any page', async () => {
+      withLines();
+      const el = mount('<buddy-lab pet="b"></buddy-lab>');
+      await vi.waitFor(() => expect($(el, '[part="speech"] h2').textContent).toBe('What Bee says'));
+      const path = $<HTMLInputElement>(el, '[part="speech"] input');
+      page(el).value = '\u0000new';
+      page(el).dispatchEvent(new Event('change'));
+      path.value = '/blog/*';
+      area(el).value = 'a post';
+      submit(el);
+      expect(getOwnLines('b')).toEqual({ '/blog/*': ['a post'] });
+      page(el).value = '\u0000new';
+      page(el).dispatchEvent(new Event('change'));
+      path.value = 'blog posts';
+      area(el).value = 'anywhere';
+      submit(el);
+      expect(getOwnLines('b')['*']).toEqual(['anywhere']);
+      expect($(el, '[part="speech"] .note').textContent).toContain('not a page path');
+    });
+  });
+
+  it("keeps each pet's lines apart", async () => {
     const el = mount('<buddy-lab></buddy-lab>');
-    const area = $<HTMLTextAreaElement>(el, 'textarea');
-    area.value = '  Hello there \n\n<b>Hi</b>';
-    $(el, '[part="speech"] form').dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(getSettings().lines).toBe('Hello there\n<b>Hi</b>');
-    expect($(el, '[part="speech"] .note').textContent).toBe('Saved 2 lines.');
-    expect($<HTMLButtonElement>(el, '[part="speech"] button[type="button"]').disabled).toBe(false);
-    $(el, '[part="speech"] button[type="button"]').click();
-    expect(getSettings().lines).toBe('');
-    expect(area.value).toBe('');
-    expect(shadow(el).querySelector('b')).toBeNull();
+    await vi.waitFor(() => expect($(el, '[part="speech"] h2').textContent).toBe('What Ay says'));
+    setOwnLines('b', '*', ['only Bee']);
+    expect(getOwnLines('a')).toEqual({});
   });
 
   it('renames the suggestion when another sheet is chosen', async () => {

@@ -20,7 +20,9 @@ src/cli/        the sprite-buddy command; `templates.ts` holds the files `init` 
 | `buddy.ts` | The companion: lifecycle, rendering and placement |
 | `gestures.ts` | Dragging, keyboard movement and clicks |
 | `walker.ts` | Wandering |
-| `talker.ts` | Speech bubbles and lines files |
+| `talker.ts` | When and what the companion says, from the site's, the pet's and the visitor's lines |
+| `bubble.ts` | The comic speech bubble outline, drawn as SVG |
+| `speech.ts` | The per-pet, per-page lines editor in the lab |
 | `menu.ts` | The quick settings menu |
 | `lab.ts` | The settings page: preview, picker and preferences |
 | `upload.ts`, `own-pet.ts` | Adding, renaming and removing a visitor's pets |

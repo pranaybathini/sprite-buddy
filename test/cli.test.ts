@@ -80,13 +80,24 @@ describe('add and remove', () => {
       spriteVersionNumber: 2,
       frameCounts: [6, 8, 8, 4, 5, 8, 6, 6, 6],
     });
-    expect(readList(opts().petsDir)).toEqual([{ id: 'blip', name: 'Blip', path: 'blip/' }]);
+    expect(readList(opts().petsDir)).toEqual([{ id: 'blip', name: 'Blip', path: 'blip/', lines: 'blip/lines.json' }]);
     expect(added.optimised).toBe(true);
     await expect(addPet(blip, { ...opts(), sharp: null })).rejects.toThrow(/--force/);
     write('public/pets/blip/notes.txt', 'mine');
     removePet('blip', opts());
     expect(fs.readdirSync(path.join(tmp, 'public/pets/blip'))).toEqual(['notes.txt']);
     expect(readList(opts().petsDir)).toEqual([]);
+  });
+
+  it("copies a pet's lines, cleaned, lists them, and removes them with the pet", async () => {
+    write('mine/spritesheet.webp', fs.readFileSync(path.join(blip, 'spritesheet.webp')));
+    write('mine/pet.json', JSON.stringify({ id: 'mine', displayName: 'Mine' }));
+    write('mine/lines.json', JSON.stringify({ '/': ['hi', 5, ''], __proto__: ['x'], '*': [] }));
+    await addPet(path.join(tmp, 'mine'), { ...opts(), sharp: null });
+    expect(JSON.parse(read('public/pets/mine/lines.json'))).toEqual({ '/': ['hi'] });
+    expect(readList(opts().petsDir)).toEqual([{ id: 'mine', name: 'Mine', path: 'mine/', lines: 'mine/lines.json' }]);
+    removePet('mine', opts());
+    expect(fs.existsSync(path.join(tmp, 'public/pets/mine'))).toBe(false);
   });
 
   it('will not remove what it does not list', () => {

@@ -7,6 +7,8 @@ export interface CatalogItem {
   id: string;
   name: string;
   custom: boolean;
+  /** URL of this pet's own speech lines, when it has them. */
+  lines: string | null;
   load(): Promise<Pet>;
 }
 
@@ -33,8 +35,20 @@ export async function loadCatalog(src: string): Promise<{ items: CatalogItem[]; 
   return {
     error,
     items: [
-      ...site.map((e) => ({ id: e.id, name: e.name, custom: false, load: () => cached(e.src) })),
-      ...(await own).map((p) => ({ id: p.id, name: p.name, custom: true, load: () => Promise.resolve(p) })),
+      ...site.map((e) => ({
+        id: e.id,
+        name: e.name,
+        custom: false,
+        lines: e.lines ?? null,
+        load: () => cached(e.src),
+      })),
+      ...(await own).map((p) => ({
+        id: p.id,
+        name: p.name,
+        custom: true,
+        lines: null,
+        load: () => Promise.resolve(p),
+      })),
     ],
   };
 }

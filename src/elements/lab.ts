@@ -1,7 +1,11 @@
 import { MAX_PETS } from '../core/custom';
+import { fetchLines, mergeLines } from '../core/lines';
+import { onOwnLines } from '../core/own-lines';
+import type { Lines } from '../core/paths';
 import { PetPlayer } from '../core/player';
 import { onSettings, resetSettings, saveSettings, type Settings } from '../core/settings';
 import { PET_STATES, type Pet, type PetState } from '../core/types';
+import type { CatalogItem } from '../core/catalog';
 import { action, restoreFocus, sizePicker, toggle } from './controls';
 import { adoptStyles, h } from './dom';
 import { LAB_CSS } from './lab-styles';
@@ -10,6 +14,17 @@ import { BuddyBase } from './shared';
 import { ALT_LABEL } from './shortcuts';
 import { speechSection } from './speech';
 import { uploadSection } from './upload';
+
+const linesCache = new Map<string, Promise<Lines>>();
+/** Fetches a lines file once per page, forgetting failures so they can be tried again. */
+function cachedLines(url: string) {
+  let hit = linesCache.get(url);
+  if (!hit) {
+    linesCache.set(url, (hit = fetchLines(url)));
+    hit.catch(() => linesCache.delete(url));
+  }
+  return hit;
+}
 
 const LABELS: Record<PetState, string> = {
   idle: 'Idle',
@@ -36,11 +51,11 @@ const SHORTCUTS: [string[], string][] = [
  * <buddy-lab> a settings page for the visitor: pick a pet, preview its animations, add one of
  * their own (kept in this browser only), change how the buddy behaves and write what it says.
  *
- * Attributes: pets, pet, size, wander, theme. Use the same values as on <sprite-buddy>.
+ * Attributes: pets, pet, size, wander, lines, theme. Use the same values as on <sprite-buddy>.
  * Events: buddy-change, buddy-error.
  */
 export class BuddyLabElement extends BuddyBase {
-  static observedAttributes = ['pets', 'pet', 'size', 'wander'];
+  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines'];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
   private abort?: AbortController;
@@ -49,6 +64,7 @@ export class BuddyLabElement extends BuddyBase {
   private shown?: Pet;
   private state: PetState = 'idle';
   private token = 0;
+  private speechToken = 0;
 
   connectedCallback() {
     if (!this.parts) {
@@ -61,6 +77,10 @@ export class BuddyLabElement extends BuddyBase {
       'abort',
       onSettings(() => this.render()),
     );
+    this.abort.signal.addEventListener(
+      'abort',
+      onOwnLines(() => this.render()),
+    );
     this.watchCatalog(() => this.render(true));
   }
 
@@ -70,6 +90,7 @@ export class BuddyLabElement extends BuddyBase {
     this.player?.destroy();
     this.player = this.shown = undefined;
     this.token++;
+    this.speechToken++;
   }
 
   attributeChangedCallback(name: string, before: string | null, after: string | null) {
@@ -145,8 +166,29 @@ export class BuddyLabElement extends BuddyBase {
       tile.setAttribute('aria-pressed', String(tile.dataset.id === this.chosen?.id));
     parts.upload.setFull(this.catalog.filter((i) => i.custom).length >= MAX_PETS);
     this.renderPrefs(settings);
-    parts.speech.sync(settings);
+    void this.renderSpeech();
     void this.renderStage();
+  }
+
+  /** Shows the lines of the pet on screen: the site's file, the pet's own file and the visitor's edits. */
+  private async renderSpeech() {
+    const { speech } = this.parts!;
+    const item = this.chosen;
+    const token = ++this.speechToken;
+    speech.hide(!item);
+    if (!item) return;
+    const shipped = await this.shippedLines(item);
+    if (token === this.speechToken) speech.show(item.id, item.name, shipped);
+  }
+
+  private async shippedLines(item: CatalogItem): Promise<Lines> {
+    const load = (url: string | null) => (url ? cachedLines(url) : Promise.resolve({}));
+    try {
+      return mergeLines(await load(this.getAttribute('lines')), await load(item.lines));
+    } catch (e) {
+      this.fail(e);
+      return {};
+    }
   }
 
   private async renderStage() {

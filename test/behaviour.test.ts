@@ -102,17 +102,41 @@ describe('Talker', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('says only the visitor lines while there are some, as text', () => {
+  it('layers the site, the pet and the visitor, the latest replacing the same page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      serve({ '/site.json': { '/': ['site'], '*': ['site any'] }, '/pet.json': { '/': ['pet'] } }),
+    );
     vi.spyOn(Math, 'random').mockReturnValue(0.1);
     const { anchor, talker } = make();
-    expect(talker.hasLines).toBe(false);
-    expect(talker.setOwn(['<i>mine</i>'])).toBe(true);
-    expect(talker.setOwn(['<i>mine</i>'])).toBe(false);
-    expect(talker.hasLines).toBe(true);
+    await talker.load('/site.json');
+    await talker.loadPet('/pet.json');
     talker.schedule();
     vi.advanceTimersByTime(1800);
-    expect(anchor.querySelector('.bubble')!.textContent).toBe('<i>mine</i>');
+    expect(anchor.querySelector('.text')!.textContent).toBe('pet');
+    expect(talker.setOwn({ '/': ['<i>mine</i>'] })).toBe(true);
+    expect(talker.setOwn({ '/': ['<i>mine</i>'] })).toBe(false);
+    talker.schedule();
+    vi.advanceTimersByTime(1800);
+    expect(anchor.querySelector('.text')!.textContent).toBe('<i>mine</i>');
     expect(anchor.querySelector('i')).toBeNull();
+    await talker.loadPet(null);
+    expect(talker.hasLines).toBe(true);
+    talker.cancel();
+  });
+
+  it('draws a different comic style for each line, around text only', () => {
+    const { anchor, talker } = make();
+    const styles = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      talker.say('hello');
+      const bubble = anchor.querySelector('.bubble')!;
+      styles.add(
+        `${bubble.classList.contains('wide')}${bubble.classList.contains('centered')}${(bubble.querySelector('.text') as HTMLElement).style.padding}`,
+      );
+      expect(bubble.querySelector('script, img')).toBeNull();
+    }
+    expect(styles.size).toBeGreaterThan(2);
     talker.cancel();
   });
 

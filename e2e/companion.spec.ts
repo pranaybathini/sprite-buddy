@@ -87,13 +87,31 @@ test('speaks a line, which can be dismissed', async ({ page }) => {
   await expect(bubble).toHaveCount(0);
 });
 
+test('draws a comic outline around a line, in a new style each time', async ({ page }) => {
+  await open(page);
+  const seen = new Set<string>();
+  for (let i = 0; i < 6; i++) {
+    await buddy(page).evaluate((el: HTMLElement & { say(text: string): void }, n) => el.say(`Line number ${n}`), i);
+    const shape = buddy(page).locator('.bubble .frame > svg g[filter] > :first-child');
+    await expect(shape).toBeVisible();
+    const box = await buddy(page).locator('.bubble .frame').boundingBox();
+    const outline = await buddy(page).locator('.bubble .frame > svg').boundingBox();
+    expect(outline!.width).toBeGreaterThan(100);
+    expect(Math.abs(outline!.height - box!.height)).toBeLessThan(2);
+    seen.add(
+      `${await shape.evaluate((el) => el.tagName)}${await buddy(page).locator('.bubble').getAttribute('class')}`,
+    );
+  }
+  expect(seen.size).toBeGreaterThan(2);
+});
+
 test('wanders when asked to', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sprite-buddy:settings', '{"talk":false}'));
   await page.clock.install();
   await page.goto('/e2e/fixtures/page.html');
   await page.clock.runFor(1000);
   await expect(pet(page)).toBeVisible();
   const start = (await box(page)).x;
-  await buddy(page).evaluate((el) => el.removeAttribute('lines'));
   await buddy(page).evaluate((el) => el.setAttribute('wander', ''));
   await expect
     .poll(

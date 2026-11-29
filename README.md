@@ -84,7 +84,7 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `pet` | Id of the starting pet | first in the list |
 | `size` | `S`, `M` or `L` | `M` |
 | `wander` | Stroll around now and then | off |
-| `lines` | URL of a speech lines file | no bubbles |
+| `lines` | URL of a speech lines file used for every pet (a pet's own file replaces the same pages) | none |
 | `lab-url` | Link to your settings page, shown in the menu | none |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
@@ -107,13 +107,20 @@ buddy.say('Saved!');
 `running`, `review`.
 
 **Visitors can:** drag it, move it with the arrow keys (Shift for bigger steps, Home for the
-corner), press Alt+H (Option+H on a Mac) to hide it or bring it back and Alt+C to send it to its corner from anywhere on the page, change pet and size, toggle behaviour, write their own speech lines, hide it and
+corner), press Alt+H (Option+H on a Mac) to hide it or bring it back and Alt+C to send it to its corner from anywhere on the page, change pet and size, toggle behaviour, change what it says per pet and per page, hide it and
 bring it back.
 
 ### Speech lines
 
-Keys are paths, `*` matches anything, and the most specific key wins. `idle` lines appear while
-someone stays on a page.
+Every pet can have its own lines. Name a lines file for it in `index.json` (`sprite-buddy add`
+does this for you when the pet folder has a `lines.json`):
+
+```json
+{ "pets": [{ "id": "blip", "name": "Blip", "path": "blip/", "lines": "blip/lines.json" }] }
+```
+
+A lines file maps pages to things to say. Keys are paths, `*` matches anything, and the most specific
+key wins. `idle` lines appear now and then while someone stays on a page.
 
 ```json
 {
@@ -124,12 +131,21 @@ someone stays on a page.
 }
 ```
 
+- A page with no matching key gets a random line from everything the pet can say.
+- The same line is never said twice in a row.
+- The `lines` attribute still works as a file for every pet. Layers are applied in this order, and
+  a page in a later layer replaces the same page from an earlier one: the `lines` attribute, then
+  the pet's own file, then what the visitor wrote.
+- Visitors edit all of this per pet and per page on the settings page: change a page, add a new one
+  (a path that is not one means any page), or use the site's lines again. Their edits stay in their
+  browser. The same goes for pets they add themselves, which start with no lines.
+
 ## `<buddy-lab>`
 
 A preview of every animation, a pet picker, upload (drop a spritesheet, optionally with its
-`pet.json`), rename and remove, behaviour settings, a box for the visitor's own speech lines, and a
-list of keyboard shortcuts. It accepts `pets`, `pet`, `size`, `wander`
-and `theme`; give it the same values as your buddy. It has no page title, so add your own heading.
+`pet.json`), rename and remove, behaviour settings, an editor for what each pet says on each page, and a
+list of keyboard shortcuts. It accepts `pets`, `pet`, `size`, `wander`,
+`lines` and `theme`; give it the same values as your buddy. It has no page title, so add your own heading.
 
 ## Theming
 

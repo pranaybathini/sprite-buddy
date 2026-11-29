@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadPet, loadPetList } from '../src/core/load';
+import { chooseLine, mergeLines } from '../src/core/lines';
+import { getOwnLines, OWN_LINES_KEY, pageKeyFrom, removeOwnLines, setOwnLines } from '../src/core/own-lines';
 import { linesFor, lookDirection, matchPath, parseLines, parseOwnLines } from '../src/core/paths';
 import { frameKeyframes, PetPlayer, spriteStyle } from '../src/core/player';
 import { getSettings, onSettings, resetSettings, saveSettings, SETTINGS_KEY } from '../src/core/settings';
@@ -49,6 +51,23 @@ describe('loading', () => {
       ['a', '/pets/a/'],
       ['b', '/pets/b/'],
     ]);
+  });
+
+  it('reads the lines file a list entry names, and only for web addresses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      serve({
+        '/pets/index.json': {
+          pets: [
+            { id: 'a', lines: 'a/lines.json' },
+            { id: 'b', lines: 'javascript:alert(1)' },
+            { id: 'c', lines: 'https://cdn.example/c.json' },
+          ],
+        },
+      }),
+    );
+    const list = await loadPetList('/pets/index.json');
+    expect(list.map((p) => p.lines && new URL(p.lines).pathname)).toEqual(['/pets/a/lines.json', undefined, '/c.json']);
   });
 
   it('reports a missing file with its address', async () => {
@@ -134,13 +153,6 @@ describe('settings', () => {
     expect(getSettings().size).toBe('M');
   });
 
-  it('keeps the visitor lines short, even if storage was written by another script', () => {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ lines: 'x'.repeat(100_000) }));
-    expect(getSettings().lines).toHaveLength(4000);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ lines: ['not', 'text'] }));
-    expect(getSettings().lines).toBe('');
-  });
-
   it('still remembers choices when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
@@ -163,5 +175,84 @@ describe('parseOwnLines', () => {
   it('caps the number and the length of lines', () => {
     expect(parseOwnLines(Array.from({ length: 50 }, (_, i) => `line ${i}`).join('\n'))).toHaveLength(20);
     expect(parseOwnLines('x'.repeat(1000))[0]).toHaveLength(200);
+  });
+});
+
+describe('chooseLine', () => {
+  const lines = { '/': ['home'], '/blog/*': ['blog'], idle: ['idle'] };
+
+  it('uses the lines of the page it is on', () => {
+    expect(chooseLine(lines, '/', false)).toBe('home');
+    expect(chooseLine(lines, '/blog/post', false)).toBe('blog');
+  });
+
+  it('picks at random from everything when the page matches nothing', () => {
+    const seen = new Set(Array.from({ length: 200 }, () => chooseLine(lines, '/elsewhere', false)));
+    expect(seen).toEqual(new Set(['home', 'blog', 'idle']));
+  });
+
+  it('never says the same line twice in a row, and copes with nothing to say', () => {
+    const two = { '*': ['a', 'b'] };
+    for (let i = 0; i < 50; i++) expect(chooseLine(two, '/', false, 'a')).toBe('b');
+    expect(chooseLine({ '*': ['only'] }, '/', false, 'only')).toBe('only');
+    expect(chooseLine({}, '/', false)).toBeUndefined();
+  });
+});
+
+describe('mergeLines', () => {
+  it('lets a later set replace a page and keeps the rest', () => {
+    expect(mergeLines({ '/': ['a'], '*': ['x'] }, { '/': ['b'] })).toEqual({ '/': ['b'], '*': ['x'] });
+  });
+});
+
+describe('own lines', () => {
+  afterEach(() => localStorage.clear());
+
+  it('keeps lines per pet and page and gives the site lines back when removed', () => {
+    expect(setOwnLines('blip', '/blog/*', ['hi', 'there'])).toBe(true);
+    expect(getOwnLines('blip')).toEqual({ '/blog/*': ['hi', 'there'] });
+    expect(getOwnLines('other')).toEqual({});
+    removeOwnLines('blip', '/blog/*');
+    expect(getOwnLines('blip')).toEqual({});
+    expect(localStorage.getItem(OWN_LINES_KEY)).toBe('{}');
+  });
+
+  it('stops at its limits instead of growing without bound', () => {
+    for (let i = 0; i < 30; i++) expect(setOwnLines('blip', `/p${i}`, ['x'])).toBe(true);
+    expect(setOwnLines('blip', '/one-more', ['x'])).toBe(false);
+    expect(setOwnLines('blip', '/p0', ['changed'])).toBe(true);
+    for (let i = 0; i < 49; i++) expect(setOwnLines(`pet${i}`, '*', ['x'])).toBe(true);
+    expect(setOwnLines('one-pet-too-many', '*', ['x'])).toBe(false);
+  });
+
+  it('cleans what other scripts wrote to storage', () => {
+    localStorage.setItem(
+      OWN_LINES_KEY,
+      JSON.stringify({
+        blip: {
+          '*': ['ok', 7, '', 'y'.repeat(1000)],
+          '/x': 'not a list',
+          ...Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`/k${i}`, ['v']])),
+        },
+        __proto__: { '*': ['bad'] },
+        ['p'.repeat(100)]: { '*': ['long id'] },
+      }),
+    );
+    const mine = getOwnLines('blip');
+    expect(mine['*']).toHaveLength(2);
+    expect(mine['*'][1]).toHaveLength(200);
+    expect(Object.keys(mine).length).toBeLessThanOrEqual(30);
+    expect(getOwnLines('p'.repeat(100))).toEqual({});
+    expect(({} as Record<string, unknown>).bad).toBeUndefined();
+    localStorage.setItem(OWN_LINES_KEY, '{broken');
+    expect(getOwnLines('blip')).toEqual({});
+  });
+
+  it('turns an invalid or missing page into any page', () => {
+    expect(pageKeyFrom(' /blog/* ')).toEqual({ key: '/blog/*', valid: true });
+    expect(pageKeyFrom('idle')).toEqual({ key: 'idle', valid: true });
+    expect(pageKeyFrom('')).toEqual({ key: '*', valid: true });
+    expect(pageKeyFrom('blog posts')).toEqual({ key: '*', valid: false });
+    expect(pageKeyFrom(`/${'a'.repeat(300)}`)).toEqual({ key: '*', valid: false });
   });
 });

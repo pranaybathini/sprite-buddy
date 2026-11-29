@@ -7,9 +7,14 @@ and player, and the `init`, `add`, `list`, `remove` and `inspect` commands.
 
 Lab and buddy:
 
+- Every pet can have its own speech lines: `index.json` entries take a `lines` file, and `add` copies a
+  pet's `lines.json`. A page with no match gets a random line, and a line is never repeated twice in a
+  row. The `lines` attribute still applies to every pet underneath.
+- Visitors can edit what each pet says on each page in `<buddy-lab>` (add, change or reset a page), kept
+  in their browser. `<buddy-lab>` accepts the `lines` attribute too.
+- Speech bubbles are drawn as hand-made comic outlines in seven styles, with a tail aimed at the pet.
 - `<buddy-lab>` is tidier: behaviour settings sit in a bordered list, with Hide and Back to corner
-  buttons, a keyboard shortcuts list and a "What your buddy says" box where visitors write their own
-  speech lines (kept in their browser, replacing the site's lines while set).
+  buttons and a keyboard shortcuts list.
 - Alt+H (Option+H on a Mac) hides the buddy or brings it back, and Alt+C sends it to its corner, from
   anywhere on the page except while typing. The menu and lab show the shortcuts beside their buttons.
 
