@@ -28,3 +28,5 @@ Install the browsers once with `npx playwright install chromium firefox webkit`.
 - Do not add artwork you did not make, and nothing based on existing characters.
 
 How the code fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).

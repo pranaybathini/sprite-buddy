@@ -200,7 +200,7 @@ to their rights holders, so check that you may use a pet before putting it on yo
 
 ## More
 
-[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
+[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) ·
 [Changelog](CHANGELOG.md)
 
 sprite-buddy reads the pet format used by OpenAI's Codex. It is an independent project, not
