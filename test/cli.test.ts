@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SheetError } from '../src/core/analyze';
 import { fileInFolder, safeId } from '../src/cli/files';
 import { imageInfo } from '../src/core/image';
 import { addImport, runInit } from '../src/cli/init';
@@ -21,6 +22,19 @@ const write = (file: string, content: string | Buffer) => {
 };
 const read = (file: string) => fs.readFileSync(path.join(tmp, file), 'utf8');
 const opts = () => ({ root: tmp, petsDir: path.join(tmp, 'public/pets') });
+
+/**
+ * Makes a symlink, or skips the test where Windows withholds the right to make one.
+ * A folder gets a junction there, which needs no rights and is treated as a link by Node.
+ */
+function linkOrSkip(skip: (note: string) => never, target: string, link: string, folder = false) {
+  try {
+    fs.symlinkSync(target, link, folder && process.platform === 'win32' ? 'junction' : undefined);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EPERM') skip('this account may not create symlinks');
+    throw error;
+  }
+}
 
 beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sprite-buddy-'));
@@ -44,14 +58,21 @@ describe('image headers', () => {
 });
 
 describe('untrusted pet folders', () => {
-  // creating symlinks needs extra rights on Windows
-  it.skipIf(process.platform === 'win32')('cannot read outside the folder', () => {
+  it('cannot read outside the folder', (context) => {
     write('secret.txt', 'x');
     write('pet/ok.txt', 'x');
-    fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(tmp, 'pet/link.webp'));
+    linkOrSkip((note) => context.skip(note), path.join(tmp, 'secret.txt'), path.join(tmp, 'pet/link.webp'));
     const folder = path.join(tmp, 'pet');
     for (const bad of ['../secret.txt', path.join(tmp, 'secret.txt'), 'link.webp'])
       expect(() => fileInFolder(folder, bad)).toThrow(/outside/);
+  });
+
+  it('refuses Windows-style paths that leave the folder', () => {
+    write('pet/ok.txt', 'x');
+    const folder = path.join(tmp, 'pet');
+    // on Windows these point elsewhere; on other systems they are odd names that do not exist
+    for (const bad of ['..\\secret.txt', 'C:\\Windows\\win.ini', '\\\\server\\share\\sheet.webp', 'D:sheet.webp'])
+      expect(() => fileInFolder(folder, bad), bad).toThrow(SheetError);
   });
 
   it('cannot write outside the pets folder', async () => {
@@ -63,10 +84,10 @@ describe('untrusted pet folders', () => {
     expect(added.dir).toBe(path.join(tmp, 'public/pets/escape'));
   });
 
-  it.skipIf(process.platform === 'win32')('will not write through a symlink that leaves the project', async () => {
+  it('will not write through a symlink that leaves the project', async (context) => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-'));
     fs.mkdirSync(path.join(tmp, 'public'));
-    fs.symlinkSync(outside, path.join(tmp, 'public/pets'));
+    linkOrSkip((note) => context.skip(note), outside, path.join(tmp, 'public/pets'), true);
     await expect(addPet(blip, { ...opts(), sharp: null })).rejects.toThrow(/link/);
     expect(fs.readdirSync(outside)).toEqual([]);
     fs.rmSync(outside, { recursive: true });
