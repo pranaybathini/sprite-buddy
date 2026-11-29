@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeSheet, SheetError } from '../src/core/analyze';
 
-const FW = 192, FH = 208;
+const FW = 192,
+  FH = 208;
 
 /** Builds a transparent sheet and fills the first `frames[row]` frames of each row. */
 function sheet(rowCount: number, frames: number[]) {
-  const width = 8 * FW, height = rowCount * FH;
+  const width = 8 * FW,
+    height = rowCount * FH;
   const data = new Uint8ClampedArray(width * height * 4);
   frames.forEach((n, row) => {
     for (let c = 0; c < n; c++)

@@ -1,4 +1,6 @@
 import { analyzeSheet, rowsFromCounts, SheetError, sheetRowCount } from './analyze';
+import { HEADER_BYTES, imageInfo } from './image';
+import { MAX_LIST_PETS, MAX_SHEET_BYTES, readBytes, readLimited, withTimeout } from './limits';
 import { COLS, FRAME, PET_STATES, ROWS_V1, ROWS_V2, type Pet, type PetManifest } from './types';
 
 /** One entry of a pet list. The sheet is only fetched when the pet is loaded. */
@@ -11,7 +13,8 @@ export interface PetEntry {
 
 const pageUrl = () => (typeof location !== 'undefined' ? location.href : 'http://localhost/');
 const isJson = (url: URL) => /\.json$/i.test(url.pathname);
-const text = (value: unknown, max: number) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined);
+const text = (value: unknown, max: number) =>
+  typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined;
 
 /** Treats a URL without a .json ending as a folder. */
 function asBase(src: string, base = pageUrl()) {
@@ -27,32 +30,57 @@ const manifestUrl = (src: string) => {
 
 async function fetchJson(url: string): Promise<Record<string, unknown>> {
   let res: Response;
+  let raw: string;
   try {
-    res = await fetch(url);
-  } catch {
-    throw new SheetError(`Could not reach ${url}.`);
+    res = await withTimeout(fetch(url));
+    if (!res.ok) throw new SheetError(`Could not fetch ${url} (${res.status}).`);
+    raw = await withTimeout(readLimited(res));
+  } catch (err) {
+    if (err instanceof SheetError) throw err;
+    throw new SheetError(`Could not read ${url}.`);
   }
-  if (!res.ok) throw new SheetError(`Could not fetch ${url} (${res.status}).`);
-  const body: unknown = await res.json().catch(() => null);
+  let body: unknown = null;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    /* reported below */
+  }
   if (!body || typeof body !== 'object') throw new SheetError(`${url} is not valid JSON.`);
   return body as Record<string, unknown>;
 }
 
-async function loadImage(src: string): Promise<HTMLImageElement> {
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.src = src;
+/** Fetches a sheet, refusing a big file or a wrong size from its header before anything decodes it. */
+async function fetchSheet(src: string): Promise<Blob> {
+  let bytes: Uint8Array;
   try {
-    await img.decode();
+    const res = await withTimeout(fetch(src));
+    if (!res.ok) throw new Error(String(res.status));
+    bytes = await withTimeout(readBytes(res, MAX_SHEET_BYTES));
   } catch {
     throw new SheetError(`Could not load the spritesheet at ${src}.`);
+  }
+  const info = imageInfo(bytes.subarray(0, HEADER_BYTES));
+  sheetRowCount(info.width, info.height);
+  return new Blob([bytes as BlobPart], { type: `image/${info.type}` });
+}
+
+async function loadImage(blob: Blob, src: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  const url = URL.createObjectURL(blob);
+  img.src = url;
+  try {
+    await withTimeout(img.decode());
+  } catch {
+    throw new SheetError(`Could not load the spritesheet at ${src}.`);
+  } finally {
+    URL.revokeObjectURL(url);
   }
   return img;
 }
 
 /** Reads the sheet on a canvas to find its size and the frames in each row. */
 async function measure(sheet: string): Promise<Pick<Pet, 'rows' | 'rowCount'>> {
-  const img = await loadImage(sheet);
+  const img = await loadImage(await fetchSheet(sheet), sheet);
   const rowCount = sheetRowCount(img.naturalWidth, img.naturalHeight);
   const canvas = document.createElement('canvas');
   canvas.width = img.naturalWidth;
@@ -73,12 +101,16 @@ export async function loadPet(src: string): Promise<Pet> {
   const meta = (await fetchJson(jsonUrl)) as PetManifest;
   const sheet = new URL(text(meta.spritesheetPath, 2048) ?? 'spritesheet.webp', jsonUrl).href;
   const counts = meta.frameCounts;
-  const known = Array.isArray(counts) && counts.length === PET_STATES.length && counts.every((n) => Number.isInteger(n) && n > 0 && n <= COLS);
+  const known =
+    Array.isArray(counts) &&
+    counts.length === PET_STATES.length &&
+    counts.every((n) => Number.isInteger(n) && n > 0 && n <= COLS);
   const version = meta.spriteVersionNumber;
   // without a declared version the row count is unknown, so the image has to be read
-  const shape = known && (version === 1 || version === 2)
-    ? { rows: rowsFromCounts(counts), rowCount: version === 2 ? ROWS_V2 : ROWS_V1 }
-    : await measure(sheet);
+  const shape =
+    known && (version === 1 || version === 2)
+      ? { rows: rowsFromCounts(counts), rowCount: version === 2 ? ROWS_V2 : ROWS_V1 }
+      : await measure(sheet);
   const id = text(meta.id, 64) ?? decodeURIComponent(jsonUrl.split('/').slice(-2, -1)[0] || 'pet');
   return {
     id,
@@ -103,10 +135,16 @@ export async function loadPetList(src: string): Promise<PetEntry[]> {
   const url = asBase(src).href;
   const { pets } = await fetchJson(url);
   if (!Array.isArray(pets)) throw new SheetError(`${url} needs a "pets" array.`);
-  return pets.flatMap((p: unknown) => {
+  return pets.slice(0, MAX_LIST_PETS).flatMap((p: unknown) => {
     const entry = (p ?? {}) as Record<string, unknown>;
     const id = text(entry.id, 64);
     if (!id) return [];
-    return [{ id, name: text(entry.name, 48) ?? id, src: asBase(text(entry.path, 2048) ?? `${encodeURIComponent(id)}/`, url).href }];
+    return [
+      {
+        id,
+        name: text(entry.name, 48) ?? id,
+        src: asBase(text(entry.path, 2048) ?? `${encodeURIComponent(id)}/`, url).href,
+      },
+    ];
   });
 }

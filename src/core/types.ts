@@ -1,5 +1,15 @@
 /** The nine animation rows every sheet starts with, in sheet order. */
-export const PET_STATES = ['idle', 'runRight', 'runLeft', 'wave', 'jump', 'failed', 'waiting', 'running', 'review'] as const;
+export const PET_STATES = [
+  'idle',
+  'runRight',
+  'runLeft',
+  'wave',
+  'jump',
+  'failed',
+  'waiting',
+  'running',
+  'review',
+] as const;
 export type PetState = (typeof PET_STATES)[number];
 
 export interface PetRow {

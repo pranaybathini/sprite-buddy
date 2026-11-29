@@ -15,21 +15,40 @@ afterEach(() => {
 
 describe('loading', () => {
   it('uses frameCounts without reading the image', async () => {
-    vi.stubGlobal('fetch', serve({ '/pets/a/pet.json': { id: 'a', displayName: 'Ay', spriteVersionNumber: 2, frameCounts: COUNTS } }));
+    vi.stubGlobal(
+      'fetch',
+      serve({ '/pets/a/pet.json': { id: 'a', displayName: 'Ay', spriteVersionNumber: 2, frameCounts: COUNTS } }),
+    );
     const pet = await loadPet('/pets/a');
-    expect(pet).toMatchObject({ id: 'a', name: 'Ay', rowCount: 11, sheet: 'http://localhost:3000/pets/a/spritesheet.webp' });
+    expect(pet).toMatchObject({
+      id: 'a',
+      name: 'Ay',
+      rowCount: 11,
+      sheet: 'http://localhost:3000/pets/a/spritesheet.webp',
+    });
     expect(pet.rows.wave.frames).toBe(4);
   });
 
   it('ignores fields of the wrong type', async () => {
-    vi.stubGlobal('fetch', serve({ '/pets/a/pet.json': { id: 7, displayName: {}, spritesheetPath: 3, spriteVersionNumber: 1, frameCounts: COUNTS } }));
+    vi.stubGlobal(
+      'fetch',
+      serve({
+        '/pets/a/pet.json': { id: 7, displayName: {}, spritesheetPath: 3, spriteVersionNumber: 1, frameCounts: COUNTS },
+      }),
+    );
     await expect(loadPet('/pets/a/pet.json')).resolves.toMatchObject({ id: 'a', name: 'a', rowCount: 9 });
   });
 
   it('reads a pet list and resolves folders next to it', async () => {
-    vi.stubGlobal('fetch', serve({ '/pets/index.json': { pets: [{ id: 'a', name: 'Ay', path: 'a/' }, { name: 'no id' }, { id: 'b' }] } }));
+    vi.stubGlobal(
+      'fetch',
+      serve({ '/pets/index.json': { pets: [{ id: 'a', name: 'Ay', path: 'a/' }, { name: 'no id' }, { id: 'b' }] } }),
+    );
     const list = await loadPetList('/pets/index.json');
-    expect(list.map((p) => [p.id, new URL(p.src).pathname])).toEqual([['a', '/pets/a/'], ['b', '/pets/b/']]);
+    expect(list.map((p) => [p.id, new URL(p.src).pathname])).toEqual([
+      ['a', '/pets/a/'],
+      ['b', '/pets/b/'],
+    ]);
   });
 
   it('reports a missing file with its address', async () => {
@@ -95,7 +114,13 @@ describe('paths', () => {
   });
 
   it('maps offsets to sixteen clockwise directions', () => {
-    expect([lookDirection(0, -100, 10), lookDirection(100, 0, 10), lookDirection(0, 100, 10), lookDirection(-100, 0, 10), lookDirection(-5, -100, 10)]).toEqual([0, 4, 8, 12, 0]);
+    expect([
+      lookDirection(0, -100, 10),
+      lookDirection(100, 0, 10),
+      lookDirection(0, 100, 10),
+      lookDirection(-100, 0, 10),
+      lookDirection(-5, -100, 10),
+    ]).toEqual([0, 4, 8, 12, 0]);
     expect(lookDirection(1, 1, 10)).toBeNull();
   });
 });

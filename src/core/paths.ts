@@ -1,8 +1,34 @@
+/** Matches `text` against `pattern` where `*` stands for any run of characters. Linear memory, no regex. */
+function glob(pattern: string, text: string) {
+  let p = 0;
+  let t = 0;
+  let star = -1;
+  let resume = 0;
+  while (t < text.length) {
+    if (p < pattern.length && pattern[p] === '*') {
+      star = p++;
+      resume = t;
+    } else if (p < pattern.length && pattern[p] === text[t]) {
+      p++;
+      t++;
+    } else if (star >= 0) {
+      p = star + 1;
+      t = ++resume;
+    } else return false;
+  }
+  while (pattern[p] === '*') p++;
+  return p === pattern.length;
+}
+
 /** Matches a path against a pattern where `*` stands for any run of characters. */
 export function matchPath(pattern: string, path: string) {
-  const source = pattern.trim().split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
-  return new RegExp(`^${source}/?$`).test(path);
+  // a plain scan keeps a hostile pattern from making the page wait, which a regular expression would not
+  const p = pattern.trim();
+  return glob(p, path) || glob(`${p}/`, path);
 }
+
+const MAX_KEYS = 500;
+const MAX_KEY_LENGTH = 200;
 
 export type Lines = Record<string, string[]>;
 
@@ -10,8 +36,8 @@ export type Lines = Record<string, string[]>;
 export function parseLines(body: unknown): Lines {
   const out: Lines = {};
   if (!body || typeof body !== 'object') return out;
-  for (const [key, value] of Object.entries(body)) {
-    if (!Array.isArray(value)) continue;
+  for (const [key, value] of Object.entries(body).slice(0, MAX_KEYS)) {
+    if (!Array.isArray(value) || key === '__proto__' || key.length > MAX_KEY_LENGTH) continue;
     const list = value.filter((v): v is string => typeof v === 'string' && !!v.trim()).map((v) => v.slice(0, 200));
     if (list.length) out[key] = list;
   }

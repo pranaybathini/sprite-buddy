@@ -12,7 +12,16 @@ export interface Settings {
 }
 
 export const SIZES: Record<Settings['size'], number> = { S: 80, M: 104, L: 136 };
-export const DEFAULTS: Settings = { pet: null, size: 'M', wander: false, talk: true, look: true, away: false, x: 0, y: 0 };
+export const DEFAULTS: Settings = {
+  pet: null,
+  size: 'M',
+  wander: false,
+  talk: true,
+  look: true,
+  away: false,
+  x: 0,
+  y: 0,
+};
 export const SETTINGS_KEY = 'sprite-buddy:settings';
 export const SETTINGS_EVENT = 'sprite-buddy:settings';
 
@@ -25,12 +34,14 @@ function clean(raw: unknown): Partial<Settings> {
   for (const [key, fallback] of Object.entries(DEFAULTS)) {
     const v = src[key];
     const ok =
-      key === 'pet' ? typeof v === 'string'
-      : key === 'size' ? v === 'S' || v === 'M' || v === 'L'
-      : typeof v === typeof fallback && (typeof v !== 'number' || Number.isFinite(v));
+      key === 'pet'
+        ? typeof v === 'string'
+        : key === 'size'
+          ? v === 'S' || v === 'M' || v === 'L'
+          : typeof v === typeof fallback && (typeof v !== 'number' || Number.isFinite(v));
     if (ok) out[key] = v;
   }
-  return out as Partial<Settings>;
+  return out;
 }
 
 export function savedSettings(): Partial<Settings> {

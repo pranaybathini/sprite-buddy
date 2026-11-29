@@ -3,24 +3,28 @@
  * on the device and nothing is uploaded anywhere.
  */
 import { analyzeSheet, SheetError, sheetRowCount } from './analyze';
-import { COLS, FRAME, type Pet } from './types';
+import { HEADER_BYTES, imageInfo } from './image';
+import { COLS, FRAME, PET_STATES, type Pet } from './types';
 
 export const MAX_PETS = 12;
 export const MAX_BYTES = 12 * 1024 * 1024;
 export const PETS_EVENT = 'sprite-buddy:pets';
 const SCALE = 0.75;
+const LIMIT_MESSAGE = `You can keep up to ${MAX_PETS} pets of your own. Remove one to make room.`;
 const DB = 'sprite-buddy';
 const STORE = 'pets';
 
 interface Stored extends Omit<Pet, 'sheet'> {
-  blob: Blob;
+  /** The sheet as bytes: Safari cannot always store a Blob. */
+  data: ArrayBuffer;
+  type: string;
   addedAt: number;
 }
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => reject(req.error ?? new Error('The browser storage request failed.'));
   });
 }
 
@@ -32,7 +36,7 @@ async function withStore<T>(mode: IDBTransactionMode, work: (store: IDBObjectSto
     const tx = db.transaction(STORE, mode);
     const committed = new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
-      tx.onerror = tx.onabort = () => reject(tx.error);
+      tx.onerror = tx.onabort = () => reject(tx.error ?? new Error('The browser storage change was cancelled.'));
     });
     const result = await work(tx.objectStore(STORE));
     await committed;
@@ -45,14 +49,39 @@ async function withStore<T>(mode: IDBTransactionMode, work: (store: IDBObjectSto
 // one object URL per stored pet, so refreshing the list never reloads a sheet
 const urls = new Map<string, string>();
 
-function toPet({ blob, addedAt: _, ...pet }: Stored): Pet {
+const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= COLS;
+
+/** True when a stored record has the shape this code reads, since the database is writable by any script on the page. */
+function isStored(r: unknown): r is Stored {
+  const s = r as Stored | null;
+  if (!s || typeof s !== 'object' || typeof s.id !== 'string' || typeof s.name !== 'string') return false;
+  if (s.name.length > 200 || (s.description !== undefined && typeof s.description !== 'string')) return false;
+  // checked by tag, since a buffer read from the database can come from another realm
+  if (
+    Object.prototype.toString.call(s.data) !== '[object ArrayBuffer]' ||
+    typeof s.type !== 'string' ||
+    typeof s.addedAt !== 'number'
+  )
+    return false;
+  if (s.cols !== COLS || (s.rowCount !== 9 && s.rowCount !== 11)) return false;
+  if (!(s.frame?.w > 0 && s.frame.w <= FRAME.w && s.frame.h > 0 && s.frame.h <= FRAME.h)) return false;
+  return PET_STATES.every((state) => {
+    const row = s.rows?.[state];
+    return !!row && Number.isInteger(row.row) && row.row >= 0 && row.row < s.rowCount && isCount(row.frames);
+  });
+}
+
+function toPet({ data, type, addedAt: _, ...pet }: Stored): Pet {
   let sheet = urls.get(pet.id);
-  if (!sheet) urls.set(pet.id, (sheet = URL.createObjectURL(blob)));
+  if (!sheet) urls.set(pet.id, (sheet = URL.createObjectURL(new Blob([data], { type }))));
   return { ...pet, sheet };
 }
 
 let channel: BroadcastChannel | null | undefined;
-const tabs = () => (channel === undefined ? (channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(PETS_EVENT) : null) : channel);
+const tabs = () =>
+  channel === undefined
+    ? (channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(PETS_EVENT) : null)
+    : channel;
 
 function changed() {
   window.dispatchEvent(new Event(PETS_EVENT));
@@ -73,7 +102,15 @@ export function onCustomPets(fn: () => void) {
 export async function listCustomPets(): Promise<Pet[]> {
   try {
     const all = await withStore('readonly', (s) => request(s.getAll() as IDBRequest<Stored[]>));
-    return all.sort((a, b) => a.addedAt - b.addedAt).map(toPet);
+    const pets = all.filter(isStored).sort((a, b) => a.addedAt - b.addedAt);
+    // a pet removed in another tab no longer needs its object URL
+    const kept = new Set(pets.map((p) => p.id));
+    for (const [id, url] of urls) {
+      if (kept.has(id)) continue;
+      URL.revokeObjectURL(url);
+      urls.delete(id);
+    }
+    return pets.map(toPet);
   } catch {
     return [];
   }
@@ -82,14 +119,19 @@ export async function listCustomPets(): Promise<Pet[]> {
 /** Checks a spritesheet, shrinks it and saves it. Throws a message that can be shown to a person. */
 export async function addCustomPet(file: Blob, details: { name?: string; description?: string } = {}): Promise<Pet> {
   if (!/^image\/(webp|png)$/.test(file.type)) throw new SheetError('The spritesheet needs to be a WebP or PNG image.');
-  if (file.size > MAX_BYTES) throw new SheetError('That image is larger than 12 MB, which is far beyond a normal pet sheet.');
+  if (file.size > MAX_BYTES)
+    throw new SheetError('That image is larger than 12 MB, which is far beyond a normal pet sheet.');
   let count: number;
   try {
     count = await withStore('readonly', (s) => request(s.count()));
   } catch {
     throw new SheetError('This browser is blocking local storage, so pets cannot be saved here.');
   }
-  if (count >= MAX_PETS) throw new SheetError(`You can keep up to ${MAX_PETS} pets of your own. Remove one to make room.`);
+  if (count >= MAX_PETS) throw new SheetError(LIMIT_MESSAGE);
+
+  // refuse a wrong size from the header, before the browser spends memory decoding it
+  const header = imageInfo(new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer()));
+  sheetRowCount(header.width, header.height);
 
   let bitmap: ImageBitmap;
   try {
@@ -131,12 +173,18 @@ export async function addCustomPet(file: Blob, details: { name?: string; descrip
     cols: COLS,
     rowCount,
     rows,
-    blob,
+    data: await blob.arrayBuffer(),
+    type: blob.type,
     addedAt: Date.now(),
   };
   try {
-    await withStore('readwrite', (s) => request(s.put(record)));
-  } catch {
+    await withStore('readwrite', async (s) => {
+      // counted in the same transaction as the write, so two tabs cannot both take the last place
+      if ((await request(s.count())) >= MAX_PETS) throw new SheetError(LIMIT_MESSAGE);
+      await request(s.put(record));
+    });
+  } catch (err) {
+    if (err instanceof SheetError) throw err;
     throw new SheetError('The pet could not be saved. This browser may be out of storage space.');
   }
   changed();

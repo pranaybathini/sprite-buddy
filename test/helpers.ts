@@ -3,7 +3,14 @@ import { rowsFromCounts } from '../src/core/analyze';
 
 export const COUNTS = [6, 8, 8, 4, 5, 8, 6, 6, 6];
 export const makePet = (over: Partial<Pet> = {}): Pet => ({
-  id: 't', name: 'T', sheet: '/t.webp', frame: { w: 192, h: 208 }, cols: 8, rowCount: 11, rows: rowsFromCounts(COUNTS), ...over,
+  id: 't',
+  name: 'T',
+  sheet: '/t.webp',
+  frame: { w: 192, h: 208 },
+  cols: 8,
+  rowCount: 11,
+  rows: rowsFromCounts(COUNTS),
+  ...over,
 });
 
 /** Serves JSON by URL path, 404 for anything else. */

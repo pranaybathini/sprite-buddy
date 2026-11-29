@@ -34,7 +34,7 @@ export async function loadCatalog(src: string): Promise<{ items: CatalogItem[]; 
     error,
     items: [
       ...site.map((e) => ({ id: e.id, name: e.name, custom: false, load: () => cached(e.src) })),
-      ...(await own).map((p) => ({ id: p.id, name: p.name, custom: true, load: async () => p })),
+      ...(await own).map((p) => ({ id: p.id, name: p.name, custom: true, load: () => Promise.resolve(p) })),
     ],
   };
 }
