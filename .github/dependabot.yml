@@ -5,8 +5,20 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # a major version gets its own pull request, so it can be judged on its own
       dev-dependencies:
         dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # the types follow the Node line the package is developed on, not the newest release
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # typescript-eslint does not support TypeScript 7 yet; take it once it does
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # needs Node 22.22 or newer for no change the tests ask for
+      - dependency-name: jsdom
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
