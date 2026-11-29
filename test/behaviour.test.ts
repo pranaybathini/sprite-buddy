@@ -159,7 +159,6 @@ describe('gestures', () => {
       animate: vi.fn(),
       save: vi.fn(),
       home: vi.fn(),
-      hide: vi.fn(),
       click: vi.fn(),
       hover: vi.fn(),
     } satisfies GestureHost;
@@ -200,7 +199,7 @@ describe('gestures', () => {
     key('a');
     expect(host.save).toHaveBeenCalledTimes(2);
     key('h');
-    expect(host.hide).toHaveBeenCalledOnce();
+    expect(host.save).toHaveBeenCalledTimes(2);
   });
 
   it('keeps an inline pet still but clickable', () => {

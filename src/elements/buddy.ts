@@ -9,6 +9,7 @@ import { adoptStyles, h, icon, idle } from './dom';
 import { bindGestures } from './gestures';
 import { buildMenu, petTiles, placeBeside } from './menu';
 import { BuddyBase } from './shared';
+import { shortcutFor } from './shortcuts';
 import { Talker } from './talker';
 import { Walker } from './walker';
 
@@ -81,6 +82,7 @@ export class SpriteBuddyElement extends BuddyBase {
     window.addEventListener('pointerdown', (e) => !e.composedPath().includes(this) && this.closePanel(), { signal });
     // listened for on the window: Safari does not focus a button that is clicked
     window.addEventListener('keydown', (e) => e.key === 'Escape' && this.closePanel(true), { signal });
+    window.addEventListener('keydown', (e) => this.shortcut(e), { signal });
     document.addEventListener('visibilitychange', () => this.schedule(), { signal });
     signal.addEventListener(
       'abort',
@@ -136,6 +138,15 @@ export class SpriteBuddyElement extends BuddyBase {
 
   show() {
     saveSettings({ away: false });
+  }
+
+  /** Alt+H hides the buddy or brings it back, Alt+C sends it to its corner. */
+  private shortcut(e: KeyboardEvent) {
+    const action = shortcutFor(e);
+    if (!action || (!this.current && !this.settings.away)) return;
+    e.preventDefault();
+    if (action === 'toggle') return this.settings.away ? this.show() : this.hide();
+    if (!this.settings.away && !this.isInline) saveSettings({ x: 0, y: 0 });
   }
 
   private get live() {
@@ -231,10 +242,7 @@ export class SpriteBuddyElement extends BuddyBase {
 
   /** Adds the pet and, when it floats, its settings button. */
   private mount(name: string) {
-    this.button.setAttribute(
-      'aria-label',
-      this.isInline ? name : `${name}, your page buddy. Arrow keys move it, H hides it.`,
-    );
+    this.button.setAttribute('aria-label', this.isInline ? name : `${name}, your page buddy. Arrow keys move it.`);
     if (!this.box.isConnected) {
       this.box.replaceChildren(this.button);
       this.root.append(this.box);
@@ -290,7 +298,6 @@ export class SpriteBuddyElement extends BuddyBase {
       },
       save: () => saveSettings(this.position),
       home: () => saveSettings({ x: 0, y: 0 }),
-      hide: () => this.hide(),
       click: () => {
         if (!this.current) return;
         this.play('jump');

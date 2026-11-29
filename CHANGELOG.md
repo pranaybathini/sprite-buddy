@@ -10,7 +10,8 @@ Lab and buddy:
 - `<buddy-lab>` is tidier: behaviour settings sit in a bordered list, with Hide and Back to corner
   buttons, a keyboard shortcuts list and a "What your buddy says" box where visitors write their own
   speech lines (kept in their browser, replacing the site's lines while set).
-- Press H on the focused buddy to hide it.
+- Alt+H (Option+H on a Mac) hides the buddy or brings it back, and Alt+C sends it to its corner, from
+  anywhere on the page except while typing. The menu and lab show the shortcuts beside their buttons.
 
 Hardening before release:
 

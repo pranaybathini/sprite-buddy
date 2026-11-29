@@ -12,8 +12,14 @@ export function toggle(key: string, label: string, on: boolean, change: () => vo
   );
 }
 
-export function action(key: string, label: string, run: () => void) {
-  return h('button', { class: 'btn', type: 'button', 'data-key': key, onclick: run }, label);
+/** A button. `hint` shows the keyboard shortcut beside the label. */
+export function action(key: string, label: string, run: () => void, hint?: string) {
+  return h(
+    'button',
+    { class: 'btn', type: 'button', 'data-key': key, onclick: run },
+    label,
+    hint && h('kbd', {}, hint),
+  );
 }
 
 /** The S, M and L buttons. */

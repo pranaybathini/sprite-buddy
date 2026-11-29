@@ -7,6 +7,7 @@ import { adoptStyles, h } from './dom';
 import { LAB_CSS } from './lab-styles';
 import { ownPetControls } from './own-pet';
 import { BuddyBase } from './shared';
+import { ALT_LABEL } from './shortcuts';
 import { speechSection } from './speech';
 import { uploadSection } from './upload';
 
@@ -23,10 +24,11 @@ const LABELS: Record<PetState, string> = {
 };
 
 const SHORTCUTS: [string[], string][] = [
-  [['Arrow keys'], 'Move it a little'],
-  [['Shift', 'Arrow keys'], 'Move it a lot'],
+  [[ALT_LABEL, 'C'], 'Send it back to the corner, from anywhere on the page'],
+  [[ALT_LABEL, 'H'], 'Hide it, or bring it back'],
+  [['Tab'], 'Focus it, then:'],
+  [['Arrow keys'], 'Move it a little (hold Shift for a lot)'],
   [['Home'], 'Back to the corner'],
-  [['H'], 'Hide it (use the Show button to bring it back)'],
   [['Esc'], 'Close the menu or a speech bubble'],
 ];
 
@@ -100,7 +102,7 @@ export class BuddyLabElement extends BuddyBase {
       'div',
       { class: 'stage', part: 'stage' },
       h('div', { class: 'view' }, sprite),
-      h('div', {}, title, about, states),
+      h('div', {}, h('div', { class: 'eyebrow' }, 'Your companion'), title, about, states),
     );
 
     const list = h('ul', { class: 'tiles', part: 'pets' });
@@ -115,7 +117,7 @@ export class BuddyLabElement extends BuddyBase {
       'section',
       { part: 'shortcuts' },
       h('h2', {}, 'Keyboard shortcuts'),
-      h('p', {}, 'Focus your buddy with Tab, then:'),
+
       h(
         'dl',
         { class: 'keys' },
@@ -239,8 +241,13 @@ export class BuddyLabElement extends BuddyBase {
       h(
         'div',
         { class: 'row' },
-        action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 })),
-        action('hide', settings.away ? 'Show buddy' : 'Hide buddy', () => saveSettings({ away: !settings.away })),
+        action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`),
+        action(
+          'hide',
+          settings.away ? 'Show buddy' : 'Hide buddy',
+          () => saveSettings({ away: !settings.away }),
+          `${ALT_LABEL} H`,
+        ),
         action('reset', 'Reset settings', () => resetSettings()),
       ),
     );

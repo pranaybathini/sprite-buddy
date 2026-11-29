@@ -75,6 +75,23 @@ describe('<sprite-buddy>', () => {
     await vi.waitFor(() => expect($(el, '.pet')).toBeTruthy());
   });
 
+  it('hides and returns with Alt+H, goes to the corner with Alt+C, and leaves typing alone', async () => {
+    const el = await ready();
+    const press = (code: string, target: EventTarget = window) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, composed: true }));
+    saveSettings({ x: -90, y: -30 });
+    press('KeyC');
+    expect(getSettings()).toMatchObject({ x: 0, y: 0 });
+    press('KeyH');
+    expect(getSettings().away).toBe(true);
+    press('KeyH');
+    expect(getSettings().away).toBe(false);
+    const field = document.body.appendChild(document.createElement('input'));
+    press('KeyH', field);
+    expect(getSettings().away).toBe(false);
+    expect(el.isConnected).toBe(true);
+  });
+
   it('moves with the arrow keys and Escape closes the menu', async () => {
     const el = await ready();
     $(el, '.pet').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
@@ -171,7 +188,7 @@ describe('<buddy-lab>', () => {
     expect(getSettings()).toMatchObject({ x: 0, y: 0 });
     $(el, '[data-key="hide"]').click();
     expect(getSettings().away).toBe(true);
-    expect($(el, '[data-key="hide"]').textContent).toBe('Show buddy');
+    expect($(el, '[data-key="hide"]').textContent).toContain('Show buddy');
     $(el, '[data-key="hide"]').click();
     expect(getSettings().away).toBe(false);
   });

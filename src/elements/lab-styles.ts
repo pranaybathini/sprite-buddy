@@ -4,7 +4,8 @@ export const LAB_CSS = `${THEME}
 :host{display:block;max-width:760px;margin-inline:auto;--_tile:144px;container-type:inline-size}
 h2{margin:40px 0 12px;font-size:18px;line-height:1.3;text-wrap:balance}
 p{margin:0 0 12px;max-width:68ch;color:var(--_muted);text-wrap:pretty}
-.stage{display:flex;gap:32px;align-items:center;padding:24px;border-radius:calc(var(--_radius) + 6px);background:var(--_surface)}
+.stage{display:flex;gap:32px;align-items:center;padding:24px;border:1px solid var(--_border);border-radius:calc(var(--_radius) + 10px);background:linear-gradient(to bottom,color-mix(in srgb,var(--_accent) 9%,var(--_bg)),var(--_bg))}
+.stage .eyebrow{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--_muted)}
 .stage .view{flex:none;display:grid;place-items:center;min-width:192px;min-height:208px}
 .stage h2{margin:0 0 4px;font-size:24px}
 .stage .row{margin-top:12px}

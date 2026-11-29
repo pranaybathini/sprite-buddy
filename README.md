@@ -107,7 +107,7 @@ buddy.say('Saved!');
 `running`, `review`.
 
 **Visitors can:** drag it, move it with the arrow keys (Shift for bigger steps, Home for the
-corner, H to hide it), change pet and size, toggle behaviour, write their own speech lines, hide it and
+corner), press Alt+H (Option+H on a Mac) to hide it or bring it back and Alt+C to send it to its corner from anywhere on the page, change pet and size, toggle behaviour, write their own speech lines, hide it and
 bring it back.
 
 ### Speech lines

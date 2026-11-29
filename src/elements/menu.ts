@@ -2,6 +2,7 @@ import type { CatalogItem } from '../core/catalog';
 import { saveSettings, type Settings } from '../core/settings';
 import { action, sizePicker, toggle } from './controls';
 import { h } from './dom';
+import { ALT_LABEL } from './shortcuts';
 
 export interface MenuModel {
   title: string;
@@ -65,8 +66,8 @@ export function buildMenu({ title, tiles, settings, can, labUrl, onHide }: MenuM
     h(
       'div',
       { class: 'group row' },
-      action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 })),
-      action('hide', 'Hide', onHide),
+      action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`),
+      action('hide', 'Hide', onHide, `${ALT_LABEL} H`),
       labUrl && safeHref(labUrl) && h('a', { class: 'btn primary', href: labUrl }, 'All settings'),
     ),
   );
