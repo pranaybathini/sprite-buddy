@@ -3,7 +3,8 @@
 ## 0.1.0 (2026-11-29)
 
 First release: `<sprite-buddy>` companion, `<buddy-lab>` settings page, React wrappers, core loader
-and player, and the `init`, `add`, `list`, `remove` and `inspect` commands.
+and player, and the `init`, `add`, `list`, `remove` and `inspect` commands. The `engines` field now says
+Node 20.9 or newer, which is what the command line has always needed.
 
 Lab and buddy:
 

@@ -69,7 +69,7 @@
   "unpkg": "./dist/browser.js",
   "jsdelivr": "./dist/browser.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.9"
   },
   "scripts": {
     "build": "node scripts/clean.mjs && tsup",
