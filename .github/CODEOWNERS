@@ -1,0 +1,4 @@
+# Everything needs the maintainer's review, release files in particular.
+*                     @pranaybathini
+/.github/workflows/   @pranaybathini
+/package.json         @pranaybathini
