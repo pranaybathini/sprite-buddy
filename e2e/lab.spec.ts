@@ -61,10 +61,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await open(page);
     // give the fixture page itself readable colours in both schemes
-    await page.evaluate(
-      (dark) => Object.assign(document.body.style, dark ? { background: '#111', color: '#eee' } : {}),
-      scheme === 'dark',
-    );
+    await page.evaluate((dark) => {
+      if (!dark) return;
+      Object.assign(document.body.style, { background: '#111', color: '#eee' });
+      for (const link of document.querySelectorAll('a')) link.style.color = 'inherit';
+    }, scheme === 'dark');
     await expect(lab(page).locator('.tile')).toHaveCount(1);
     const idle = await new AxeBuilder({ page }).analyze();
     expect(idle.violations).toEqual([]);

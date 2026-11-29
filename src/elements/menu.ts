@@ -5,7 +5,11 @@ import { h } from './dom';
 import type { IconName } from './icons';
 import { ALT_LABEL } from './shortcuts';
 
+/** `pets` is the pet picker alone, `settings` is everything else. */
+export type MenuMode = 'settings' | 'pets';
+
 export interface MenuModel {
+  mode: MenuMode;
   title: string;
   /** The pet picker, passed in so it can be reused while the list is unchanged. */
   tiles: HTMLElement;
@@ -47,15 +51,26 @@ export function safeHref(href: string) {
   }
 }
 
-/** The quick settings menu that opens beside the companion. */
-export function buildMenu({ title, tiles, settings, can, labUrl, onHide }: MenuModel) {
-  const behaviour = (key: 'wander' | 'look' | 'talk', label: string, symbol: IconName) =>
-    can[key] && toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
+/** The quick menu that opens beside the companion: the pet picker, or the settings. */
+export function buildMenu({ mode, title, tiles, settings, can, labUrl, onHide }: MenuModel) {
+  const behaviour = (key: 'wander' | 'look' | 'talk' | 'search', label: string, symbol: IconName) =>
+    (key === 'search' || can[key]) &&
+    toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
+  const more = labUrl && safeHref(labUrl) && h('a', { class: 'btn primary', href: labUrl }, 'All settings');
+  const label = mode === 'pets' ? 'Choose a pet' : 'Buddy settings';
+  if (mode === 'pets') {
+    return h(
+      'div',
+      { class: 'panel', part: 'panel', role: 'dialog', 'aria-label': label },
+      h('h2', {}, title),
+      tiles,
+      more && h('div', { class: 'group row' }, more),
+    );
+  }
   return h(
     'div',
-    { class: 'panel', part: 'panel', role: 'dialog', 'aria-label': 'Buddy settings' },
+    { class: 'panel', part: 'panel', role: 'dialog', 'aria-label': label },
     h('h2', {}, title),
-    tiles,
     h('div', { class: 'group between' }, h('span', {}, 'Size'), sizePicker(settings.size)),
     h(
       'div',
@@ -63,13 +78,14 @@ export function buildMenu({ title, tiles, settings, can, labUrl, onHide }: MenuM
       behaviour('wander', 'Wander around', 'footprints'),
       behaviour('look', 'Watch the cursor', 'mousePointer2'),
       behaviour('talk', 'Speech bubbles', 'messageCircle'),
+      behaviour('search', 'Page search', 'search'),
     ),
     h(
       'div',
       { class: 'group row' },
       action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
       action('hide', 'Hide', onHide, `${ALT_LABEL} H`, 'eyeOff'),
-      labUrl && safeHref(labUrl) && h('a', { class: 'btn primary', href: labUrl }, 'All settings'),
+      more,
     ),
   );
 }

@@ -60,6 +60,7 @@ svg{flex:none}
 .line{display:flex;gap:8px;align-items:center}
 .line input{flex:1;min-width:0;min-height:40px;padding:0 12px;border:1px solid var(--_border);border-radius:10px;background:var(--_bg);color:var(--_fg);caret-color:var(--_accent)}
 .line input:focus{border-color:var(--_accent)}
+.entry input:nth-child(2){flex:.8}
 .iconbtn{display:grid;place-items:center;flex:none;width:36px;height:36px;border:1px solid var(--_border);border-radius:50%;color:var(--_muted);transition:border-color .15s,color .15s}
 .iconbtn:hover{border-color:var(--_danger);color:var(--_danger)}
 .row.between{justify-content:space-between;align-items:center;margin-top:12px}

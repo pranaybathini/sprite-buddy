@@ -28,7 +28,7 @@ export const box = async (page: Page) => (await pet(page).boundingBox())!;
 
 export async function openMenu(page: Page) {
   await pet(page).hover();
-  await buddy(page).locator('.tool').click();
+  await buddy(page).locator('[data-key="settings"]').click();
   await expect(buddy(page).getByRole('dialog')).toBeVisible();
 }
 

@@ -54,14 +54,14 @@ describe('the quick menu', () => {
   it('changes size, behaviour and position, and links to the lab', async () => {
     const el = await ready('lab-url="/lab" lines="/lines.json"');
     saveSettings({ x: -50, y: -50 });
-    $(el, '.tool').click();
+    $(el, '[data-key="settings"]').click();
     await vi.waitFor(() => expect($(el, '[data-key="talk"]')).toBeTruthy());
     expect($(el, 'a.primary').getAttribute('href')).toBe('/lab');
     $(el, '[data-key="size-S"]').click();
     await vi.waitFor(() => expect($(el, '[part="sprite"]').style.width).toBe('80px'));
     for (const key of ['wander', 'look', 'talk', 'corner']) $(el, `[data-key="${key}"]`).click();
     expect(getSettings()).toMatchObject({ wander: true, look: false, talk: false, x: 0, y: 0 });
-    $(el, '.tool').click();
+    $(el, '[data-key="settings"]').click();
     expect($(el, '.panel')).toBeNull();
   });
 
@@ -69,7 +69,7 @@ describe('the quick menu', () => {
     const el = await ready();
     const changed = vi.fn();
     el.addEventListener('buddy-change', changed);
-    $(el, '.tool').click();
+    $(el, '[data-key="pets"]').click();
     const tiles = $(el, '.panel .tiles');
     const second = $(el, '[data-key="pet-b"]');
     second.focus();
@@ -97,7 +97,7 @@ describe('the companion', () => {
     el.setAttribute('pet', 'b');
     await vi.waitFor(() => expect(label(el)).toContain('B,'));
     el.setAttribute('inline', '');
-    await vi.waitFor(() => expect($(el, '.tool')).toBeNull());
+    await vi.waitFor(() => expect($(el, '.dock')).toBeNull());
     expect(label(el)).toBe('B');
     el.setAttribute('pets', '/empty/index.json');
     await vi.waitFor(() => expect($(el, '.pet')).toBeNull());

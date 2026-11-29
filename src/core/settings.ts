@@ -5,6 +5,8 @@ export interface Settings {
   wander: boolean;
   talk: boolean;
   look: boolean;
+  /** The page search opened from the buddy's dock or with Ctrl or Cmd and K. */
+  search: boolean;
   away: boolean;
   /** Offset from the bottom right corner in CSS pixels, zero or negative. */
   x: number;
@@ -18,6 +20,7 @@ export const DEFAULTS: Settings = {
   wander: false,
   talk: true,
   look: true,
+  search: true,
   away: false,
   x: 0,
   y: 0,

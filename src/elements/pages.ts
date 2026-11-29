@@ -94,7 +94,7 @@ export async function sitemapPages(url: string | null): Promise<SitePage[]> {
   }
 }
 
-let cached: Promise<SitePage[]> | undefined;
+let sitemapCache: Promise<SitePage[]> | undefined;
 
 /** The sitemap a page points to with `<link rel="sitemap">`. Nothing is fetched on a guess. */
 function advertisedSitemap(): string | null {
@@ -102,22 +102,23 @@ function advertisedSitemap(): string | null {
 }
 
 /**
- * Finds the site's pages from its links and from a sitemap, if one is named, once per page load.
- * Home comes first.
+ * Finds the site's pages from the links on this page, read each time because single page apps change
+ * them as the visitor moves around, and from a sitemap if one is named, fetched once. Home is always
+ * offered and comes first.
  */
-export function findPages(sitemap: string | null = null): Promise<SitePage[]> {
-  cached ??= (async () => {
-    const all = new Map<string, SitePage>();
-    for (const page of [...linkedPages(), ...(await sitemapPages(sitemap ?? advertisedSitemap()))])
-      if (!all.has(page.path)) all.set(page.path, page);
-    return [...all.values()]
-      .sort((a, b) => (a.path === '/' ? -1 : b.path === '/' ? 1 : a.path.localeCompare(b.path)))
-      .slice(0, MAX_PAGES);
-  })();
-  return cached;
+export async function findPages(sitemap: string | null = null): Promise<SitePage[]> {
+  sitemapCache ??= sitemapPages(sitemap ?? advertisedSitemap());
+  const all = new Map<string, SitePage>([['/', { path: '/', label: 'Home' }]]);
+  for (const page of [...linkedPages(), ...(await sitemapCache)]) {
+    const known = all.get(page.path);
+    if (!known || (page.path === '/' && page.label !== 'Home')) all.set(page.path, page);
+  }
+  return [...all.values()]
+    .sort((a, b) => (a.path === '/' ? -1 : b.path === '/' ? 1 : a.path.localeCompare(b.path)))
+    .slice(0, MAX_PAGES);
 }
 
-/** Forgets what was found, so the next search looks again. */
+/** Forgets the sitemap, so the next search reads it again. */
 export function forgetPages() {
-  cached = undefined;
+  sitemapCache = undefined;
 }

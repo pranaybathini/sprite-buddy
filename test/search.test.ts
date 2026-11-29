@@ -1,0 +1,222 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../src/element';
+import type { SpriteBuddyElement } from '../src/element';
+import { cleanEntries, getSearchEntries, MAX_ENTRIES, setSearchEntries } from '../src/core/own-search';
+import { getSettings, resetSettings, saveSettings } from '../src/core/settings';
+import { forgetPages } from '../src/elements/pages';
+import { mergeEntries, rankEntries } from '../src/elements/search';
+import { COUNTS, serve } from './helpers';
+
+const files = {
+  '/pets/index.json': { pets: [{ id: 'a', name: 'A' }] },
+  '/pets/a/pet.json': { id: 'a', displayName: 'A', spriteVersionNumber: 2, frameCounts: COUNTS },
+};
+const $ = <T extends Element = HTMLElement>(el: Element, selector: string) =>
+  el.shadowRoot!.querySelector(selector) as T;
+const all = (el: Element, selector: string) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(selector)];
+
+beforeEach(() => {
+  forgetPages();
+  vi.stubGlobal('fetch', serve(files));
+  vi.stubGlobal('requestIdleCallback', (fn: () => void) => setTimeout(fn, 0));
+});
+afterEach(() => {
+  document.body.innerHTML = '';
+  localStorage.clear();
+  resetSettings();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('search entries the visitor keeps', () => {
+  it('keeps site paths only, trims text, drops duplicates and stops at the limit', () => {
+    const cleaned = cleanEntries([
+      { path: '/a', title: '  Alpha  ', hint: 'x'.repeat(500) },
+      { path: '/a', title: 'again' },
+      { path: 'javascript:alert(1)', title: 'bad' },
+      { path: 'https://evil.example', title: 'bad' },
+      { path: '/b' },
+      null,
+      7,
+      ...Array.from({ length: 80 }, (_, i) => ({ path: `/p${i}`, title: 't' })),
+    ]);
+    expect(cleaned[0]).toEqual({ path: '/a', title: 'Alpha', hint: 'x'.repeat(80) });
+    expect(cleaned[1]).toEqual({ path: '/b', title: '/b', hint: '' });
+    expect(cleaned).toHaveLength(MAX_ENTRIES);
+    expect(cleaned.some((e) => !e.path.startsWith('/'))).toBe(false);
+    expect(cleanEntries('nope')).toEqual([]);
+  });
+
+  it('saves, re-checks what storage holds, and works when storage is blocked', () => {
+    expect(setSearchEntries([{ path: '/pricing', title: 'Plans', hint: '' }])).toHaveLength(1);
+    expect(getSearchEntries()[0].title).toBe('Plans');
+    localStorage.setItem('sprite-buddy:search', '{broken');
+    expect(getSearchEntries()).toEqual([]);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    setSearchEntries([{ path: '/kept', title: 'Kept', hint: '' }]);
+    expect(getSearchEntries()[0].path).toBe('/kept');
+    setSearchEntries([]);
+  });
+});
+
+describe('ranking and merging', () => {
+  const entries = [
+    { path: '/blog', title: 'Writing', hint: '/blog' },
+    { path: '/about', title: 'About me', hint: '/about' },
+    { path: '/x', title: 'Reabout', hint: '/x' },
+  ];
+
+  it('puts titles that start with the words first, then titles that contain them, then paths', () => {
+    expect(rankEntries(entries, 'abo').map((e) => e.path)).toEqual(['/about', '/x']);
+    expect(rankEntries(entries, 'blog').map((e) => e.path)).toEqual(['/blog']);
+    expect(rankEntries(entries, 'zzz')).toEqual([]);
+    expect(rankEntries(entries, '  ')).toBe(entries);
+  });
+
+  it('lets the visitor rename a found page and add others', () => {
+    const merged = mergeEntries(
+      [{ path: '/blog', label: 'Blog' }],
+      [
+        { path: '/blog', title: 'Writing', hint: '' },
+        { path: '/new', title: 'New', hint: 'fresh' },
+      ],
+    );
+    expect(merged).toEqual([
+      { path: '/blog', title: 'Writing', hint: '/blog' },
+      { path: '/new', title: 'New', hint: 'fresh' },
+    ]);
+  });
+});
+
+describe('the dock and the page search on the buddy', () => {
+  const ready = async (attrs = '') => {
+    document.body.innerHTML = `<a href="/pricing">Plans</a><a href="/blog">Blog</a><sprite-buddy ${attrs}></sprite-buddy>`;
+    const el = document.querySelector('sprite-buddy') as SpriteBuddyElement;
+    await vi.waitFor(() => expect($(el, '.pet')).toBeTruthy());
+    return el;
+  };
+  const press = (init: KeyboardEventInit) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init }));
+  const type = (el: Element, value: string) => {
+    const input = $<HTMLInputElement>(el, '.mage input');
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+
+  it('has search, settings and pets buttons, and the last two open different views', async () => {
+    const el = await ready();
+    expect(all(el, '.dock button').map((b) => b.dataset.key)).toEqual(['search', 'settings', 'pets']);
+    expect($(el, '[data-key="search"]').dataset.tip).toMatch(/^Search \(/);
+    $(el, '[data-key="pets"]').click();
+    expect($(el, '.panel .tiles')).toBeTruthy();
+    expect($(el, '.panel [data-key="wander"]')).toBeNull();
+    expect($(el, '[data-key="pets"]').getAttribute('aria-expanded')).toBe('true');
+    $(el, '[data-key="settings"]').click();
+    expect($(el, '.panel [data-key="search"]')).toBeTruthy();
+    expect($(el, '.panel .tiles')).toBeNull();
+    expect($(el, '[data-key="pets"]').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens with Ctrl+K, lists the site pages, filters, and goes to a path unless the page handles it', async () => {
+    const el = await ready();
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({
+      ...window.location,
+      assign,
+      pathname: '/',
+    });
+    press({ ctrlKey: true, code: 'KeyK' });
+    await vi.waitFor(() => expect(all(el, '.mage .result').length).toBe(3));
+    type(el, 'plan');
+    expect(all(el, '.mage .result strong').map((s) => s.textContent)).toEqual(['Plans']);
+    $(el, '.mage').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+    expect(assign).toHaveBeenCalledWith('/pricing');
+    expect($(el, '.mage')).toBeNull();
+
+    const handled = vi.fn((e: Event) => e.preventDefault());
+    el.addEventListener('buddy-navigate', handled);
+    press({ metaKey: true, code: 'KeyK' });
+    await vi.waitFor(() => expect(all(el, '.mage .result').length).toBe(3));
+    all(el, '.mage .result')[2].click();
+    expect(handled).toHaveBeenCalledOnce();
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves with the arrow keys, says when nothing matches, and closes with Escape or the backdrop', async () => {
+    const el = await ready();
+    $(el, '[data-key="search"]').click();
+    await vi.waitFor(() => expect(all(el, '.mage .result').length).toBe(3));
+    const key = (k: string) =>
+      $(el, '.mage').dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }));
+    const selected = () => all(el, '.mage .result').findIndex((r) => r.getAttribute('aria-selected') === 'true');
+    expect(selected()).toBe(0);
+    key('ArrowDown');
+    expect(selected()).toBe(1);
+    key('ArrowUp');
+    key('ArrowUp');
+    expect(selected()).toBe(2);
+    key('ArrowDown');
+    expect(selected()).toBe(0);
+    type(el, 'zzz');
+    expect($(el, '.mage .none').textContent).toContain('No page matches');
+    key('Escape');
+    expect($(el, '.mage')).toBeNull();
+    press({ ctrlKey: true, code: 'KeyK' });
+    $(el, '.mage .backdrop').click();
+    expect($(el, '.mage')).toBeNull();
+  });
+
+  it('shows the visitor’s own results, and the shortcut and button obey the Page search setting', async () => {
+    setSearchEntries([{ path: '/blog', title: 'Writing', hint: 'my posts' }]);
+    const el = await ready();
+    press({ ctrlKey: true, code: 'KeyK' });
+    await vi.waitFor(() => expect(all(el, '.mage .result strong').map((s) => s.textContent)).toContain('Writing'));
+    press({ ctrlKey: true, code: 'KeyK' });
+    expect($(el, '.mage')).toBeNull();
+    saveSettings({ search: false });
+    await vi.waitFor(() => expect($(el, '[data-key="search"]').hidden).toBe(true));
+    press({ ctrlKey: true, code: 'KeyK' });
+    expect($(el, '.mage')).toBeNull();
+    expect(getSettings().search).toBe(false);
+  });
+});
+
+describe('customizing the search in the lab', () => {
+  it('adds, renames and removes results, and rejects a path that is not one', async () => {
+    document.body.innerHTML = '<a href="/pricing">Plans</a><buddy-lab pet="a" pets="/pets/index.json"></buddy-lab>';
+    const lab = document.querySelector('buddy-lab')!;
+    await vi.waitFor(() => expect($(lab, '[part="search"] p:last-child').textContent).toContain('2 pages found'));
+    const S = '[part="search"]';
+    const add = () => $(lab, `${S} .row.between .btn`);
+    const rows = () => all(lab, `${S} .entry`);
+    const fields = () => all(lab, `${S} .entry input`) as HTMLInputElement[];
+    const type = (input: HTMLInputElement, value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    const save = () => $(lab, `${S} form`).dispatchEvent(new Event('submit', { cancelable: true }));
+    add().click();
+    type(fields()[0], 'Plans and prices');
+    type(fields()[1], '/pricing');
+    save();
+    expect(getSearchEntries()).toEqual([{ path: '/pricing', title: 'Plans and prices', hint: '' }]);
+    expect($(lab, `${S} .note`).textContent).toContain('Saved 1 result');
+    add().click();
+    type(fields()[2], 'Bad');
+    type(fields()[3], 'not a path');
+    save();
+    expect($(lab, `${S} .note`).textContent).toContain('starts with /');
+    expect(getSearchEntries()).toHaveLength(1);
+    all(lab, `${S} .iconbtn`)[1].click();
+    expect(rows()).toHaveLength(1);
+    $(lab, `${S} .actions .btn:not(.primary)`).click();
+    expect(getSearchEntries()).toEqual([]);
+    expect(rows()).toHaveLength(0);
+    $(lab, '[data-key="search"]').click();
+    expect(getSettings().search).toBe(false);
+  });
+});

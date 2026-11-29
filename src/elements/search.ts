@@ -1,0 +1,150 @@
+import type { SearchEntry } from '../core/own-search';
+import { h, icon } from './dom';
+import type { SitePage } from './pages';
+import { MOD_LABEL } from './shortcuts';
+
+/** The site's pages with the visitor's own entries on top: an entry for a path renames that page. */
+export function mergeEntries(found: SitePage[], own: SearchEntry[]): SearchEntry[] {
+  const byPath = new Map<string, SearchEntry>();
+  for (const page of found) byPath.set(page.path, { path: page.path, title: page.label, hint: page.path });
+  for (const entry of own) byPath.set(entry.path, { ...entry, hint: entry.hint || entry.path });
+  return [...byPath.values()];
+}
+
+/** Titles that start with the words typed come first, then titles that contain them, then paths and hints. */
+export function rankEntries(entries: SearchEntry[], query: string): SearchEntry[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return entries;
+  const score = (e: SearchEntry) => {
+    const title = e.title.toLowerCase();
+    if (title.startsWith(needle)) return 0;
+    if (title.includes(needle)) return 1;
+    return `${e.path} ${e.hint}`.toLowerCase().includes(needle) ? 2 : 3;
+  };
+  return entries
+    .map((entry, i) => ({ entry, i, s: score(entry) }))
+    .filter((r) => r.s < 3)
+    .sort((a, b) => a.s - b.s || a.i - b.i)
+    .map((r) => r.entry);
+}
+
+export interface PaletteOptions {
+  /** Called with a path on this site when a result is chosen. */
+  go: (path: string) => void;
+  close: () => void;
+}
+
+/**
+ * The page search: a box over a list of pages that opens from the buddy's dock or with Ctrl or Cmd and K.
+ * Everything shown is text, and a result can only lead to a path on this site.
+ */
+export function searchPalette({ go, close }: PaletteOptions) {
+  let entries: SearchEntry[] = [];
+  let shown: SearchEntry[] = [];
+  let active = 0;
+
+  const input = h('input', {
+    type: 'text',
+    role: 'combobox',
+    'aria-expanded': 'true',
+    'aria-controls': 'sb-results',
+    'aria-label': 'Search pages',
+    placeholder: 'Search pages…',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    maxlength: 100,
+    oninput: () => {
+      active = 0;
+      render();
+    },
+  });
+  const list = h('ul', { id: 'sb-results', role: 'listbox', 'aria-label': 'Pages' });
+
+  const choose = (entry?: SearchEntry) => {
+    if (!entry || !/^\/\S*$/.test(entry.path)) return;
+    close();
+    go(entry.path);
+  };
+
+  function move(by: number) {
+    if (!shown.length) return;
+    active = (active + by + shown.length) % shown.length;
+    render();
+    list.children[active]?.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  function render() {
+    shown = rankEntries(entries, input.value).slice(0, 50);
+    active = Math.min(active, Math.max(0, shown.length - 1));
+    list.replaceChildren(
+      ...(shown.length
+        ? shown.map((entry, i) =>
+            h(
+              'li',
+              {
+                id: `sb-option-${i}`,
+                role: 'option',
+                class: 'result',
+                'aria-selected': String(i === active),
+                onpointermove: () => {
+                  if (active !== i) {
+                    active = i;
+                    for (const [j, li] of [...list.children].entries())
+                      li.setAttribute('aria-selected', String(j === i));
+                    input.setAttribute('aria-activedescendant', `sb-option-${i}`);
+                  }
+                },
+                onclick: () => choose(entry),
+              },
+              icon(entry.path === '/' ? 'house' : 'fileText'),
+              h('span', { class: 'text' }, h('strong', {}, entry.title), h('small', {}, entry.hint)),
+              i === active ? icon('cornerDownLeft', 14) : null,
+            ),
+          )
+        : [h('li', { class: 'none' }, entries.length ? 'No page matches that.' : 'No pages found on this site yet.')]),
+    );
+    if (shown.length) input.setAttribute('aria-activedescendant', `sb-option-${active}`);
+    else input.removeAttribute('aria-activedescendant');
+  }
+
+  const element = h(
+    'div',
+    {
+      class: 'mage',
+      part: 'search',
+      onkeydown: (e: KeyboardEvent) => {
+        if (e.key === 'ArrowDown') move(1);
+        else if (e.key === 'ArrowUp') move(-1);
+        else if (e.key === 'Enter') choose(shown[active]);
+        else if (e.key === 'Escape') close();
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+    },
+    h('button', { class: 'backdrop', type: 'button', tabindex: '-1', 'aria-label': 'Close search', onclick: close }),
+    h(
+      'div',
+      { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search pages' },
+      h('div', { class: 'bar' }, icon('search'), input, h('kbd', {}, 'Esc')),
+      list,
+      h(
+        'div',
+        { class: 'hints' },
+        h('span', {}, h('kbd', {}, '↑'), h('kbd', {}, '↓'), ' to move'),
+        h('span', {}, h('kbd', {}, '↵'), ' to open'),
+        h('span', { class: 'grow' }, `${MOD_LABEL}K to toggle`),
+      ),
+    ),
+  );
+  render();
+
+  return {
+    element,
+    setEntries(next: SearchEntry[]) {
+      entries = next;
+      render();
+    },
+    focus: () => input.focus(),
+  };
+}

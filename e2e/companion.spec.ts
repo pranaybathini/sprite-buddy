@@ -69,7 +69,7 @@ test('menu fits on screen, changes size and closes with Escape @mobile', async (
   expect(panel.y + panel.height).toBeLessThanOrEqual(view.height);
   await page.keyboard.press('Escape');
   await expect(buddy(page).getByRole('dialog')).toHaveCount(0);
-  await expect(buddy(page).locator('.tool')).toBeFocused();
+  await expect(buddy(page).locator('[data-key="settings"]')).toBeFocused();
 });
 
 test('closes the menu on an outside click', async ({ page }) => {
@@ -90,7 +90,8 @@ test('speaks a line, which can be dismissed', async ({ page }) => {
 test('draws a comic outline around a line, in a new style each time', async ({ page }) => {
   await open(page);
   const seen = new Set<string>();
-  for (let i = 0; i < 6; i++) {
+  // styles are random, so draw until three different ones have appeared instead of betting on six draws
+  for (let i = 0; i < 40 && seen.size < 3; i++) {
     await buddy(page).evaluate((el: HTMLElement & { say(text: string): void }, n) => el.say(`Line number ${n}`), i);
     const shape = buddy(page).locator('.bubble .frame > svg g[filter] > :first-child');
     await expect(shape).toBeVisible();
@@ -165,4 +166,25 @@ test('works under a strict content security policy', async ({ page }) => {
   await open(page);
   await expect.poll(() => animations(page)).toBe(1);
   await expect(buddy(page)).toHaveCSS('position', 'fixed');
+});
+
+test('searches the pages from the dock, @mobile', async ({ page }) => {
+  await open(page);
+  await pet(page).hover();
+  await expect(buddy(page).locator('.dock')).toBeVisible();
+  await buddy(page)
+    .getByRole('button', { name: /^Search \(/ })
+    .click();
+  const dialog = buddy(page).getByRole('dialog', { name: 'Search pages' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('option')).toHaveCount(3);
+  await dialog.getByRole('combobox').fill('dem');
+  await expect(dialog.getByRole('option')).toHaveText([/Demo/]);
+  const sheet = (await dialog.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(sheet.x).toBeGreaterThanOrEqual(0);
+  expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.width);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(buddy(page).locator('[data-key="search"]')).toBeFocused();
 });

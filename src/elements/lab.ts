@@ -13,8 +13,9 @@ import { adoptStyles, h, icon } from './dom';
 import { LAB_CSS } from './lab-styles';
 import { ownPetControls } from './own-pet';
 import { BuddyBase } from './shared';
-import { ALT_LABEL } from './shortcuts';
+import { ALT_LABEL, MOD_LABEL } from './shortcuts';
 import { findPages } from './pages';
+import { searchSection } from './search-editor';
 import { speechSection } from './speech';
 import { uploadSection } from './upload';
 
@@ -42,6 +43,7 @@ const LABELS: Record<PetState, string> = {
 };
 
 const SHORTCUTS: [string[], string][] = [
+  [[MOD_LABEL.trim(), 'K'], 'Search the pages of the site'],
   [[ALT_LABEL, 'C'], 'Send it back to the corner, from anywhere on the page'],
   [[ALT_LABEL, 'H'], 'Hide it, or bring it back'],
   [['Tab'], 'Focus it, then:'],
@@ -138,6 +140,7 @@ export class BuddyLabElement extends BuddyBase {
     const prefs = h('div', { class: 'prefs' });
     const behaviour = h('section', { part: 'settings' }, h('h2', {}, 'Behaviour'), prefs);
     const speech = speechSection();
+    const search = searchSection();
     const shortcuts = h(
       'section',
       { part: 'shortcuts' },
@@ -150,9 +153,10 @@ export class BuddyLabElement extends BuddyBase {
       ),
     );
     return {
-      sections: [stage, picker, upload.element, behaviour, speech.element, shortcuts],
+      sections: [stage, picker, upload.element, behaviour, speech.element, search.element, shortcuts],
       upload,
       speech,
+      search,
       sprite,
       title,
       about,
@@ -182,7 +186,9 @@ export class BuddyLabElement extends BuddyBase {
     speech.hide(!item);
     if (!item) return;
     const [shipped, pages] = await Promise.all([this.shippedLines(item), findPages(this.getAttribute('sitemap'))]);
-    if (token === this.speechToken) speech.show(item.id, item.name, shipped, pages);
+    if (token !== this.speechToken) return;
+    speech.show(item.id, item.name, shipped, pages);
+    this.parts?.search.show(pages.length);
   }
 
   private async shippedLines(item: CatalogItem): Promise<Lines> {
@@ -276,7 +282,7 @@ export class BuddyLabElement extends BuddyBase {
   private renderPrefs(settings: Settings) {
     const { prefs } = this.parts!;
     const focused = (this.root.activeElement as HTMLElement | null)?.dataset.key;
-    const behaviour = (key: 'wander' | 'look' | 'talk', label: string, symbol: IconName) =>
+    const behaviour = (key: 'wander' | 'look' | 'talk' | 'search', label: string, symbol: IconName) =>
       toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
     prefs.replaceChildren(
       toggle('away', 'Show the buddy on pages', !settings.away, () => saveSettings({ away: !settings.away }), 'eye'),
@@ -284,6 +290,7 @@ export class BuddyLabElement extends BuddyBase {
       behaviour('wander', 'Wander around', 'footprints'),
       behaviour('look', 'Watch the cursor', 'mousePointer2'),
       behaviour('talk', 'Speech bubbles', 'messageCircle'),
+      behaviour('search', 'Page search', 'search'),
       h(
         'div',
         { class: 'row' },

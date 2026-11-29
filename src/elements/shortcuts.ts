@@ -2,6 +2,10 @@
 export const ALT_LABEL =
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2325' : 'Alt';
 
+/** Ctrl, or Cmd on a Mac, as the visitor knows it. */
+export const MOD_LABEL =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318' : 'Ctrl ';
+
 /** True while the visitor is typing, so a shortcut never steals a letter from a text field. */
 export function isTyping(event: Event) {
   const target = event.composedPath()[0];
@@ -13,4 +17,9 @@ export function isTyping(event: Event) {
 export function shortcutFor(event: KeyboardEvent): 'home' | 'toggle' | null {
   if (!event.altKey || event.metaKey || event.ctrlKey || isTyping(event)) return null;
   return event.code === 'KeyC' ? 'home' : event.code === 'KeyH' ? 'toggle' : null;
+}
+
+/** Ctrl or Cmd and K, which opens the page search. The physical key is used so other layouts work. */
+export function isSearchShortcut(event: KeyboardEvent) {
+  return (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.code === 'KeyK';
 }

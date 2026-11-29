@@ -86,7 +86,7 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `size` | `S`, `M` or `L` | `M` |
 | `wander` | Stroll around now and then | off |
 | `lines` | URL of a speech lines file used for every pet (a pet's own file replaces the same pages) | none |
-| `sitemap` | `<buddy-lab>` only: a sitemap whose pages are offered in the speech editor. A `<link rel="sitemap">` is used too | none |
+| `sitemap` | A sitemap whose pages are offered in the page search and the speech editor. A `<link rel="sitemap">` is used too | none |
 | `lab-url` | Link to your settings page, shown in the menu | none |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
@@ -111,6 +111,24 @@ buddy.say('Saved!');
 **Visitors can:** drag it, move it with the arrow keys (Shift for bigger steps, Home for the
 corner), press Alt+H (Option+H on a Mac) to hide it or bring it back and Alt+C to send it to its corner from anywhere on the page, change pet and size, toggle behaviour, change what it says per pet and per page, hide it and
 bring it back.
+
+### Page search
+
+Under the buddy there is a small dock with three buttons: search, settings and pets. Search (or Ctrl+K,
+Cmd+K on a Mac) opens a box that finds the site's pages from its links, and from a sitemap if the page
+names one. Choosing a result goes to that path. A single page app can take over by calling
+`preventDefault()` on the `buddy-navigate` event, whose `detail.path` is the path:
+
+```js
+buddy.addEventListener('buddy-navigate', (e) => {
+  e.preventDefault();
+  router.push(e.detail.path);
+});
+```
+
+Visitors can add their own results or rename a page in `<buddy-lab>` under "Customize search", and
+switch the search off with "Page search". If your site already uses Ctrl+K for its own search, turn it
+off for your visitors by leaving the setting off in the lab, or style your own shortcut differently.
 
 ### Speech lines
 

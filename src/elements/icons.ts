@@ -151,6 +151,29 @@ export const ICONS = {
     ['path', { d: 'M16 3h5v5' }],
     ['path', { d: 'M21 3 9 15' }],
   ],
+  slidersHorizontal: [
+    ['line', { x1: '21', x2: '14', y1: '4', y2: '4' }],
+    ['line', { x1: '10', x2: '3', y1: '4', y2: '4' }],
+    ['line', { x1: '21', x2: '12', y1: '12', y2: '12' }],
+    ['line', { x1: '8', x2: '3', y1: '12', y2: '12' }],
+    ['line', { x1: '21', x2: '16', y1: '20', y2: '20' }],
+    ['line', { x1: '12', x2: '3', y1: '20', y2: '20' }],
+    ['line', { x1: '14', x2: '14', y1: '2', y2: '6' }],
+    ['line', { x1: '8', x2: '8', y1: '10', y2: '14' }],
+    ['line', { x1: '16', x2: '16', y1: '18', y2: '22' }],
+  ],
+  pawPrint: [
+    ['circle', { cx: '11', cy: '4', r: '2' }],
+    ['circle', { cx: '18', cy: '8', r: '2' }],
+    ['circle', { cx: '20', cy: '16', r: '2' }],
+    ['path', { d: 'M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z' }],
+  ],
+  arrowUpDown: [
+    ['path', { d: 'm21 16-4 4-4-4' }],
+    ['path', { d: 'M17 20V4' }],
+    ['path', { d: 'm3 8 4-4 4 4' }],
+    ['path', { d: 'M7 4v16' }],
+  ],
 } satisfies Record<string, IconNode[]>;
 
 export type IconName = keyof typeof ICONS;

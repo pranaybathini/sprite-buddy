@@ -89,7 +89,7 @@ describe('<sprite-buddy>', () => {
 
   it('hides and comes back', async () => {
     const el = await ready();
-    $(el, '.tool').click();
+    $(el, '[data-key="settings"]').click();
     $(el, '[data-key="hide"]').click();
     expect(getSettings().away).toBe(true);
     expect($(el, '.pet')).toBeNull();
@@ -118,7 +118,7 @@ describe('<sprite-buddy>', () => {
     const el = await ready();
     $(el, '.pet').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
     expect(getSettings()).toMatchObject({ x: 0, y: 0 });
-    $(el, '.tool').click();
+    $(el, '[data-key="settings"]').click();
     expect($(el, '.panel')).toBeTruthy();
     $(el, '.panel').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
     expect($(el, '.panel')).toBeNull();
@@ -126,7 +126,7 @@ describe('<sprite-buddy>', () => {
 
   it('renders untrusted names as text', async () => {
     const el = await ready('pet="b"');
-    $(el, '.tool').click();
+    $(el, '[data-key="settings"]').click();
     expect($(el, '.panel h2').textContent).toBe('<img src=x onerror=alert(1)>');
     expect(shadow(el).querySelector('img, script')).toBeNull();
   });
@@ -154,7 +154,7 @@ describe('<sprite-buddy>', () => {
       const planned = () => (el as unknown as { walker: { timer?: unknown } }).walker.timer;
       $(el, '.pet').click();
       expect(planned()).toBeDefined();
-      $(el, '.tool').click();
+      $(el, '[data-key="settings"]').click();
       el.remove();
       await vi.advanceTimersByTimeAsync(60_000);
       expect(vi.getTimerCount()).toBe(0);
