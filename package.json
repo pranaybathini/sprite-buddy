@@ -76,7 +76,7 @@
     "dev": "tsup --watch",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check:package": "publint && attw --pack . --profile esm-only",
+    "check:package": "node scripts/check-package.mjs",
     "sample": "node scripts/make-sample-pet.mjs",
     "demo": "npm run build && node scripts/serve.mjs",
     "prepublishOnly": "npm run verify",
