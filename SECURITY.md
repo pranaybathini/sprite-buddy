@@ -31,6 +31,7 @@ The site owner and their code are trusted. These are not:
 | Visitor's own speech lines | Shown as text; at most 50 pets, 30 pages each, 20 lines of 200 characters per page; checked again on every read because other scripts can write storage | `core/own-lines.ts` |
 | Site pages found for the lines editor | Only same-origin links and a sitemap the page names are read; the sitemap goes through `readLimited` and `withTimeout`, at most 100 pages are kept, names are shown as text | `elements/pages.ts` |
 | Visitor's own search results | Shown as text; paths must start with `/` so a result can only lead to this site; at most 30 results, 60 characters of name; checked again on every read | `core/own-search.ts`, `elements/search.ts` |
+| Site search index (`search-index`) | Fetched with `readLimited` and `withTimeout`; only paths starting with `/` are kept, at most 200 results, shown as text; a failed fetch is reported and can be retried | `core/search-index.ts` |
 | Slow or polluting lines patterns | Patterns are matched with a linear scan, not a regular expression; at most 500 keys of 200 characters; `__proto__` ignored; lines file limited to 256 KB | `core/paths.ts`, `elements/talker.ts` |
 | `javascript:` in `lab-url` | Only http, https and relative links are shown | `elements/menu.ts` |
 | Losing an owner's files | `init` never overwrites; edits need consent; `remove` deletes only its own files | `cli/` |

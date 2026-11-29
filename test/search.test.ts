@@ -5,6 +5,7 @@ import '../src/element';
 import type { SpriteBuddyElement } from '../src/element';
 import { cleanEntries, getSearchEntries, MAX_ENTRIES, setSearchEntries } from '../src/core/own-search';
 import { getSettings, resetSettings, saveSettings } from '../src/core/settings';
+import { fetchSearchIndex, forgetSearchIndex, MAX_INDEX_ENTRIES } from '../src/core/search-index';
 import { forgetPages } from '../src/elements/pages';
 import { mergeEntries, rankEntries } from '../src/elements/search';
 import { COUNTS, serve } from './helpers';
@@ -19,6 +20,7 @@ const all = (el: Element, selector: string) => [...el.shadowRoot!.querySelectorA
 
 beforeEach(() => {
   forgetPages();
+  forgetSearchIndex();
   vi.stubGlobal('fetch', serve(files));
   vi.stubGlobal('requestIdleCallback', (fn: () => void) => setTimeout(fn, 0));
 });
@@ -218,5 +220,97 @@ describe('customizing the search in the lab', () => {
     expect(rows()).toHaveLength(0);
     $(lab, '[data-key="search"]').click();
     expect(getSettings().search).toBe(false);
+  });
+});
+
+describe('a search index from the site', () => {
+  it('reads a list or an entries object, keeps site paths only, and reads each address once', async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            entries: [
+              { path: '/a', title: 'A' },
+              { path: 'https://x.example', title: 'X' },
+            ],
+          }),
+        ),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    expect(await fetchSearchIndex('/i.json')).toEqual([{ path: '/a', title: 'A', hint: '' }]);
+    await fetchSearchIndex('/i.json');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify([{ path: '/b', title: 'B' }])));
+    expect(await fetchSearchIndex('/list.json')).toHaveLength(1);
+  });
+
+  it('is bounded, and a failure can be tried again', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () => new Response(JSON.stringify(Array.from({ length: 500 }, (_, i) => ({ path: `/p${i}`, title: 't' })))),
+    );
+    expect(await fetchSearchIndex('/big.json')).toHaveLength(MAX_INDEX_ENTRIES);
+    vi.stubGlobal('fetch', serve({}));
+    await expect(fetchSearchIndex('/gone.json')).rejects.toThrow(/404/);
+    vi.stubGlobal('fetch', serve({ '/gone.json': [{ path: '/back', title: 'Back' }] }));
+    expect(await fetchSearchIndex('/gone.json')).toHaveLength(1);
+  });
+
+  it('shows in the search under the visitor’s own results, which can rename it', async () => {
+    vi.stubGlobal('fetch', serve({ ...files, '/index.json': [{ path: '/docs', title: 'Docs', hint: 'guides' }] }));
+    setSearchEntries([{ path: '/docs', title: 'Manual', hint: '' }]);
+    document.body.innerHTML = '<sprite-buddy search-index="/index.json"></sprite-buddy>';
+    const el = document.querySelector('sprite-buddy')!;
+    await vi.waitFor(() => expect($(el, '.pet')).toBeTruthy());
+    window.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, code: 'KeyK' }));
+    await vi.waitFor(() => expect(all(el, '.mage .result strong').map((s) => s.textContent)).toContain('Manual'));
+    expect(all(el, '.mage .result strong').map((s) => s.textContent)).not.toContain('Docs');
+  });
+});
+
+describe('the features attribute', () => {
+  const mount = async (html: string) => {
+    document.body.innerHTML = html;
+    const el = document.body.firstElementChild!;
+    await vi.waitFor(() => expect($(el, '.pet, .tile')).toBeTruthy());
+    return el;
+  };
+
+  it('removes search completely when it is left out', async () => {
+    const el = await mount('<sprite-buddy features="talk"></sprite-buddy>');
+    expect($(el, '[data-key="search"]').hidden).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, code: 'KeyK' }));
+    expect($(el, '.mage')).toBeNull();
+    $(el, '[data-key="settings"]').click();
+    expect($(el, '.panel [data-key="search"]')).toBeNull();
+  });
+
+  it('keeps the buddy quiet when talk is left out, but lets a developer call say()', async () => {
+    vi.stubGlobal('fetch', serve({ ...files, '/l.json': { '*': ['hello'] } }));
+    const el = await mount('<sprite-buddy features="search" lines="/l.json"></sprite-buddy>');
+    await new Promise((done) => setTimeout(done, 2200));
+    expect($(el, '.bubble')).toBeNull();
+    (el as SpriteBuddyElement).say('from the page');
+    expect($(el, '.bubble .text').textContent).toBe('from the page');
+    $(el, '[data-key="settings"]').click();
+    expect($(el, '.panel [data-key="talk"]')).toBeNull();
+  });
+
+  it('hides the matching toggles and sections in the lab', async () => {
+    const lab = await mount('<buddy-lab pet="a" pets="/pets/index.json" features=""></buddy-lab>');
+    await vi.waitFor(() => expect($(lab, '[data-key="wander"]')).toBeTruthy());
+    expect($(lab, '[data-key="talk"]')).toBeNull();
+    expect($(lab, '[data-key="search"]')).toBeNull();
+    expect($<HTMLElement>(lab, '[part="search"]').hidden).toBe(true);
+    expect($<HTMLElement>(lab, '[part="speech"]').hidden).toBe(true);
+    expect([...lab.shadowRoot!.querySelectorAll<HTMLElement>('[data-feature="search"]')].every((e) => e.hidden)).toBe(
+      true,
+    );
+    lab.setAttribute('features', 'search talk');
+    await vi.waitFor(() => expect($(lab, '[data-key="search"]')).toBeTruthy());
+    expect($<HTMLElement>(lab, '[part="search"]').hidden).toBe(false);
+    expect([...lab.shadowRoot!.querySelectorAll<HTMLElement>('[data-feature="search"]')].some((e) => e.hidden)).toBe(
+      false,
+    );
   });
 });

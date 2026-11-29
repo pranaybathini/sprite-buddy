@@ -42,8 +42,8 @@ const LABELS: Record<PetState, string> = {
   review: 'Reviewing',
 };
 
-const SHORTCUTS: [string[], string][] = [
-  [[MOD_LABEL.trim(), 'K'], 'Search the pages of the site'],
+const SHORTCUTS: [keys: string[], what: string, feature?: string][] = [
+  [[MOD_LABEL.trim(), 'K'], 'Search the pages of the site', 'search'],
   [[ALT_LABEL, 'C'], 'Send it back to the corner, from anywhere on the page'],
   [[ALT_LABEL, 'H'], 'Hide it, or bring it back'],
   [['Tab'], 'Focus it, then:'],
@@ -60,7 +60,7 @@ const SHORTCUTS: [string[], string][] = [
  * Events: buddy-change, buddy-error.
  */
 export class BuddyLabElement extends BuddyBase {
-  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines'];
+  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines', 'features'];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
   private abort?: AbortController;
@@ -149,7 +149,10 @@ export class BuddyLabElement extends BuddyBase {
       h(
         'dl',
         { class: 'keys' },
-        ...SHORTCUTS.flatMap(([keys, what]) => [h('dt', {}, ...keys.map((k) => h('kbd', {}, k))), h('dd', {}, what)]),
+        ...SHORTCUTS.flatMap(([keys, what, feature]) => {
+          const attrs = feature ? { 'data-feature': feature } : {};
+          return [h('dt', attrs, ...keys.map((k) => h('kbd', {}, k))), h('dd', attrs, what)];
+        }),
       ),
     );
     return {
@@ -180,15 +183,22 @@ export class BuddyLabElement extends BuddyBase {
 
   /** Shows the lines of the pet on screen: the site's file, the pet's own file and the visitor's edits. */
   private async renderSpeech() {
-    const { speech } = this.parts!;
+    const { speech, search } = this.parts!;
     const item = this.chosen;
     const token = ++this.speechToken;
-    speech.hide(!item);
-    if (!item) return;
-    const [shipped, pages] = await Promise.all([this.shippedLines(item), findPages(this.getAttribute('sitemap'))]);
+    const talk = !!item && this.feature('talk');
+    speech.hide(!talk);
+    search.element.hidden = !this.feature('search');
+    for (const row of this.root.querySelectorAll<HTMLElement>('[data-feature="search"]'))
+      row.hidden = search.element.hidden;
+    const [shipped, pages, site] = await Promise.all([
+      talk ? this.shippedLines(item) : {},
+      findPages(this.getAttribute('sitemap')),
+      this.siteIndex(),
+    ]);
     if (token !== this.speechToken) return;
-    speech.show(item.id, item.name, shipped, pages);
-    this.parts?.search.show(pages.length);
+    if (talk) speech.show(item.id, item.name, shipped, pages);
+    search.show(new Set([...pages.map((p) => p.path), ...site.map((e) => e.path)]).size);
   }
 
   private async shippedLines(item: CatalogItem): Promise<Lines> {
@@ -285,25 +295,27 @@ export class BuddyLabElement extends BuddyBase {
     const behaviour = (key: 'wander' | 'look' | 'talk' | 'search', label: string, symbol: IconName) =>
       toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
     prefs.replaceChildren(
-      toggle('away', 'Show the buddy on pages', !settings.away, () => saveSettings({ away: !settings.away }), 'eye'),
-      h('div', { class: 'size' }, icon('scaling'), h('span', {}, 'Size'), sizePicker(settings.size)),
-      behaviour('wander', 'Wander around', 'footprints'),
-      behaviour('look', 'Watch the cursor', 'mousePointer2'),
-      behaviour('talk', 'Speech bubbles', 'messageCircle'),
-      behaviour('search', 'Page search', 'search'),
-      h(
-        'div',
-        { class: 'row' },
-        action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
-        action(
-          'hide',
-          settings.away ? 'Show buddy' : 'Hide buddy',
-          () => saveSettings({ away: !settings.away }),
-          `${ALT_LABEL} H`,
-          settings.away ? 'eye' : 'eyeOff',
+      ...[
+        toggle('away', 'Show the buddy on pages', !settings.away, () => saveSettings({ away: !settings.away }), 'eye'),
+        h('div', { class: 'size' }, icon('scaling'), h('span', {}, 'Size'), sizePicker(settings.size)),
+        behaviour('wander', 'Wander around', 'footprints'),
+        behaviour('look', 'Watch the cursor', 'mousePointer2'),
+        this.feature('talk') && behaviour('talk', 'Speech bubbles', 'messageCircle'),
+        this.feature('search') && behaviour('search', 'Page search', 'search'),
+        h(
+          'div',
+          { class: 'row' },
+          action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
+          action(
+            'hide',
+            settings.away ? 'Show buddy' : 'Hide buddy',
+            () => saveSettings({ away: !settings.away }),
+            `${ALT_LABEL} H`,
+            settings.away ? 'eye' : 'eyeOff',
+          ),
+          action('reset', 'Reset settings', () => resetSettings(), undefined, 'undo2'),
         ),
-        action('reset', 'Reset settings', () => resetSettings(), undefined, 'undo2'),
-      ),
+      ].flatMap((row) => (row ? [row] : [])),
     );
     restoreFocus(prefs, focused);
   }

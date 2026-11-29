@@ -12,7 +12,7 @@ you give it lines, and comes with a settings page where each visitor picks a pet
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
 - **Plays [Codex pet](#pet-format) spritesheets**, versions 1 and 2
-- No runtime dependencies, about 15 KB gzipped, respects reduced motion, works under a strict CSP
+- No runtime dependencies, about 28 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
 - Private by design: visitor choices and uploaded pets stay in their browser
 
 ## Quick start
@@ -64,6 +64,20 @@ In Vue, tell the compiler that `sprite-buddy` and `buddy-lab` are custom element
 `init` copies the buddy script into your site and never overwrites it. After upgrading, delete
 `sprite-buddy/sprite-buddy.js` (under `public/` for Vite) and run `init` again.
 
+## What people use it for
+
+| Use it for | How |
+|---|---|
+| **Personality on a portfolio or blog** | `npx sprite-buddy init`, then give it a `lines` file with a remark per page |
+| **A docs-site helper** | `<sprite-buddy features="search">` is a Ctrl or Cmd and K page search built from your links, a `sitemap` or a `search-index` |
+| **Onboarding tips in a product** | per-page lines such as `/billing` say "Invoices are here" (`features="talk"`, `hide-on="/checkout*"`) |
+| **A brand mascot** | draw your own Codex pet, then match it with `--buddy-*` properties and CSS parts |
+| **A site visitors can make their own** | link to `<buddy-lab>`: visitors upload a pet, edit what it says and rename search results, all in their browser |
+| **Strict-CSP and privacy-minded sites** | no dependencies, no server, no inline styles, nothing leaves the browser |
+| **React, Next.js, Vite, Astro or plain HTML** | `init` sets each one up; React gets server-safe wrappers |
+| **Games, kids' and education sites** | animated states (idle, running, waving and more) and `buddy.say()` for your own events |
+| **A command palette with no mascot chatter** | `features="search"` keeps only the search |
+
 ## Add your own pets
 
 ```sh
@@ -87,6 +101,8 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `wander` | Stroll around now and then | off |
 | `lines` | URL of a speech lines file used for every pet (a pet's own file replaces the same pages) | none |
 | `sitemap` | A sitemap whose pages are offered in the page search and the speech editor. A `<link rel="sitemap">` is used too | none |
+| `search-index` | URL of a JSON list of search results `{ path, title, hint }` made by your server or build (see Page search) | none |
+| `features` | What to offer at all: `search`, `talk`, both or neither, e.g. `features="talk"`. Left out, everything is on | `search talk` |
 | `lab-url` | Link to your settings page, shown in the menu | none |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
@@ -112,11 +128,39 @@ buddy.say('Saved!');
 corner), press Alt+H (Option+H on a Mac) to hide it or bring it back and Alt+C to send it to its corner from anywhere on the page, change pet and size, toggle behaviour, change what it says per pet and per page, hide it and
 bring it back.
 
+### Two ways to use it
+
+**Take it as it is.** Add the element and nothing else. The buddy finds your pages from their links,
+speaks the lines its pet brings, and visitors tune it in `<buddy-lab>`. Everything runs in the
+browser, so there is no server to set up.
+
+**Make parts of it yours.** Each part has a place where your own data goes, and each can come from
+your server or build, or be left to the visitor's browser:
+
+| Part | Your server or build provides | The visitor's browser keeps | Turn it off |
+| --- | --- | --- | --- |
+| Pets | `pets` list and the pet folders | pets they upload | not listing any |
+| Dialogue | `lines` file, and a `lines` file per pet in `index.json` | their own lines per pet and page | `features` without `talk` |
+| Search | `search-index` file, `sitemap`, or just your links | their own results and renames | `features` without `search` |
+| Look | `--buddy-*` properties, `theme`, CSS `part`s | nothing | |
+| Behaviour | `size`, `wander`, `hide-on`, and the `buddy-click`, `buddy-change` and `buddy-navigate` events | their toggles | |
+
+Layers are applied from your site to the visitor, and the later one wins for the same page or path. A
+file you serve is only data, so you can generate it from a CMS or at build time in any language.
+`features` is a site decision: a part you leave out has no buttons, shortcut or settings. The visitor's
+own switches ("Speech bubbles", "Page search") only choose among what you offer. Give `<buddy-lab>` the
+same `features`, `lines`, `sitemap` and `search-index` as your buddy.
+
+What it does not do: it does not render on the server, it has no accounts, and nothing a visitor edits
+is sent anywhere. If you need those, serve the files above from your own backend and read the events.
+
 ### Page search
 
 Under the buddy there is a small dock with three buttons: search, settings and pets. Search (or Ctrl+K,
 Cmd+K on a Mac) opens a box that finds the site's pages from its links, and from a sitemap if the page
-names one. Choosing a result goes to that path. A single page app can take over by calling
+names one. Choosing a result goes to that path. Your own list goes in a JSON file named by `search-index`, either a list or `{ "entries": [...] }` of
+`{ "path": "/pricing", "title": "Plans", "hint": "What it costs" }`, up to 200 results, and only
+paths on your site are used. A single page app can take over by calling
 `preventDefault()` on the `buddy-navigate` event, whose `detail.path` is the path:
 
 ```js

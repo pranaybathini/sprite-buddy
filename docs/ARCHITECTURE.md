@@ -13,7 +13,9 @@ src/cli/        the sprite-buddy command; `templates.ts` holds the files `init` 
 
 ## The elements
 
-`shared.ts` holds what both elements need: the pet list, settings, events and thumbnails.
+`shared.ts` holds what both elements need: the pet list, settings, events, thumbnails, the `features`
+switch and the site's search index. The site owner's data (files and attributes) sits under the visitor's
+own choices, which are kept in `core/own-lines.ts`, `core/own-search.ts` and `core/settings.ts`.
 
 | File | Job |
 |---|---|

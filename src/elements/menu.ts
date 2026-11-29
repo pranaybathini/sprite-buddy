@@ -15,7 +15,7 @@ export interface MenuModel {
   tiles: HTMLElement;
   settings: Settings;
   /** Which behaviour switches make sense for this pet, page and visitor. */
-  can: { wander: boolean; look: boolean; talk: boolean };
+  can: { wander: boolean; look: boolean; talk: boolean; search: boolean };
   labUrl: string | null;
   onHide: () => void;
 }
@@ -54,8 +54,7 @@ export function safeHref(href: string) {
 /** The quick menu that opens beside the companion: the pet picker, or the settings. */
 export function buildMenu({ mode, title, tiles, settings, can, labUrl, onHide }: MenuModel) {
   const behaviour = (key: 'wander' | 'look' | 'talk' | 'search', label: string, symbol: IconName) =>
-    (key === 'search' || can[key]) &&
-    toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
+    can[key] && toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
   const more = labUrl && safeHref(labUrl) && h('a', { class: 'btn primary', href: labUrl }, 'All settings');
   const label = mode === 'pets' ? 'Choose a pet' : 'Buddy settings';
   if (mode === 'pets') {

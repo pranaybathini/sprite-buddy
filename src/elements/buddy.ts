@@ -23,13 +23,14 @@ import { Walker } from './walker';
  * <sprite-buddy> a companion that sits in the corner of the page. It can be dragged, moved with
  * the arrow keys, hidden and customised by the visitor. `inline` places it in the page flow.
  *
- * Attributes: pets, pet, size (S M L), wander, lines, lab-url, hide-on, inline, sitemap, theme.
+ * Attributes: pets, pet, size (S M L), wander, lines, lab-url, hide-on, inline, features, sitemap,
+ * search-index, theme.
  * Events: buddy-click, buddy-change, buddy-error, buddy-navigate (cancelable, from the page search).
  *
  * Members must not share a name with an attribute: React and Vue would assign them as properties.
  */
 export class SpriteBuddyElement extends BuddyBase {
-  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines', 'lab-url', 'hide-on', 'inline'];
+  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines', 'lab-url', 'hide-on', 'inline', 'features'];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
   private box = h('div', { class: 'buddy', part: 'buddy' });
@@ -74,6 +75,7 @@ export class SpriteBuddyElement extends BuddyBase {
     canShow: () => !!this.current && !this.settings.away && !this.panel && !this.palette,
     canChat: () =>
       !!this.current &&
+      this.feature('talk') &&
       this.settings.talk &&
       !document.hidden &&
       !this.gestures?.dragging &&
@@ -134,7 +136,11 @@ export class SpriteBuddyElement extends BuddyBase {
     if (!this.live || before === after) return;
     if (name === 'pets') this.watchCatalog(() => this.render(true));
     else if (name === 'lines') void this.loadLines();
-    else this.render();
+    else if (name === 'features') {
+      void this.loadLines();
+      if (this.chosen) void this.loadPetLines(this.chosen);
+      this.render();
+    } else this.render();
   }
 
   /** Plays an animation, then returns to idle. `idle` stops the current one. */
@@ -167,7 +173,7 @@ export class SpriteBuddyElement extends BuddyBase {
   /** Ctrl or Cmd and K toggles the page search, Alt+H hides the buddy or brings it back, Alt+C sends it to its corner. */
   private shortcut(e: KeyboardEvent) {
     if (isSearchShortcut(e)) {
-      if (!this.current || this.isInline || this.settings.away || !this.settings.search) return;
+      if (!this.current || this.isInline || this.settings.away || !this.searchOn) return;
       e.preventDefault();
       return this.palette ? this.closeSearch(true) : this.openSearch();
     }
@@ -186,11 +192,17 @@ export class SpriteBuddyElement extends BuddyBase {
     return this.hasAttribute('inline');
   }
 
+  /** Search is offered by the site and not switched off by the visitor. */
+  private get searchOn() {
+    return this.feature('search') && this.settings.search;
+  }
+
   private get hiddenHere() {
     return (this.getAttribute('hide-on') ?? '').split(',').some((p) => p.trim() && matchPath(p, location.pathname));
   }
 
   private async loadLines() {
+    if (!this.feature('talk')) return this.schedule();
     try {
       await this.talker.load(this.getAttribute('lines'));
     } catch (e) {
@@ -201,6 +213,7 @@ export class SpriteBuddyElement extends BuddyBase {
 
   /** Loads the lines this pet brings, then starts the walking and talking again. */
   private async loadPetLines(item: CatalogItem) {
+    if (!this.feature('talk')) return this.schedule();
     try {
       await this.talker.loadPet(item.lines);
     } catch (e) {
@@ -293,7 +306,7 @@ export class SpriteBuddyElement extends BuddyBase {
     }
     this.dock ??= this.buildDock();
     const search = this.dock.querySelector<HTMLElement>('[data-key="search"]');
-    if (search) search.hidden = !this.settings.search;
+    if (search) search.hidden = !this.searchOn;
     if (this.dock.parentNode !== this.box) this.box.append(this.dock);
   }
 
@@ -303,7 +316,7 @@ export class SpriteBuddyElement extends BuddyBase {
       h(
         'button',
         { class: 'dockbtn', type: 'button', 'data-key': key, 'data-tip': label, 'aria-label': label, onclick: run },
-        icon(symbol, 18),
+        icon(symbol, 16),
       );
     return h(
       'div',
@@ -353,8 +366,8 @@ export class SpriteBuddyElement extends BuddyBase {
     const palette = this.palette;
     if (!palette) return;
     palette.setEntries(mergeEntries([], getSearchEntries()));
-    const pages = await findPages(this.getAttribute('sitemap'));
-    if (this.palette === palette) palette.setEntries(mergeEntries(pages, getSearchEntries()));
+    const [pages, site] = await Promise.all([findPages(this.getAttribute('sitemap')), this.siteIndex()]);
+    if (this.palette === palette) palette.setEntries(mergeEntries(pages, site, getSearchEntries()));
   }
 
   private closeSearch(refocus = false) {
@@ -430,7 +443,12 @@ export class SpriteBuddyElement extends BuddyBase {
       title: this.chosen?.name ?? pet.name,
       tiles,
       settings: this.settings,
-      can: { wander: moving, look: moving && pet.rowCount === ROWS_V2, talk: this.talker.hasLines },
+      can: {
+        wander: moving,
+        look: moving && pet.rowCount === ROWS_V2,
+        talk: this.feature('talk') && this.talker.hasLines,
+        search: this.feature('search'),
+      },
       labUrl: this.getAttribute('lab-url'),
       onHide: () => this.hide(),
     });

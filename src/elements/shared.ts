@@ -1,6 +1,8 @@
 import { loadCatalog, pickPet, type CatalogItem } from '../core/catalog';
 import { onCustomPets } from '../core/custom';
 import { queue } from '../core/limits';
+import type { SearchEntry } from '../core/own-search';
+import { fetchSearchIndex } from '../core/search-index';
 import { spriteStyle } from '../core/player';
 import { getSettings, type Settings } from '../core/settings';
 import { Base, h, idle } from './dom';
@@ -26,6 +28,28 @@ export class BuddyBase extends Base {
       ...(size === 'S' || size === 'M' || size === 'L' ? { size } : {}),
       ...(this.hasAttribute('wander') ? { wander: true } : {}),
     };
+  }
+
+  /**
+   * Whether a part of the buddy is available at all. The `features` attribute lists what to keep, for
+   * example `features="talk"`; without it everything is on. A site that leaves a part out gets none of
+   * it: no buttons, no shortcut and no settings for it.
+   */
+  protected feature(name: 'search' | 'talk') {
+    const list = this.getAttribute('features');
+    return list === null || list.split(/[\s,]+/).includes(name);
+  }
+
+  /** The site's own search list, if the `search-index` attribute names one. */
+  protected async siteIndex(): Promise<SearchEntry[]> {
+    const url = this.getAttribute('search-index');
+    if (!url) return [];
+    try {
+      return await fetchSearchIndex(url);
+    } catch (e) {
+      this.fail(e);
+      return [];
+    }
   }
 
   protected get settings() {

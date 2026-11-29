@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-11-29)
 
 First release: `<sprite-buddy>` companion, `<buddy-lab>` settings page, React wrappers, core loader
 and player, and the `init`, `add`, `list`, `remove` and `inspect` commands.
@@ -22,9 +22,12 @@ Lab and buddy:
 - The buddy has a dock of three icon buttons under it: Search, Settings and Pets. Search (also Ctrl or
   Cmd and K) opens a page search like a command palette, with the `buddy-navigate` event for single page
   apps. In `<buddy-lab>`, "Customize search" adds, renames and removes results, and "Page search" turns it off.
+- `features` turns search or dialogue off for a whole site, and `search-index` gives the page search a list
+  served by your own server or build. The README explains the two ways to use the package.
 - Icons now come from Lucide, the set the author's site uses.
 - `<buddy-lab>` is tidier: behaviour settings sit in a bordered list, with Hide and Back to corner
   buttons and a keyboard shortcuts list.
+- The lab's shortcuts list leaves out the search shortcut when `features` turns search off.
 - Alt+H (Option+H on a Mac) hides the buddy or brings it back, and Alt+C sends it to its corner, from
   anywhere on the page except while typing. The menu and lab show the shortcuts beside their buttons.
 

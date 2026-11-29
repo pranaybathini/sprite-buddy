@@ -17,6 +17,22 @@ describe('React wrappers', () => {
     expect(renderToString(<BuddyLab theme="dark" />)).toBe('<buddy-lab theme="dark"></buddy-lab>');
   });
 
+  it('passes features, sitemap and the search index to both elements', () => {
+    const shared = { features: ['size', 'hide'] as const, sitemap: '/sitemap.xml', searchIndex: '/search.json' };
+    for (const html of [
+      renderToString(<SpriteBuddy {...shared} />),
+      renderToString(<BuddyLab {...shared} lines="/l.json" />),
+    ]) {
+      for (const part of ['features="size hide"', 'sitemap="/sitemap.xml"', 'search-index="/search.json"'])
+        expect(html).toContain(part);
+    }
+    expect(renderToString(<BuddyLab lines="/l.json" />)).toContain('lines="/l.json"');
+    // an empty list switches everything off, which is not the same as leaving it out
+    expect(renderToString(<SpriteBuddy features="" />)).toContain('features=""');
+    expect(renderToString(<SpriteBuddy features={[]} />)).toContain('features=""');
+    expect(renderToString(<SpriteBuddy />)).not.toContain('features');
+  });
+
   it('sets attributes in the browser and forwards events to the latest handlers', async () => {
     const host = document.body.appendChild(document.createElement('div'));
     const root = createRoot(host);

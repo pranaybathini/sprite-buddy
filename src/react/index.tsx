@@ -2,6 +2,7 @@ import { createElement, useEffect, useRef, type CSSProperties } from 'react';
 import 'sprite-buddy/element';
 import type { Pet } from '../core/types';
 import type { BuddyEventMap } from '../elements/events';
+import type { FeatureName } from '../elements/shared';
 
 interface SharedProps {
   /** A pet list (index.json), a pet folder or a pet.json URL. Default `/pets/index.json`. */
@@ -11,6 +12,17 @@ interface SharedProps {
   size?: 'S' | 'M' | 'L';
   wander?: boolean;
   theme?: 'light' | 'dark';
+  /** URL of a JSON file with speech lines by path pattern. */
+  lines?: string;
+  /**
+   * What the site offers, as names or a space separated string. Leave it out for everything; an empty
+   * list switches every part off.
+   */
+  features?: string | readonly FeatureName[];
+  /** A sitemap whose pages are offered in the page search and the speech editor. */
+  sitemap?: string;
+  /** URL of a JSON list of search results made by your server or build. */
+  searchIndex?: string;
   className?: string;
   style?: CSSProperties;
   onPetChange?: (pet: Pet) => void;
@@ -18,8 +30,6 @@ interface SharedProps {
 }
 
 export interface SpriteBuddyProps extends SharedProps {
-  /** URL of a JSON file with speech lines by path pattern. */
-  lines?: string;
   /** Link to your settings page, shown in the quick menu. */
   labUrl?: string;
   /** Comma separated path patterns where the buddy stays away, e.g. `/checkout*`. */
@@ -48,7 +58,9 @@ function useElement(tag: string, props: SpriteBuddyProps) {
       for (const [name, fn] of entries) el.removeEventListener(name, fn);
     };
   }, []);
-  const { pets, pet, size, wander, theme, className, style, lines, labUrl, hideOn, inline } = props;
+  const { pets, pet, size, wander, theme, className, style, lines, labUrl, hideOn, inline, sitemap, searchIndex } =
+    props;
+  const features = typeof props.features === 'string' ? props.features : props.features?.join(' ');
   return createElement(tag, {
     ref,
     suppressHydrationWarning: true,
@@ -57,10 +69,13 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     size,
     theme,
     lines,
+    features,
+    sitemap,
     style,
     class: className,
     'lab-url': labUrl,
     'hide-on': hideOn,
+    'search-index': searchIndex,
     wander: wander ? '' : undefined,
     inline: inline ? '' : undefined,
   });

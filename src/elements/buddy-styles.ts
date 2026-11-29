@@ -8,10 +8,10 @@ export const BUDDY_CSS = `${THEME}
 .pet{display:block;border-radius:var(--_radius);touch-action:none;cursor:grab;filter:drop-shadow(0 5px 5px rgb(15 17 40 / .22))}
 .pet:active{cursor:grabbing}
 :host([inline]) .pet{cursor:pointer;touch-action:auto}
-.dock{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border:1px solid var(--_border);border-radius:999px;background:color-mix(in srgb,var(--_bg) 92%,var(--_surface));box-shadow:0 6px 18px rgb(15 17 40 / .16);opacity:0;transition:opacity .15s}
+.dock{display:flex;margin-top:6px;padding:3px;border:1px solid var(--_border);border-radius:999px;background:color-mix(in srgb,var(--_bg) 92%,var(--_surface));box-shadow:0 4px 12px rgb(15 17 40 / .12);opacity:0;transition:opacity .15s}
 .buddy:hover .dock,.buddy:focus-within .dock,.dock:has([aria-expanded="true"]){opacity:1}
 @media (hover:none){.dock{opacity:1}}
-.dockbtn{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:999px;color:var(--_muted);transition:background-color .15s,color .15s}
+.dockbtn{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:999px;color:var(--_muted);transition:background-color .15s,color .15s}
 .dockbtn:hover,.dockbtn:focus-visible,.dockbtn[aria-expanded="true"]{background:var(--_surface);color:var(--_fg)}
 .dockbtn::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:8px;background:var(--_fg);color:var(--_bg);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
 .dockbtn:hover::after,.dockbtn:focus-visible::after{opacity:1}

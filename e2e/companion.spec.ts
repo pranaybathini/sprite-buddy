@@ -6,7 +6,8 @@ test('loads, animates and sits in the bottom right corner @mobile', async ({ pag
   const { x, y, width, height } = await box(page);
   const view = page.viewportSize()!;
   expect(view.width - (x + width)).toBeLessThan(40);
-  expect(view.height - (y + height)).toBeLessThan(40);
+  // the dock sits under the pet
+  expect(view.height - (y + height)).toBeLessThan(80);
 });
 
 test('stays where it is dragged, also after a reload', async ({ page }) => {

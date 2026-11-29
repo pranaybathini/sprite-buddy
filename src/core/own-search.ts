@@ -16,7 +16,7 @@ let memory: SearchEntry[] | null = null;
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 /** Keeps only what fits the limits. Storage can be written by other scripts, so it is checked on every read. */
-export function cleanEntries(raw: unknown): SearchEntry[] {
+export function cleanEntries(raw: unknown, max = MAX_ENTRIES): SearchEntry[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const out: SearchEntry[] = [];
@@ -27,7 +27,7 @@ export function cleanEntries(raw: unknown): SearchEntry[] {
     if (!/^\/\S*$/.test(p) || seen.has(p)) continue;
     seen.add(p);
     out.push({ path: p, title: text(title, 60) || p, hint: text(hint, 80) });
-    if (out.length === MAX_ENTRIES) break;
+    if (out.length === max) break;
   }
   return out;
 }

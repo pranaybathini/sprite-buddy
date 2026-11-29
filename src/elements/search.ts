@@ -3,11 +3,14 @@ import { h, icon } from './dom';
 import type { SitePage } from './pages';
 import { MOD_LABEL } from './shortcuts';
 
-/** The site's pages with the visitor's own entries on top: an entry for a path renames that page. */
-export function mergeEntries(found: SitePage[], own: SearchEntry[]): SearchEntry[] {
+/**
+ * The pages found on the site, then the site's own index, then the visitor's entries. A later layer
+ * replaces the same path from an earlier one, so an entry for a path renames that page.
+ */
+export function mergeEntries(found: SitePage[], ...layers: SearchEntry[][]): SearchEntry[] {
   const byPath = new Map<string, SearchEntry>();
   for (const page of found) byPath.set(page.path, { path: page.path, title: page.label, hint: page.path });
-  for (const entry of own) byPath.set(entry.path, { ...entry, hint: entry.hint || entry.path });
+  for (const entry of layers.flat()) byPath.set(entry.path, { ...entry, hint: entry.hint || entry.path });
   return [...byPath.values()];
 }
 
