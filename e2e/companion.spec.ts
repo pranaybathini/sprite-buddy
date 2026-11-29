@@ -52,8 +52,11 @@ test('hides, stays hidden after a reload and comes back @mobile', async ({ page 
   await openMenu(page);
   await buddy(page).getByRole('button', { name: 'Hide' }).click();
   await page.reload();
+  // wait until the buddy has loaded in its hidden state, or the count below would pass before it exists
+  const show = buddy(page).getByRole('button', { name: 'Show Blip' });
+  await expect(show).toBeVisible();
   await expect(pet(page)).toHaveCount(0);
-  await buddy(page).getByRole('button', { name: 'Show Blip' }).click();
+  await show.click();
   await expect(pet(page)).toBeVisible();
 });
 
@@ -225,7 +228,9 @@ for (const scheme of ['light', 'dark'] as const) {
       'aria-pressed',
       'true',
     );
-    // Alt+C is off with `corner`, Alt+H still hides
+    // Alt+C is off with `corner`, Alt+H still hides. The shortcut ignores a buddy that has not loaded yet,
+    // so wait for it after the reload instead of racing it.
+    await expect(pet(page)).toBeVisible();
     await page.keyboard.press('Alt+KeyH');
     await expect(pet(page)).toBeHidden();
   });
