@@ -1,0 +1,49 @@
+# Architecture
+
+Everything runs in the visitor's browser or on the site owner's machine. There is no server.
+
+```
+src/core/       pet format, loading, playback, settings, visitor pets, fetch limits (no UI)
+src/elements/   <sprite-buddy> and <buddy-lab>
+src/react/      thin wrappers that render the elements
+src/cli/        the sprite-buddy command; `templates.ts` holds the files `init` writes
+```
+
+`core` never imports from `elements`, and the CLI only uses the parts of `core` that run without a DOM.
+
+## The elements
+
+`shared.ts` holds what both elements need: the pet list, settings, events and thumbnails.
+
+| File | Job |
+|---|---|
+| `buddy.ts` | The companion: lifecycle, rendering and placement |
+| `gestures.ts` | Dragging, keyboard movement and clicks |
+| `walker.ts` | Wandering |
+| `talker.ts` | Speech bubbles and lines files |
+| `menu.ts` | The quick settings menu |
+| `lab.ts` | The settings page: preview, picker and preferences |
+| `upload.ts`, `own-pet.ts` | Adding, renaming and removing a visitor's pets |
+| `controls.ts`, `dom.ts`, `theme.ts` | Shared controls, DOM helpers and styles |
+
+`walker`, `talker` and `gestures` talk to the companion through a small host interface, so each can
+be tested on its own.
+
+## Data flow
+
+1. A control calls `saveSettings`. Only values the visitor changed are stored.
+2. `onSettings` fires in this tab and, through the `storage` event, in others.
+3. Each element renders again from `site attributes + saved settings`.
+
+Visitor pets are stored in IndexedDB as bytes (Safari cannot always store a `Blob`) and announced to
+other tabs with a `BroadcastChannel`.
+
+## Rules to keep
+
+- Element members never share a name with an attribute. React and Vue would assign the property.
+- Importing any entry on a server must not touch browser globals (`npm run smoke` checks it).
+- Styles use constructable stylesheets, and animation uses the Web Animations API, for strict CSP.
+- Untrusted text reaches the page through text nodes only. ESLint bans `innerHTML` in `src`.
+- Anything started in `connectedCallback` is stopped in `disconnectedCallback`.
+- Anything fetched from a host the site owner chose is size limited, time limited and loaded a few at a
+  time (`core/limits.ts`), and an image is checked from its header before it is decoded.

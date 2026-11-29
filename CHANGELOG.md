@@ -4,3 +4,18 @@
 
 First release: `<sprite-buddy>` companion, `<buddy-lab>` settings page, React wrappers, core loader
 and player, and the `init`, `add`, `list`, `remove` and `inspect` commands.
+
+Hardening before release:
+
+- Visitor pets save and removal can be confirmed in Safari; Escape closes the menu there too.
+- Upload checks image dimensions before decoding; CLI output is stripped of control characters;
+  Windows device names are avoided; lines files are guarded against slow patterns.
+- Security audit fixes: CLI output (including `init` file names, prompts and errors) is stripped of
+  control, direction and invisible characters; `matchPath` no longer uses a regular expression and
+  `safeId` no longer stalls on long runs of dashes; `lab-url` shows only http, https or relative
+  links; lines files are limited to 256 KB and 500 keys; remote pet lists are limited to 256 KB and
+  500 pets, with timeouts, four loads at a time, and a size check from the header before a remote
+  sheet is decoded; stored visitor pets are validated and the pet limit is counted inside the write;
+  the demo server answers only loopback hosts and refuses dot files and links out of its folder;
+  CI checkouts no longer keep credentials.
+- Lint, coverage thresholds, cross-browser and accessibility tests in CI.

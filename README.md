@@ -7,7 +7,7 @@ you give it lines, and comes with a settings page where each visitor picks a pet
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
 - **Plays [Codex pet](#pet-format) spritesheets**, versions 1 and 2
-- No runtime dependencies, about 14 KB gzipped, respects reduced motion, works under a strict CSP
+- No runtime dependencies, about 15 KB gzipped, respects reduced motion, works under a strict CSP
 - Private by design: visitor choices and uploaded pets stay in their browser
 
 ## Quick start
@@ -53,6 +53,11 @@ import 'sprite-buddy/element'; // defines both elements, safe to import on the s
 ```
 
 In Vue, tell the compiler that `sprite-buddy` and `buddy-lab` are custom elements.
+
+### Upgrading a plain or Vite site
+
+`init` copies the buddy script into your site and never overwrites it. After upgrading, delete
+`sprite-buddy/sprite-buddy.js` (under `public/` for Vite) and run `init` again.
 
 ## Add your own pets
 
@@ -187,6 +192,11 @@ Rows in order are the nine states above. `frameCounts` (nine numbers) is optiona
 The code is [MIT](LICENSE). Blip, the sample pet, is original to this project and released as
 [CC0](assets/LICENSE.md). **No other pets are included.** Pets based on existing characters belong
 to their rights holders, so check that you may use a pet before putting it on your site.
+
+## More
+
+[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
+[Changelog](CHANGELOG.md)
 
 sprite-buddy reads the pet format used by OpenAI's Codex. It is an independent project, not
 affiliated with or endorsed by OpenAI.

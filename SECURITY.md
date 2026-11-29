@@ -3,5 +3,37 @@
 Please report a vulnerability privately through GitHub's "Report a vulnerability" button on the
 repository's Security tab rather than in a public issue. Include steps to reproduce it.
 
+## What is trusted
+
+The site owner and their code are trusted. These are not:
+
+| Input | Where it comes from |
+|---|---|
+| `pet.json`, `index.json`, spritesheets | Downloaded pet folders, other domains, visitor uploads |
+| Lines files | Any URL given to the `lines` attribute |
+| Saved settings and stored pets | Browser storage, which other scripts on the origin can write |
+
+## Protections
+
+| Risk | Protection | Where |
+|---|---|---|
+| Script injection through names, descriptions or lines | Text nodes only; `innerHTML` is banned by lint | `elements/dom.ts` |
+| Breaking out of a CSS `url()` | Sheet addresses are escaped | `core/player.ts` |
+| The CLI reading outside a pet folder | Paths and symlinks are confined to the folder | `cli/files.ts` |
+| The CLI writing outside the project | Ids are sanitised; writes through leaving symlinks are refused | `cli/files.ts` |
+| Terminal escape codes in pet names, file names and errors | Control, direction and invisible characters are removed from everything the CLI prints, and an error keeps line breaks only in its stack | `cli/files.ts`, `cli/report.ts`, `cli/run.ts` |
+| Huge images exhausting memory | File size limit, and dimensions read from the header before decoding: in the CLI, in the upload form and when a remote sheet is measured (20 MB limit). A sheet the page only shows as a background, because `pet.json` declares its frames, is left to the browser | `core/image.ts`, `core/load.ts` |
+| Huge JSON files, long pet lists, hosts that never answer | Size limit in the CLI and the upload form; in the browser a 256 KB limit read as a stream, at most 500 pets in a list, a timeout on every fetch and decode, and four pet loads at a time | `cli/files.ts`, `elements/upload.ts`, `core/limits.ts`, `core/load.ts` |
+| Slow or polluting lines patterns | Patterns are matched with a linear scan, not a regular expression; at most 500 keys of 200 characters; `__proto__` ignored; lines file limited to 256 KB | `core/paths.ts`, `elements/talker.ts` |
+| `javascript:` in `lab-url` | Only http, https and relative links are shown | `elements/menu.ts` |
+| Losing an owner's files | `init` never overwrites; edits need consent; `remove` deletes only its own files | `cli/` |
+
+## Limits
+
+- Visitor pets and settings are only as private as the site's origin: other scripts on it can read them.
+- The browser loader limits a pet list (256 KB, 500 pets) and a measured sheet (20 MB, size from its header), but it cannot limit a sheet that `pet.json` declares frames for, because the browser fetches that as a CSS background. Only point `pets` at hosts you trust.
+- `init` copies the browser bundle into plain and Vite projects. Upgrading the package does not
+  update that copy. Delete it and run `init` again.
+
 Areas of most interest: the CLI reading or writing outside its target folders, and untrusted pet
 files or lines files executing script on a page.
