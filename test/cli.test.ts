@@ -148,6 +148,13 @@ describe('init', () => {
     expect(read('buddy-lab.html')).toBe('edited by the owner');
   });
 
+  it('does not replace a pet folder it did not write', async () => {
+    write('index.html', html);
+    write('pets/blip/pet.json', 'edited by the owner');
+    await expect(init()).rejects.toThrow(/already exists/);
+    expect(read('pets/blip/pet.json')).toBe('edited by the owner');
+  });
+
   it('keeps Windows line endings', async () => {
     write('index.html', html.replace(/\n/g, '\r\n'));
     await init();

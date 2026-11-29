@@ -17,5 +17,5 @@ Hardening before release:
   500 pets, with timeouts, four loads at a time, and a size check from the header before a remote
   sheet is decoded; stored visitor pets are validated and the pet limit is counted inside the write;
   the demo server answers only loopback hosts and refuses dot files and links out of its folder;
-  CI checkouts no longer keep credentials.
+  CI checkouts no longer keep credentials; `init` no longer replaces a `pets/blip` folder it did not write.
 - Lint, coverage thresholds, cross-browser and accessibility tests in CI.

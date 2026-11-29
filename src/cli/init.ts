@@ -197,7 +197,7 @@ export async function runInit(project: Project, opts: InitOptions) {
   if (readList(petsDir).length) log(`  kept     ${path.relative(root, petsDir)}/index.json`);
   else {
     const sample = path.join(opts.packageRoot, 'assets/blip');
-    const added = await addPet(sample, { root, petsDir, dryRun, force: true, sharp: null });
+    const added = await addPet(sample, { root, petsDir, dryRun, sharp: null });
     log(`  added    ${path.relative(root, added.dir)}/ (sample pet)`);
   }
   const plan = planInit(project, opts.packageRoot);
