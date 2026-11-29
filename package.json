@@ -1,6 +1,6 @@
 {
   "name": "sprite-buddy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Put an animated sprite buddy on any website, with a settings page for visitors. Web components, React wrappers and an npx setup command. Plays Codex pet spritesheets.",
   "license": "MIT",
   "author": "Pranay Kumar Bathini",

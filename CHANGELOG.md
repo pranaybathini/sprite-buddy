@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 (2026-11-29)
+
+The code is the same as 0.1.0. This release is published from GitHub through npm trusted publishing, so
+the npm page links it to the commit and workflow run that built it. The type declarations are built with
+tsup 9, which writes type-only exports in a different form and renames their shared chunk; the exported
+names and types are unchanged. The README's script tag now points at 0.1.1.
+
 ## 0.1.0 (2026-11-29)
 
 First release: `<sprite-buddy>` companion, `<buddy-lab>` settings page, React wrappers, core loader

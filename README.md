@@ -32,7 +32,7 @@ what it would do.
 ### Just a script tag
 
 ```html
-<script type="module" src="https://unpkg.com/sprite-buddy@0.1.0/dist/browser.js"></script>
+<script type="module" src="https://unpkg.com/sprite-buddy@0.1.1/dist/browser.js"></script>
 <sprite-buddy></sprite-buddy>
 ```
 
