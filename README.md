@@ -1,9 +1,12 @@
 # sprite-buddy
 
+[![npm version](https://img.shields.io/npm/v/sprite-buddy.svg)](https://www.npmjs.com/package/sprite-buddy)
+[![npm downloads](https://img.shields.io/npm/dm/sprite-buddy.svg)](https://www.npmjs.com/package/sprite-buddy)
 [![CI](https://github.com/pranaybathini/sprite-buddy/actions/workflows/ci.yml/badge.svg)](https://github.com/pranaybathini/sprite-buddy/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![types: included](https://img.shields.io/npm/types/sprite-buddy.svg)](https://www.npmjs.com/package/sprite-buddy)
+[![License: MIT](https://img.shields.io/npm/l/sprite-buddy.svg)](https://github.com/pranaybathini/sprite-buddy/blob/main/LICENSE)
 
-![A sprite buddy in the corner of a page, beside the settings page where visitors pick a pet](.github/preview.png)
+![A sprite buddy in the corner of a page, beside the settings page where visitors pick a pet](https://raw.githubusercontent.com/pranaybathini/sprite-buddy/main/.github/preview.png)
 
 Put an animated sprite buddy on any website. It sits in the corner, can be dragged around, talks if
 you give it lines, and comes with a settings page where each visitor picks a pet or adds their own.
@@ -12,7 +15,7 @@ you give it lines, and comes with a settings page where each visitor picks a pet
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
 - **Plays [Codex pet](#pet-format) spritesheets**, versions 1 and 2
-- No runtime dependencies, about 28 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
+- No runtime dependencies, about 30 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
 - Private by design: visitor choices and uploaded pets stay in their browser
 
 ## Quick start
@@ -339,14 +342,14 @@ Rows in order are the nine states above. `frameCounts` (nine numbers) is optiona
 
 ## Pets and licensing
 
-The code is [MIT](LICENSE). Blip and Ember, the sample pets, are original to this project and released as
-[CC0](assets/LICENSE.md). **No other pets are included.** Pets based on existing characters belong
+The code is [MIT](https://github.com/pranaybathini/sprite-buddy/blob/main/LICENSE). Blip and Ember, the sample pets, are original to this project and released as
+[CC0](https://github.com/pranaybathini/sprite-buddy/blob/main/assets/LICENSE.md). **No other pets are included.** Pets based on existing characters belong
 to their rights holders, so check that you may use a pet before putting it on your site.
 
 ## More
 
-[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) ·
-[Changelog](CHANGELOG.md)
+[Architecture](https://github.com/pranaybathini/sprite-buddy/blob/main/docs/ARCHITECTURE.md) · [Contributing](https://github.com/pranaybathini/sprite-buddy/blob/main/CONTRIBUTING.md) · [Code of Conduct](https://github.com/pranaybathini/sprite-buddy/blob/main/CODE_OF_CONDUCT.md) · [Security](https://github.com/pranaybathini/sprite-buddy/blob/main/SECURITY.md) ·
+[Changelog](https://github.com/pranaybathini/sprite-buddy/blob/main/CHANGELOG.md)
 
 sprite-buddy reads the pet format used by OpenAI's Codex. It is an independent project, not
 affiliated with or endorsed by OpenAI.
