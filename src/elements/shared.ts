@@ -4,7 +4,7 @@ import { queue } from '../core/limits';
 import type { SearchEntry } from '../core/own-search';
 import { fetchSearchIndex } from '../core/search-index';
 import { spriteStyle } from '../core/player';
-import { getSettings, type Settings } from '../core/settings';
+import { DEFAULTS, getSettings, type Settings } from '../core/settings';
 import { Base, h, idle } from './dom';
 
 // a long list must not start hundreds of loads at once
@@ -15,6 +15,35 @@ let defaultPets = '/pets/index.json';
 export function setDefaultPets(url: string) {
   defaultPets = url;
 }
+
+/** Every part a site can switch off with the `features` attribute. */
+export const FEATURES = [
+  'search',
+  'talk',
+  'pets',
+  'upload',
+  'size',
+  'wander',
+  'look',
+  'hide',
+  'corner',
+  'shortcuts',
+] as const;
+export type FeatureName = (typeof FEATURES)[number];
+
+/** The features that put a control in the buddy's settings menu. */
+export const MENU_FEATURES: readonly FeatureName[] = ['size', 'wander', 'look', 'talk', 'search', 'corner', 'hide'];
+
+/** The saved choice each feature owns. A site that turns the feature off also stops listening to it. */
+const OWNS: Partial<Record<FeatureName, (keyof Settings)[]>> = {
+  talk: ['talk'],
+  search: ['search'],
+  pets: ['pet'],
+  size: ['size'],
+  wander: ['wander'],
+  look: ['look'],
+  hide: ['away'],
+};
 
 /** What both elements need: the site's defaults, the pet list and still previews. */
 export class BuddyBase extends Base {
@@ -35,7 +64,7 @@ export class BuddyBase extends Base {
    * example `features="talk"`; without it everything is on. A site that leaves a part out gets none of
    * it: no buttons, no shortcut and no settings for it.
    */
-  protected feature(name: 'search' | 'talk') {
+  protected feature(name: FeatureName) {
     const list = this.getAttribute('features');
     return list === null || list.split(/[\s,]+/).includes(name);
   }
@@ -52,8 +81,12 @@ export class BuddyBase extends Base {
     }
   }
 
-  protected get settings() {
-    return getSettings(this.siteDefaults);
+  protected get settings(): Settings {
+    const settings = getSettings(this.siteDefaults);
+    const site = { ...DEFAULTS, ...this.siteDefaults };
+    for (const [name, keys] of Object.entries(OWNS) as [FeatureName, (keyof Settings)[]][])
+      if (!this.feature(name)) for (const key of keys) Object.assign(settings, { [key]: site[key] });
+    return settings;
   }
 
   /** The pet to show now. */

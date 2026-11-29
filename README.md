@@ -102,7 +102,7 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `lines` | URL of a speech lines file used for every pet (a pet's own file replaces the same pages) | none |
 | `sitemap` | A sitemap whose pages are offered in the page search and the speech editor. A `<link rel="sitemap">` is used too | none |
 | `search-index` | URL of a JSON list of search results `{ path, title, hint }` made by your server or build (see Page search) | none |
-| `features` | What to offer at all: `search`, `talk`, both or neither, e.g. `features="talk"`. Left out, everything is on | `search talk` |
+| `features` | What to offer at all, as a list of names (see [Choose what visitors get](#choose-what-visitors-get)). Left out, everything is on | all |
 | `lab-url` | Link to your settings page, shown in the menu | none |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
@@ -147,9 +147,72 @@ your server or build, or be left to the visitor's browser:
 
 Layers are applied from your site to the visitor, and the later one wins for the same page or path. A
 file you serve is only data, so you can generate it from a CMS or at build time in any language.
-`features` is a site decision: a part you leave out has no buttons, shortcut or settings. The visitor's
-own switches ("Speech bubbles", "Page search") only choose among what you offer. Give `<buddy-lab>` the
-same `features`, `lines`, `sitemap` and `search-index` as your buddy.
+`features` is a site decision: a part you leave out has no buttons, shortcut or settings, and a value the
+visitor saved earlier for it is ignored. The visitor's own switches only choose among what you offer. Give
+`<buddy-lab>` the same `features`, `lines`, `sitemap` and `search-index` as your buddy.
+
+### Choose what visitors get
+
+`features` lists what the site offers. Leave the attribute out and everything is on. Name only what you want:
+
+| Name | What it gives the visitor |
+|---|---|
+| `search` | The Ctrl or Cmd and K page search, its dock button and its switch |
+| `talk` | Speech bubbles, the speech editor in the lab and its switch |
+| `pets` | Choosing a pet: the Pets button, the menu picker and the lab picker |
+| `upload` | Adding their own pet in the lab (needs `pets`) |
+| `size` | The S, M and L buttons |
+| `wander` | The "Wander around" switch |
+| `look` | The "Watch the cursor" switch |
+| `hide` | Hiding the buddy, with Alt+H |
+| `corner` | "Back to corner", with Alt+C |
+| `shortcuts` | The keyboard shortcuts list in the lab |
+
+```html
+<!-- almost nothing: the buddy and a size choice -->
+<sprite-buddy features="size"></sprite-buddy>
+<!-- everything -->
+<sprite-buddy></sprite-buddy>
+```
+
+When nothing is left for the menu, its button goes away, and the dock goes away when no button is left.
+
+### Add settings of your own
+
+Register your own switches and choices from code. They appear in the buddy's menu and in `<buddy-lab>`, are
+saved in the visitor's browser and are cleared by "Reset settings". Your code reads them back:
+
+```js
+import { defineSetting, getSetting, onSetting } from 'sprite-buddy';
+
+defineSetting({ id: 'confetti', label: 'Confetti when I save', type: 'toggle', default: true, icon: 'settings' });
+defineSetting({
+  id: 'voice',
+  label: 'Voice',
+  type: 'choice',
+  choices: [
+    { value: 'soft', label: 'Soft' },
+    { value: 'loud', label: 'Loud' },
+  ],
+  default: 'soft',
+});
+
+onSetting('voice', (value) => speak(value));
+if (getSetting('confetti')) launchConfetti();
+```
+
+Settings live in JavaScript, so call `defineSetting` in code that runs on every page that shows the buddy or
+the lab: your layout, your app entry or a script both pages load. A settings page that is its own HTML file,
+such as the `buddy-lab.html` that `init` makes for plain and Vite sites, needs the same script, or it will not
+list them. The same goes for `features`: give `<buddy-lab>` the list you gave the buddy. In React, the
+`SpriteBuddy` and `BuddyLab` props `features` (names or a string), `sitemap`, `searchIndex` and `lines` do this.
+
+`defineSetting` returns a function that removes the setting, so a framework can call it when a component goes
+away (`useEffect(() => defineSetting({ ... }), [])` in React). Defining the same `id` again replaces it.
+`setSetting(id, value)` changes a value from your own UI. Limits: an id is lower case letters, digits and
+dashes (32 at most), labels are 60 characters, a choice has up to 8 options and a site can add 12 settings.
+A value outside what you defined is ignored, so a stored or edited value can never reach your code. `icon` is
+the name of one of the buddy's own icons and unknown names are ignored.
 
 What it does not do: it does not render on the server, it has no accounts, and nothing a visitor edits
 is sent anywhere. If you need those, serve the files above from your own backend and read the events.

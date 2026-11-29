@@ -11,10 +11,11 @@ import { restoreFocus } from './controls';
 import { adoptStyles, h, icon, idle } from './dom';
 import type { IconName } from './icons';
 import { bindGestures } from './gestures';
-import { buildMenu, petTiles, placeBeside, type MenuMode } from './menu';
+import { buildMenu, petTiles, placeBeside, safeHref, type MenuMode } from './menu';
+import { listSettings } from '../core/extras';
 import { findPages } from './pages';
 import { mergeEntries, searchPalette } from './search';
-import { BuddyBase } from './shared';
+import { BuddyBase, MENU_FEATURES } from './shared';
 import { isSearchShortcut, MOD_LABEL, shortcutFor } from './shortcuts';
 import { Talker } from './talker';
 import { Walker } from './walker';
@@ -178,7 +179,8 @@ export class SpriteBuddyElement extends BuddyBase {
       return this.palette ? this.closeSearch(true) : this.openSearch();
     }
     const action = shortcutFor(e);
-    if (!action || (!this.current && !this.settings.away)) return;
+    if (!action || !this.feature(action === 'toggle' ? 'hide' : 'corner') || (!this.current && !this.settings.away))
+      return;
     e.preventDefault();
     if (action === 'toggle') return this.settings.away ? this.show() : this.hide();
     if (!this.settings.away && !this.isInline) saveSettings({ x: 0, y: 0 });
@@ -305,8 +307,7 @@ export class SpriteBuddyElement extends BuddyBase {
       return;
     }
     this.dock ??= this.buildDock();
-    const search = this.dock.querySelector<HTMLElement>('[data-key="search"]');
-    if (search) search.hidden = !this.searchOn;
+    this.syncTools();
     if (this.dock.parentNode !== this.box) this.box.append(this.dock);
   }
 
@@ -327,7 +328,28 @@ export class SpriteBuddyElement extends BuddyBase {
     );
   }
 
+  /** Shows only the dock buttons the site offers, and no dock at all when there are none. */
+  private syncTools() {
+    const dock = this.dock;
+    if (!dock) return;
+    const offered = { search: this.searchOn, settings: this.settingsOffered, pets: this.feature('pets') };
+    for (const [key, on] of Object.entries(offered)) {
+      const button = dock.querySelector<HTMLElement>(`[data-key="${key}"]`);
+      if (button) button.hidden = !on;
+    }
+    dock.hidden = !Object.values(offered).some(Boolean);
+  }
+
+  /** Whether the settings menu would hold anything: a control, a setting the site added, or the lab link. */
+  private get settingsOffered() {
+    const labUrl = this.getAttribute('lab-url');
+    return (
+      MENU_FEATURES.some((name) => this.feature(name)) || listSettings().length > 0 || !!(labUrl && safeHref(labUrl))
+    );
+  }
+
   private toggleMenu(mode: MenuMode) {
+    if ((mode === 'pets' && !this.feature('pets')) || (mode === 'settings' && !this.settingsOffered)) return;
     if (this.panel && this.mode === mode) this.closePanel();
     else this.openPanel(mode);
   }
@@ -444,10 +466,13 @@ export class SpriteBuddyElement extends BuddyBase {
       tiles,
       settings: this.settings,
       can: {
-        wander: moving,
-        look: moving && pet.rowCount === ROWS_V2,
+        size: this.feature('size'),
+        wander: moving && this.feature('wander'),
+        look: moving && this.feature('look') && pet.rowCount === ROWS_V2,
         talk: this.feature('talk') && this.talker.hasLines,
         search: this.feature('search'),
+        corner: this.feature('corner'),
+        hide: this.feature('hide'),
       },
       labUrl: this.getAttribute('lab-url'),
       onHide: () => this.hide(),

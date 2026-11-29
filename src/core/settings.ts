@@ -1,3 +1,5 @@
+import { clearExtras, EXTRAS_EVENT, EXTRAS_KEY } from './extras';
+
 /** What a visitor chose. Only changed values are saved, so the site's defaults still apply. */
 export interface Settings {
   pet: string | null;
@@ -75,8 +77,9 @@ export function saveSettings(patch: Partial<Settings>) {
   store({ ...savedSettings(), ...clean(patch) });
 }
 
-/** Forgets every choice. Pets the visitor added are kept. */
+/** Forgets every choice, including the settings a site added. Pets the visitor added are kept. */
 export function resetSettings() {
+  clearExtras();
   memory = null;
   try {
     localStorage.removeItem(SETTINGS_KEY);
@@ -88,11 +91,13 @@ export function resetSettings() {
 
 /** Runs `fn` when settings change here or in another tab. Returns an unsubscribe function. */
 export function onSettings(fn: () => void) {
-  const other = (e: StorageEvent) => (e.key === SETTINGS_KEY || e.key === null) && fn();
+  const other = (e: StorageEvent) => (e.key === SETTINGS_KEY || e.key === EXTRAS_KEY || e.key === null) && fn();
   window.addEventListener(SETTINGS_EVENT, fn);
+  window.addEventListener(EXTRAS_EVENT, fn);
   window.addEventListener('storage', other);
   return () => {
     window.removeEventListener(SETTINGS_EVENT, fn);
+    window.removeEventListener(EXTRAS_EVENT, fn);
     window.removeEventListener('storage', other);
   };
 }

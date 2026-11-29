@@ -189,3 +189,43 @@ test('searches the pages from the dock, @mobile', async ({ page }) => {
   await expect(dialog).toHaveCount(0);
   await expect(buddy(page).locator('[data-key="search"]')).toBeFocused();
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`offers only the listed features and the settings a site added, in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await open(page, '/e2e/fixtures/custom.html');
+    await pet(page).hover();
+    // no `search`, `pets` or lab link: only the settings button is left in the dock
+    await expect(buddy(page).locator('[data-key="settings"]')).toBeVisible();
+    await expect(buddy(page).locator('[data-key="pets"]')).toBeHidden();
+    await expect(buddy(page).locator('[data-key="search"]')).toBeHidden();
+    await openMenu(page);
+    const menu = buddy(page).getByRole('dialog');
+    await expect(menu.getByRole('group', { name: 'Size' })).toBeVisible();
+    await expect(menu.getByRole('switch', { name: 'Show tips' })).toHaveAttribute('aria-checked', 'true');
+    await expect(menu.getByRole('button', { name: /Hide/ })).toBeVisible();
+    await expect(menu.getByRole('button', { name: /Back to corner/ })).toHaveCount(0);
+    await expect(menu.getByRole('switch', { name: 'Wander around' })).toHaveCount(0);
+    const inside = (await menu.boundingBox())!;
+    const view = page.viewportSize()!;
+    expect(inside.x).toBeGreaterThanOrEqual(0);
+    expect(inside.x + inside.width).toBeLessThanOrEqual(view.width);
+
+    await menu.getByRole('button', { name: 'Loud' }).click();
+    await expect(menu.getByRole('button', { name: 'Loud' })).toHaveAttribute('aria-pressed', 'true');
+    // the lab shows the same setting, and it survives a reload
+    await expect(page.locator('buddy-lab').getByRole('button', { name: 'Loud' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('buddy-lab').locator('[part="picker"]')).toBeHidden();
+    await page.reload();
+    await expect(page.locator('buddy-lab').getByRole('button', { name: 'Loud' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // Alt+C is off with `corner`, Alt+H still hides
+    await page.keyboard.press('Alt+KeyH');
+    await expect(pet(page)).toBeHidden();
+  });
+}

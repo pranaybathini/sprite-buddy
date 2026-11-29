@@ -33,6 +33,7 @@ The site owner and their code are trusted. These are not:
 | Visitor's own search results | Shown as text; paths must start with `/` so a result can only lead to this site; at most 30 results, 60 characters of name; checked again on every read | `core/own-search.ts`, `elements/search.ts` |
 | Site search index (`search-index`) | Fetched with `readLimited` and `withTimeout`; only paths starting with `/` are kept, at most 200 results, shown as text; a failed fetch is reported and can be retried | `core/search-index.ts` |
 | Slow or polluting lines patterns | Patterns are matched with a linear scan, not a regular expression; at most 500 keys of 200 characters; `__proto__` ignored; lines file limited to 256 KB | `core/paths.ts`, `elements/talker.ts` |
+| Site-defined settings and the values visitors keep for them | Definitions are checked when added (id, label and choice limits, at most 12); a stored value is accepted only if the definition allows it (a boolean, or one of its choices), only ids that are defined are read, stored text over 2,000 characters is ignored, and labels are shown as text | `core/extras.ts`, `elements/extras.ts` |
 | `javascript:` in `lab-url` | Only http, https and relative links are shown | `elements/menu.ts` |
 | Losing an owner's files | `init` never overwrites; edits need consent; `remove` deletes only its own files | `cli/` |
 

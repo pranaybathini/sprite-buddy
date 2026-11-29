@@ -30,6 +30,7 @@ own choices, which are kept in `core/own-lines.ts`, `core/own-search.ts` and `co
 | `pages.ts` | Finds the site's pages from its links and an advertised sitemap |
 | `icons.ts` | Lucide icon shapes (ISC) drawn as inline SVG |
 | `menu.ts` | The quick settings menu |
+| `extras.ts` | Rows for the settings a site adds with `defineSetting` (the logic is in `core/extras.ts`) |
 | `lab.ts` | The settings page: preview, picker and preferences |
 | `upload.ts`, `own-pet.ts` | Adding, renaming and removing a visitor's pets |
 | `controls.ts`, `dom.ts`, `theme.ts` | Shared controls, DOM helpers and styles |

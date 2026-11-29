@@ -10,3 +10,5 @@ export { lookDirection } from './core/paths';
 export { getSettings, saveSettings, resetSettings, onSettings, SIZES } from './core/settings';
 export type { Settings } from './core/settings';
 export { addCustomPet, listCustomPets, renameCustomPet, removeCustomPet, onCustomPets, MAX_PETS } from './core/custom';
+export { defineSetting, getSetting, setSetting, onSetting, listSettings } from './core/extras';
+export type { SettingDefinition, ToggleSetting, ChoiceSetting, SettingValue } from './core/extras';

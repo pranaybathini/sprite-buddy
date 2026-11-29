@@ -298,7 +298,8 @@ describe('the features attribute', () => {
 
   it('hides the matching toggles and sections in the lab', async () => {
     const lab = await mount('<buddy-lab pet="a" pets="/pets/index.json" features=""></buddy-lab>');
-    await vi.waitFor(() => expect($(lab, '[data-key="wander"]')).toBeTruthy());
+    await vi.waitFor(() => expect($(lab, '[data-key="reset"]')).toBeTruthy());
+    expect($(lab, '[data-key="wander"]')).toBeNull();
     expect($(lab, '[data-key="talk"]')).toBeNull();
     expect($(lab, '[data-key="search"]')).toBeNull();
     expect($<HTMLElement>(lab, '[part="search"]').hidden).toBe(true);
@@ -306,7 +307,7 @@ describe('the features attribute', () => {
     expect([...lab.shadowRoot!.querySelectorAll<HTMLElement>('[data-feature="search"]')].every((e) => e.hidden)).toBe(
       true,
     );
-    lab.setAttribute('features', 'search talk');
+    lab.setAttribute('features', 'search talk shortcuts');
     await vi.waitFor(() => expect($(lab, '[data-key="search"]')).toBeTruthy());
     expect($<HTMLElement>(lab, '[part="search"]').hidden).toBe(false);
     expect([...lab.shadowRoot!.querySelectorAll<HTMLElement>('[data-feature="search"]')].some((e) => e.hidden)).toBe(

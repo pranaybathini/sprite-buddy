@@ -7,6 +7,13 @@ and player, and the `init`, `add`, `list`, `remove` and `inspect` commands.
 
 Lab and buddy:
 
+- `features` now names every part the site can offer: `search`, `talk`, `pets`, `upload`, `size`, `wander`,
+  `look`, `hide`, `corner` and `shortcuts`. A part that is left out has no control, no shortcut, and ignores
+  a value the visitor saved earlier. The menu button and the dock disappear when nothing is left in them.
+- The React `SpriteBuddy` and `BuddyLab` take `features`, `sitemap` and `searchIndex`, and `BuddyLab` takes `lines`.
+- `defineSetting`, `getSetting`, `setSetting`, `onSetting` and `listSettings` let a site add its own switches
+  and choices to the menu and the lab. Values stay in the visitor's browser and are checked on every read.
+
 - A second sample pet, Ember (a small fox spirit), ships in `assets/ember` with its own lines. `npm run sample`
   draws both pets from a shared drawing kit.
 - Every pet can have its own speech lines: `index.json` entries take a `lines` file, and `add` copies a

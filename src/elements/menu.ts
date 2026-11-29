@@ -2,6 +2,7 @@ import type { CatalogItem } from '../core/catalog';
 import { saveSettings, type Settings } from '../core/settings';
 import { action, sizePicker, toggle } from './controls';
 import { h } from './dom';
+import { extraRows } from './extras';
 import type { IconName } from './icons';
 import { ALT_LABEL } from './shortcuts';
 
@@ -15,7 +16,15 @@ export interface MenuModel {
   tiles: HTMLElement;
   settings: Settings;
   /** Which behaviour switches make sense for this pet, page and visitor. */
-  can: { wander: boolean; look: boolean; talk: boolean; search: boolean };
+  can: {
+    size: boolean;
+    wander: boolean;
+    look: boolean;
+    talk: boolean;
+    search: boolean;
+    corner: boolean;
+    hide: boolean;
+  };
   labUrl: string | null;
   onHide: () => void;
 }
@@ -66,26 +75,26 @@ export function buildMenu({ mode, title, tiles, settings, can, labUrl, onHide }:
       more && h('div', { class: 'group row' }, more),
     );
   }
+  const switches = [
+    behaviour('wander', 'Wander around', 'footprints'),
+    behaviour('look', 'Watch the cursor', 'mousePointer2'),
+    behaviour('talk', 'Speech bubbles', 'messageCircle'),
+    behaviour('search', 'Page search', 'search'),
+    ...extraRows('between'),
+  ].filter((row) => row);
+  const buttons = [
+    can.corner &&
+      action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
+    can.hide && action('hide', 'Hide', onHide, `${ALT_LABEL} H`, 'eyeOff'),
+    more,
+  ].filter((button) => button);
   return h(
     'div',
     { class: 'panel', part: 'panel', role: 'dialog', 'aria-label': label },
     h('h2', {}, title),
-    h('div', { class: 'group between' }, h('span', {}, 'Size'), sizePicker(settings.size)),
-    h(
-      'div',
-      { class: 'group' },
-      behaviour('wander', 'Wander around', 'footprints'),
-      behaviour('look', 'Watch the cursor', 'mousePointer2'),
-      behaviour('talk', 'Speech bubbles', 'messageCircle'),
-      behaviour('search', 'Page search', 'search'),
-    ),
-    h(
-      'div',
-      { class: 'group row' },
-      action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
-      action('hide', 'Hide', onHide, `${ALT_LABEL} H`, 'eyeOff'),
-      more,
-    ),
+    can.size && h('div', { class: 'group between' }, h('span', {}, 'Size'), sizePicker(settings.size)),
+    switches.length > 0 && h('div', { class: 'group' }, ...switches),
+    buttons.length > 0 && h('div', { class: 'group row' }, ...buttons),
   );
 }
 

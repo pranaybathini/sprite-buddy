@@ -12,12 +12,13 @@ import type { IconName } from './icons';
 import { adoptStyles, h, icon } from './dom';
 import { LAB_CSS } from './lab-styles';
 import { ownPetControls } from './own-pet';
-import { BuddyBase } from './shared';
+import { BuddyBase, type FeatureName } from './shared';
 import { ALT_LABEL, MOD_LABEL } from './shortcuts';
 import { findPages } from './pages';
 import { searchSection } from './search-editor';
 import { speechSection } from './speech';
 import { uploadSection } from './upload';
+import { extraRows } from './extras';
 
 const linesCache = new Map<string, Promise<Lines>>();
 /** Fetches a lines file once per page, forgetting failures so they can be tried again. */
@@ -44,8 +45,8 @@ const LABELS: Record<PetState, string> = {
 
 const SHORTCUTS: [keys: string[], what: string, feature?: string][] = [
   [[MOD_LABEL.trim(), 'K'], 'Search the pages of the site', 'search'],
-  [[ALT_LABEL, 'C'], 'Send it back to the corner, from anywhere on the page'],
-  [[ALT_LABEL, 'H'], 'Hide it, or bring it back'],
+  [[ALT_LABEL, 'C'], 'Send it back to the corner, from anywhere on the page', 'corner'],
+  [[ALT_LABEL, 'H'], 'Hide it, or bring it back', 'hide'],
   [['Tab'], 'Focus it, then:'],
   [['Arrow keys'], 'Move it a little (hold Shift for a lot)'],
   [['Home'], 'Back to the corner'],
@@ -157,6 +158,8 @@ export class BuddyLabElement extends BuddyBase {
     );
     return {
       sections: [stage, picker, upload.element, behaviour, speech.element, search.element, shortcuts],
+      picker,
+      shortcuts,
       upload,
       speech,
       search,
@@ -176,9 +179,20 @@ export class BuddyLabElement extends BuddyBase {
     for (const tile of parts.list.querySelectorAll<HTMLElement>('.tile'))
       tile.setAttribute('aria-pressed', String(tile.dataset.id === this.chosen?.id));
     parts.upload.setFull(this.catalog.filter((i) => i.custom).length >= MAX_PETS);
+    this.applyFeatures();
     this.renderPrefs(settings);
     void this.renderSpeech();
     void this.renderStage();
+  }
+
+  /** Leaves out the sections and shortcut rows the site did not list in `features`. */
+  private applyFeatures() {
+    const { picker, upload, shortcuts } = this.parts!;
+    picker.hidden = !this.feature('pets');
+    upload.element.hidden = !this.feature('pets') || !this.feature('upload');
+    shortcuts.hidden = !this.feature('shortcuts');
+    for (const row of shortcuts.querySelectorAll<HTMLElement>('[data-feature]'))
+      row.hidden = !this.feature(row.dataset.feature as FeatureName);
   }
 
   /** Shows the lines of the pet on screen: the site's file, the pet's own file and the visitor's edits. */
@@ -189,8 +203,6 @@ export class BuddyLabElement extends BuddyBase {
     const talk = !!item && this.feature('talk');
     speech.hide(!talk);
     search.element.hidden = !this.feature('search');
-    for (const row of this.root.querySelectorAll<HTMLElement>('[data-feature="search"]'))
-      row.hidden = search.element.hidden;
     const [shipped, pages, site] = await Promise.all([
       talk ? this.shippedLines(item) : {},
       findPages(this.getAttribute('sitemap')),
@@ -296,23 +308,34 @@ export class BuddyLabElement extends BuddyBase {
       toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
     prefs.replaceChildren(
       ...[
-        toggle('away', 'Show the buddy on pages', !settings.away, () => saveSettings({ away: !settings.away }), 'eye'),
-        h('div', { class: 'size' }, icon('scaling'), h('span', {}, 'Size'), sizePicker(settings.size)),
-        behaviour('wander', 'Wander around', 'footprints'),
-        behaviour('look', 'Watch the cursor', 'mousePointer2'),
+        this.feature('hide') &&
+          toggle(
+            'away',
+            'Show the buddy on pages',
+            !settings.away,
+            () => saveSettings({ away: !settings.away }),
+            'eye',
+          ),
+        this.feature('size') &&
+          h('div', { class: 'size' }, icon('scaling'), h('span', {}, 'Size'), sizePicker(settings.size)),
+        this.feature('wander') && behaviour('wander', 'Wander around', 'footprints'),
+        this.feature('look') && behaviour('look', 'Watch the cursor', 'mousePointer2'),
         this.feature('talk') && behaviour('talk', 'Speech bubbles', 'messageCircle'),
         this.feature('search') && behaviour('search', 'Page search', 'search'),
+        ...extraRows('size'),
         h(
           'div',
           { class: 'row' },
-          action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
-          action(
-            'hide',
-            settings.away ? 'Show buddy' : 'Hide buddy',
-            () => saveSettings({ away: !settings.away }),
-            `${ALT_LABEL} H`,
-            settings.away ? 'eye' : 'eyeOff',
-          ),
+          this.feature('corner') &&
+            action('corner', 'Back to corner', () => saveSettings({ x: 0, y: 0 }), `${ALT_LABEL} C`, 'locateFixed'),
+          this.feature('hide') &&
+            action(
+              'hide',
+              settings.away ? 'Show buddy' : 'Hide buddy',
+              () => saveSettings({ away: !settings.away }),
+              `${ALT_LABEL} H`,
+              settings.away ? 'eye' : 'eyeOff',
+            ),
           action('reset', 'Reset settings', () => resetSettings(), undefined, 'undo2'),
         ),
       ].flatMap((row) => (row ? [row] : [])),
