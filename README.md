@@ -355,3 +355,7 @@ to their rights holders, so check that you may use a pet before putting it on yo
 
 sprite-buddy reads the pet format used by OpenAI's Codex. It is an independent project, not
 affiliated with or endorsed by OpenAI.
+
+## Support
+
+If this project helped you, you can [support my work](https://pranaybathini.com/support).
