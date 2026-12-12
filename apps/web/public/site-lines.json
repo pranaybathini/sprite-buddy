@@ -1,0 +1,12 @@
+{
+  "/": [
+    "Hi, I am Blip. This whole site is my demo, so drag me anywhere.",
+    "Press Ctrl or Cmd and K and I will search these pages for you."
+  ],
+  "/docs": ["Every attribute is listed here. Take your time."],
+  "/docs/*": ["The short version is almost always an attribute on the element."],
+  "/blog": ["Short posts about one feature each."],
+  "/blog/*": ["This one is worth reading to the end."],
+  "*": ["Click me and see what happens.", "Open the menu under me to change my size."],
+  "idle": ["Still here if you need me.", "The settings page lets you add your own pet."]
+}

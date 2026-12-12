@@ -1,0 +1,8 @@
+{
+  "*": [
+    "Invoices live under Billing in the left menu.",
+    "Press the plus button to invite a teammate.",
+    "Your draft saves itself, so close the tab whenever you like."
+  ],
+  "idle": ["Need the export? It is under the three dots on any report."]
+}

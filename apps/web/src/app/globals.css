@@ -1,0 +1,229 @@
+@import 'tailwindcss';
+
+/*
+ * Sprite Buddy site tokens. Warm paper, deep green ink and one teal accent taken from Blip.
+ * Shape rule: panels 24px, controls are pills, code blocks 16px.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f6f3ea;
+  --surface: #fffdf7;
+  --surface-2: #ece7d9;
+  --line: rgb(20 32 29 / 0.11);
+  --fg: #14201d;
+  --fg-muted: #4d5d58;
+  --fg-subtle: #6b7873;
+  --accent: #0b7a6e;
+  --accent-hover: #09665c;
+  --accent-soft: rgb(11 122 110 / 0.1);
+  --accent-fg: #f4fffc;
+  --ember: #c2410c;
+  --code-bg: #13201d;
+  --code-fg: #e6efe9;
+  --shadow: 0 30px 70px -34px rgb(20 32 29 / 0.38);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-ember: var(--ember);
+  --color-code: var(--code-bg);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --shadow-soft: var(--shadow);
+  --ease-calm: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+body {
+  font-family: var(--font-sans);
+}
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Long-form docs and blog posts. */
+.prose-sb {
+  max-width: 70ch;
+  color: var(--fg-muted);
+  line-height: 1.75;
+  font-size: 1.0625rem;
+}
+.prose-sb > :first-child {
+  margin-top: 0;
+}
+.prose-sb h2 {
+  margin: 2.75rem 0 0.75rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: 1.7rem;
+  line-height: 1.15;
+  color: var(--fg);
+  scroll-margin-top: 5rem;
+}
+.prose-sb h3 {
+  margin: 2rem 0 0.5rem;
+  font-weight: 650;
+  font-size: 1.15rem;
+  color: var(--fg);
+  scroll-margin-top: 5rem;
+}
+.prose-sb p,
+.prose-sb ul,
+.prose-sb ol,
+.prose-sb table,
+.prose-sb pre,
+.prose-sb blockquote {
+  margin: 1rem 0;
+}
+.prose-sb ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.prose-sb ol {
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+.prose-sb li {
+  margin: 0.4rem 0;
+}
+.prose-sb strong {
+  color: var(--fg);
+  font-weight: 650;
+}
+.prose-sb a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.prose-sb a:hover {
+  color: var(--accent);
+}
+.prose-sb code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.88em;
+  padding: 0.12em 0.4em;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--fg);
+}
+.prose-sb pre {
+  overflow-x: auto;
+  border-radius: 16px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  padding: 1.1rem 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.prose-sb pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+.prose-sb table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.prose-sb th,
+.prose-sb td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.6rem 0.9rem 0.6rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+.prose-sb th {
+  color: var(--fg);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.prose-sb blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 1rem;
+  color: var(--fg);
+}
+
+/* Code colours (highlight.js classes from rehype-highlight). */
+.hljs-comment,
+.hljs-quote {
+  color: #86a39a;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag {
+  color: #f2a779;
+}
+.hljs-string,
+.hljs-attr,
+.hljs-template-variable,
+.hljs-addition {
+  color: #9be0c8;
+}
+.hljs-title,
+.hljs-name,
+.hljs-section,
+.hljs-built_in,
+.hljs-tag {
+  color: #8fd0f5;
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable {
+  color: #f3d58a;
+}
+.hljs-deletion {
+  color: #f19a9a;
+}
+
+/* A calm shimmer for loading states and a drifting line for the hero. */
+@keyframes sb-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.sb-float {
+  animation: sb-float 4.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-float {
+    animation: none;
+  }
+}

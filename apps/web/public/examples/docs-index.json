@@ -1,0 +1,9 @@
+{
+  "entries": [
+    { "path": "/docs/getting-started", "title": "Getting started", "hint": "Install and add the buddy" },
+    { "path": "/docs/attributes", "title": "Attributes and methods", "hint": "Everything the element accepts" },
+    { "path": "/docs/theming", "title": "Theming", "hint": "CSS properties and parts" },
+    { "path": "/docs/page-search", "title": "Page search", "hint": "How this search is built" },
+    { "path": "/docs/speech-lines", "title": "Speech lines", "hint": "What the pet says on each page" }
+  ]
+}

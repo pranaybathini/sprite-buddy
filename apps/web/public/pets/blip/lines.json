@@ -1,0 +1,7 @@
+{
+  "/": ["Hello! I'm Blip. I will tag along while you look around.", "Welcome in. Drag me anywhere you like."],
+  "/blog/*": ["This one is worth reading to the end.", "Take your time, I will wait right here."],
+  "/contact": ["Say hello, people like hearing from you."],
+  "*": ["I am Blip, and I am happy to be here.", "Click me and see what happens."],
+  "idle": ["Still here if you need me.", "The settings page lets you add your own pet and change what I say."]
+}
