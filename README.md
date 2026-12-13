@@ -11,6 +11,8 @@
 Put an animated sprite buddy on any website. It sits in the corner, can be dragged around, talks if
 you give it lines, and comes with a settings page where each visitor picks a pet or adds their own.
 
+The live site with docs and a demo is at [spritebuddy.pranaybathini.com](https://spritebuddy.pranaybathini.com).
+
 - **One command** sets up Next.js, Astro, Vite or plain HTML
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
