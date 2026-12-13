@@ -1,14 +1,15 @@
 ---
 title: Frameworks
-description: Next.js, React, Astro, Vite, Vue, Svelte and plain HTML.
-order: 2
+description: The exact lines for Next.js and React and Astro and Vite and Vue and plain HTML.
+group: Start here
+order: 3
 ---
 
-The `init` command sets up Next.js and Astro and Vite and plain HTML for you. Everything it does can also be done by hand, as shown below.
+The setup command handles the common cases, yet it helps to know what it does so you can place the pet exactly where you want it. The idea is the same everywhere. You load the package once and then put the `<sprite-buddy>` element in a layout that appears on every page.
 
 ## React and Next.js
 
-The React wrappers are safe to render on the server, so they work in a Next.js layout as written.
+The React wrappers are safe to render on the server, so they work in a Next.js layout without a `use client` line of your own.
 
 ```tsx
 import { SpriteBuddy, BuddyLab } from 'sprite-buddy/react';
@@ -20,11 +21,11 @@ import { SpriteBuddy, BuddyLab } from 'sprite-buddy/react';
 <BuddyLab pets="/pets/index.json" />
 ```
 
-The props mirror the attributes. In React the `features`, `sitemap`, `searchIndex`, `lines` and `hideOn` props are all available. `features` accepts either a list of names or a string.
+Every attribute in [Attributes and methods](/docs/attributes) is also a prop. The `features` prop accepts either a list of names or a string.
 
-## Vite, Astro, Vue, Svelte and others
+## Vite and Astro and others
 
-Importing the element defines both custom elements and is safe to run on the server.
+Importing the element defines both custom elements and is safe to run on the server. After that you write the element as plain HTML.
 
 ```js
 import 'sprite-buddy/element';
@@ -34,7 +35,9 @@ import 'sprite-buddy/element';
 <sprite-buddy pets="/pets/index.json" lab-url="/buddy-lab"></sprite-buddy>
 ```
 
-In Vue you need to tell the compiler that `sprite-buddy` and `buddy-lab` are custom elements.
+## Vue and Svelte
+
+Both work the same way as Vite. Vue needs one extra step because its compiler warns about elements it does not know, so tell it that `sprite-buddy` and `buddy-lab` are custom elements in your Vue config.
 
 ## Plain HTML
 
@@ -43,9 +46,9 @@ In Vue you need to tell the compiler that `sprite-buddy` and `buddy-lab` are cus
 <sprite-buddy></sprite-buddy>
 ```
 
-## Without the elements
+## Using the player on its own
 
-If you only want to draw a pet inside your own element, use the player directly.
+If all you want is to draw a pet inside your own element without the floating companion there is a small player.
 
 ```ts
 import { loadPet, PetPlayer } from 'sprite-buddy';
@@ -55,4 +58,4 @@ const player = new PetPlayer(document.getElementById('here')!, pet, { width: 96 
 player.setState('wave');
 ```
 
-The [home page](/) uses exactly this to show every animation of a pet.
+The nine animations on the [home page](/) are made exactly this way.

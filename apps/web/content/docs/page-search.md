@@ -1,30 +1,43 @@
 ---
 title: Page search
-description: A Ctrl or Cmd and K search built from your own links, a sitemap or a search index.
+description: A Ctrl or Cmd and K search that is built from your own links.
+group: Make it yours
 order: 5
 ---
 
-Under the buddy there is a small dock with up to three buttons. One opens the search and one opens a settings menu and a paw opens the lab when `lab-url` is set. Search can also be opened with Ctrl and K (Cmd and K on a Mac).
+Most small sites have no search box because adding one usually means running an index or paying for a service. Sprite Buddy ships a page search that needs neither, so a documentation site or a portfolio with a few dozen pages can have one for free.
 
-By default the search finds your site's pages from their links and from a sitemap if the page names one. Choosing a result goes to that path.
+![The search dialog opened over a documentation page, listing matching pages](/img/search.png)
 
-## Your own list
+## It starts from your links
 
-Put your results in a JSON file and name it with `search-index`. It can be a list or an object with an `entries` list of `{ path, title, hint }`.
+With no setup at all the search reads the links on the page and offers them as results. If your page names a sitemap it uses that as well. Visitors open it with Ctrl and K (Cmd and K on a Mac) or with the magnifier on the small dock under the pet, and choosing a result goes to that page.
+
+## Better titles with a list you control
+
+Links only tell the search what the page is called in the menu. To give each page a proper title and a short hint write a small file or generate one when you build your site.
 
 ```json
 {
   "entries": [
-    { "path": "/pricing", "title": "Plans", "hint": "What it costs" }
+    { "path": "/docs/theming", "title": "Theming", "hint": "CSS properties and parts" }
   ]
 }
 ```
 
-At most 200 results are used and only paths on your own site. You can generate the file at build time from a CMS or from your routes in any language.
+```html
+<sprite-buddy features="search" search-index="/search-index.json"></sprite-buddy>
+```
+
+At most 200 results are used and only paths on your own site, so a typing mistake in the file cannot send a visitor somewhere else.
+
+## Search without the mascot chatter
+
+The `features="search"` part switches every other feature off. The result is a command palette with a friendly face and no speech bubbles. The [docs site example](/examples#docs) shows this in a realistic setting.
 
 ## Single page apps
 
-A single page app can take over navigation by calling `preventDefault()` on the `buddy-navigate` event.
+If your site is a single page app a full page load for every result feels slow. The buddy fires a `buddy-navigate` event with the chosen path. Calling `preventDefault()` on it lets your router take over.
 
 ```js
 buddy.addEventListener('buddy-navigate', (e) => {
@@ -33,10 +46,6 @@ buddy.addEventListener('buddy-navigate', (e) => {
 });
 ```
 
-## Search only
+## What visitors can change
 
-Set `features="search"` to keep the search and nothing else. That turns the buddy into a command palette without mascot chatter, as in the [docs-site example](/examples#docs).
-
-## Visitors
-
-Visitors can add their own results or rename a page in the lab under customize search. They can switch the search off with the page search setting. If your site already uses Ctrl and K for its own search you can leave the setting off for your visitors.
+Visitors can add their own results or rename a page in the settings page under customise search. They can also switch the search off. If your site already uses Ctrl and K for something else you can leave the setting off for your visitors.

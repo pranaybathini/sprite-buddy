@@ -1,38 +1,50 @@
 ---
-title: Give your pet a voice with per-page lines
-description: A small JSON file makes the pet say something different on every page of your site.
+title: Give your pet a voice
+description: One small file makes the pet say something different on every page of your site.
 date: 2026-12-13
+order: 3
+cover: /img/bubble.png
 ---
 
-A pet that sits silently in the corner is charming for about ten seconds. A pet that says something about the page you are reading feels like it belongs to the site, which is why speech lines are the feature I would turn on first.
+A pet that sits silently in the corner is charming for about ten seconds. After that it becomes furniture. The moment it says something about the page you are reading it feels like it belongs to your site.
 
-## One file with paths as keys
+## Start with what you would say
 
-You give the buddy a JSON file and the keys are paths. A key can end in `*` to match everything below it and the most specific key wins, so a post can have its own remark while the rest of the site shares a general one.
+Think about three pages on your site. Maybe a home page and a blog post and a contact page. Write one sentence you would say to a visitor on each. That is genuinely all the content you need.
+
+## Put it in a file
+
+The file is JSON, which is a plain way of writing lists and names that every programming language can read. The names on the left are the paths of your pages and the lists on the right are what the pet may say.
 
 ```json
 {
   "/": ["Welcome! Take a look around."],
   "/blog/*": ["This one is worth reading to the end."],
-  "*": ["Hello there."],
-  "idle": ["Still here if you need me."]
+  "/contact": ["Say hello, people like hearing from you."],
+  "*": ["Hello there."]
 }
 ```
 
-Point the element at it with the `lines` attribute.
+The star means everything. A path that ends in a star matches every page below it and a lone star is the fallback for any page you did not mention. When two lines could match the more specific one wins.
+
+One thing to know before you try this with the sample pets. Blip and Ember already bring a lines file of their own, and a pet's file replaces any key that it shares with yours. That is why the example above uses specific paths and not only the lone star, because a specific path is never replaced by a pet's general fallback.
+
+## Point the pet at it
 
 ```html
 <sprite-buddy lines="/lines.json"></sprite-buddy>
 ```
 
-## What the pet does with it
+![A pet with a speech bubble in the corner of a portfolio page](/img/bubble.png)
 
-When a page has several lines the pet picks one at random and never repeats the line it just said. The `idle` lines appear now and then while someone stays on a page, so a long article does not get the same remark twice. A page that matches no key falls back to a random line from everything the pet can say, which means a missing entry never leaves the pet with nothing to say.
+## It does a little more than pick a line
 
-## Each pet can bring its own lines
+When a page has several lines the pet chooses one at random and never says the same one twice in a row. If someone stays on a page for a while it can say one of the `idle` lines to keep them company. A page you forgot to list still gets something, because the pet falls back to any line it knows.
 
-The sample pets ship with their own `lines.json` files that are listed in `index.json`. The layers stack in a clear order. The `lines` attribute comes first and the pet's own file replaces it for the same pages and whatever the visitor wrote replaces both. That last layer is the quiet strength of the design, because visitors can rewrite what their pet says on the settings page and those edits never leave their browser.
+## Visitors can answer back
 
-## Try it
+On the settings page visitors can rewrite what their pet says on each page. Their words are stored in their own browser and they replace yours for that visitor only. Your lines stay as the friendly default.
 
-Open the [playground](/playground) and type your own lines in the box. The preview uses exactly this mechanism and the code panel shows the file it generated. The full format is in the [speech lines docs](/docs/speech-lines).
+## See it happen
+
+Open the [playground](/playground), type a few lines into the box and press the button that makes the pet speak. The page shows you the exact file it made so you can copy it. The details are in the [speech lines docs](/docs/speech-lines).

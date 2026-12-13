@@ -1,47 +1,23 @@
 import type { ReactNode } from 'react'
 
-/** A browser window that holds a live demo, so the buddy is shown in a page and not on a blank ground. */
-export function BrowserFrame({
-  url = 'your-site.example',
-  children,
-  className = '',
-  dark = false,
-  style,
-}: {
-  url?: string
-  children: ReactNode
-  className?: string
-  dark?: boolean
-  style?: React.CSSProperties
-}) {
+/** A browser window around a live page. The address bar can link out to the page in a new tab. */
+export function BrowserFrame({ url = 'your-site.example', href, children, className = '' }: { url?: string; href?: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`overflow-hidden rounded-3xl border border-line shadow-soft ${className}`}>
-      <div className="flex items-center gap-3 border-b border-line bg-surface-2 px-4 py-3">
+    <div className={`sticker overflow-hidden ${className}`}>
+      <div className="flex items-center gap-3 border-b-2 border-edge bg-surface-2 px-3.5 py-2.5">
         <span className="flex gap-1.5" aria-hidden>
-          <i className="size-2.5 rounded-full bg-[#e9a28f]" />
-          <i className="size-2.5 rounded-full bg-[#e8cf86]" />
-          <i className="size-2.5 rounded-full bg-[#9fd1a3]" />
+          <i className="size-3 rounded-full border-2 border-edge bg-[#ff8f6b]" />
+          <i className="size-3 rounded-full border-2 border-edge bg-[#ffd166]" />
+          <i className="size-3 rounded-full border-2 border-edge bg-[#6fcf97]" />
         </span>
-        <span className="min-w-0 flex-1 truncate rounded-full bg-bg px-4 py-1 text-xs text-fg-subtle">{url}</span>
+        <span className="min-w-0 flex-1 truncate rounded-md border border-line bg-bg px-3 py-1 text-xs text-fg-subtle">{url}</span>
+        {href && (
+          <a href={href} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-fg hover:bg-bg">
+            Open <span aria-hidden>↗</span>
+          </a>
+        )}
       </div>
-      <div className={dark ? 'bg-[#101a18] text-[#e6efe9]' : 'bg-surface text-fg'} style={style}>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-/** Placeholder page content for a demo, so the buddy has something to sit beside. */
-export function MockPage({ title, children, dark = false }: { title: string; children?: ReactNode; dark?: boolean }) {
-  return (
-    <div className="grid gap-3 px-6 pt-8 pb-4 sm:px-10">
-      <h3 className={`font-display text-2xl font-bold tracking-tight ${dark ? 'text-white' : ''}`}>{title}</h3>
-      <div className="grid gap-2" aria-hidden>
-        <i className={`h-2.5 w-11/12 rounded-full ${dark ? 'bg-white/10' : 'bg-surface-2'}`} />
-        <i className={`h-2.5 w-4/5 rounded-full ${dark ? 'bg-white/10' : 'bg-surface-2'}`} />
-        <i className={`h-2.5 w-9/12 rounded-full ${dark ? 'bg-white/10' : 'bg-surface-2'}`} />
-      </div>
-      {children}
+      <div className="bg-surface">{children}</div>
     </div>
   )
 }

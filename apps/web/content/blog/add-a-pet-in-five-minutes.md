@@ -1,0 +1,55 @@
+---
+title: Add a pet to your site in five minutes
+description: A beginner walkthrough from an empty terminal to a pet in the corner of your page.
+date: 2026-12-13
+order: 2
+cover: /img/menu.png
+---
+
+This is the story of adding a pet to a small site for the first time. I will not skip the small steps, because those are the ones that trip people up when they are new.
+
+## The site we start with
+
+Imagine a simple personal site made with Next.js, Astro or Vite. It does not matter which. If you open the project folder you will find a file called `package.json`. That file is how you know the folder is a Node project and it is where installed packages are remembered.
+
+## Install the package
+
+Open a terminal inside the project folder and run this.
+
+```bash
+npm install sprite-buddy
+```
+
+The terminal downloads the package and writes its name into `package.json`. Nothing on your site has changed yet.
+
+## Let the setup command do the typing
+
+```bash
+npx sprite-buddy init
+```
+
+The word `npx` runs a tool that comes with a package. This tool looks at your project and works out which framework you use. It then shows you the exact lines it plans to add to your layout and waits for you to answer yes or no. Nothing is written until you agree, and it never overwrites a file you already have.
+
+## What it created for you
+
+It copied a sample pet called Blip into your public folder. It also created a settings page at `/buddy-lab` and it added one element to your layout.
+
+```html
+<sprite-buddy pets="/pets/index.json" lab-url="/buddy-lab"></sprite-buddy>
+```
+
+## Look at it
+
+Start your site the way you normally do. The pet should be standing in the corner. Click it and a small menu opens above it.
+
+![The pet menu open, with a pet picker and size buttons](/img/menu.png)
+
+Open `/buddy-lab` and you will see the settings page that your visitors can use. Try dropping a spritesheet there and the new pet appears straight away.
+
+## If something looks wrong
+
+The most common problem is a path. The pet files live in `public/pets` and the element points at `/pets/index.json`, so both have to agree. The [troubleshooting page](/docs/troubleshooting) lists the other common causes.
+
+## Where next
+
+You now have a pet that waves and can be dragged. The next small step is to make it talk. That is a single JSON file and the story of how it works is in [Give your pet a voice](/blog/give-your-pet-a-voice).

@@ -7,6 +7,7 @@ export const site = {
   ),
   npmUrl: 'https://www.npmjs.com/package/sprite-buddy',
   githubUrl: 'https://github.com/pranaybathini/sprite-buddy',
+  atlasUrl: 'https://journeyatlas.pranaybathini.com',
   homeUrl: 'https://pranaybathini.com',
   homeHost: 'pranaybathini.com',
   supportUrl: 'https://pranaybathini.com/support',

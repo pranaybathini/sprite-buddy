@@ -1,38 +1,61 @@
 ---
 title: Getting started
-description: Install Sprite Buddy and add a pet to your site in a few minutes.
-order: 1
+description: Put a pet on your site in about five minutes with one command.
+group: Start here
+order: 2
 ---
 
-Sprite Buddy is an npm package with no runtime dependencies. It adds two custom elements to your site. The first is `<sprite-buddy>`, the companion that sits in the corner. The second is `<buddy-lab>`, a settings page where each visitor picks a pet or adds their own.
+This page walks you from an empty terminal to a pet in the corner of your own site. You do not need to know how the package works yet, because the setup command does most of the typing for you.
 
-## Install and run the setup command
+## Before you begin
 
-```sh
+You need a website folder with a `package.json` file in it, which is how you will recognise a Node project. If your site is plain HTML with no build step skip ahead to the script tag section.
+
+## Step 1 and install the package
+
+```bash
 npm install sprite-buddy
+```
+
+This downloads the package and its sample pets into your project.
+
+## Step 2 and run the setup command
+
+```bash
 npx sprite-buddy init
 ```
 
-The `init` command copies the sample pet and creates a settings page at `/buddy-lab`. It then adds the buddy to your layout after showing you the lines and asking. It never overwrites a file, and the `--dry-run` flag shows what it would do without changing anything. It knows how to set up Next.js and Astro and Vite and plain HTML sites.
+The command looks at your project and works out whether it is Next.js or Astro or Vite or plain HTML. It then shows you the exact lines it plans to add and waits for you to say yes. It copies a sample pet into your public folder and it creates a settings page at `/buddy-lab`.
 
-## Just a script tag
+It never overwrites a file, so it is safe to run on a project you care about. If you want to see what it would do without changing anything add the dry run flag.
 
-If you do not use a build step, load the one-file build from a CDN.
+```bash
+npx sprite-buddy init --dry-run
+```
+
+## Step 3 and look at your site
+
+Start your site as you normally do and open any page. The pet is in the corner. Drag it somewhere else and click it. Open `/buddy-lab` to see the settings page your visitors get.
+
+![The pet menu opened above the pet, showing a pet picker and size buttons](/img/menu.png)
+
+## No build step at all
+
+If your site is a plain HTML file you can skip the install and load the one-file build from a CDN.
 
 ```html
 <script type="module" src="https://unpkg.com/sprite-buddy@0.1.1/dist/browser.js"></script>
 <sprite-buddy></sprite-buddy>
 ```
 
-This uses the sample pet. Add `<buddy-lab></buddy-lab>` to any page to give visitors a settings page.
+This version uses the sample pet. Add `<buddy-lab></buddy-lab>` to any page when you want a settings page.
 
-## Upgrading a plain or Vite site
+## Upgrading later
 
-The `init` command copies the buddy script into your site and never overwrites it. After upgrading, delete `sprite-buddy/sprite-buddy.js` (under `public/` for Vite) and run `init` again.
+The setup command copies the buddy script into plain and Vite sites and it never overwrites an existing copy. After you upgrade the package delete `sprite-buddy/sprite-buddy.js` (under `public/` for Vite) and run `init` again so the newest copy is used.
 
-## Where to go next
+## What to do next
 
-- [Frameworks](/docs/frameworks) shows the exact lines for each setup.
-- [Attributes and methods](/docs/attributes) lists everything the element accepts.
-- [Speech lines](/docs/speech-lines) explains how to make the pet talk.
-- Try the options live in the [playground](/playground) and copy the code it writes for you.
+- Read [Frameworks](/docs/frameworks) if you want to wire it by hand.
+- Open the [playground](/playground) to see which attributes change what.
+- Continue to [Speech lines](/docs/speech-lines) to give your pet something to say.

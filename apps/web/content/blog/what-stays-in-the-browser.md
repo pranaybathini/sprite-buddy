@@ -1,33 +1,46 @@
 ---
-title: What stays in the browser, and how to add settings of your own
-description: Sprite Buddy has no server, so visitor choices stay local. Here is what that means and how to extend it.
+title: What stays in the visitor's browser
+description: Sprite Buddy has no server, so every choice stays local. Here is what that gives you and how to add settings of your own.
 date: 2026-12-13
+order: 6
+cover: /img/lab.png
 ---
 
-There is no server behind Sprite Buddy. Every choice a visitor makes and every pet they upload is saved in their own browser, and nothing is sent anywhere. I wanted a site owner to be able to add a pet without adding a privacy policy section for it.
+I did not want adding a pet to a website to mean adding a paragraph to a privacy policy. So I decided early that Sprite Buddy would never need a server of its own.
 
-## What that gives you
+## Where a choice lives
 
-The first consequence is that a visitor's settings belong to them. They can pick a pet or change its size or rewrite what it says, and the next visit remembers it. The second is that the package needs very little from your site. It has no runtime dependencies and runs under a strict content security policy, with one extra allowance for `img-src blob:` that is needed only when visitors upload their own pet.
+When a visitor picks a different pet or makes it bigger the choice is written to the storage that their browser keeps for your site. The next visit reads it back. No request leaves their device and nobody else ever sees it.
 
-## You decide what is offered
+![The settings page with a pet picker and an upload area](/img/lab.png)
 
-A choice a visitor can make is only one half of it, because the site owner decides which choices exist. The `features` attribute lists the parts you offer and leaves out the rest, and a value saved earlier for a part you removed is ignored. A site that only wants a size choice writes `features="size"` and nothing else appears.
+That also covers pets they upload. The picture is stored on their device and it stays there until they clear their browser data.
+
+## What it means for you
+
+The package has no runtime dependencies and no accounts. It runs under a strict content security policy with one small allowance. Pets that visitors upload are shown from `blob:` addresses, so a strict policy needs `img-src blob:`.
+
+## You choose what exists
+
+A choice a visitor can make is only half of the story. The other half is which choices you offer. The `features` list names the parts that exist and everything else is removed.
+
+```html
+<sprite-buddy features="size"></sprite-buddy>
+```
 
 ## Settings of your own
 
-When the built-in choices are not enough you can register your own with `defineSetting`. They appear in the buddy menu and on the settings page and are saved the same way.
+When the built in choices are not enough you can add your own. They show up in the buddy menu and on the settings page and they are saved in the same place.
 
 ```js
-import { defineSetting, getSetting, onSetting } from 'sprite-buddy';
+import { defineSetting, getSetting } from 'sprite-buddy';
 
 defineSetting({ id: 'confetti', label: 'Confetti when I save', type: 'toggle', default: true });
-onSetting('confetti', (on) => console.log('confetti is', on));
 if (getSetting('confetti')) launchConfetti();
 ```
 
-A value outside what you defined is ignored, so a stored or edited value can never reach your code in a shape you did not expect. That limit is deliberate because anyone can edit their own browser storage.
+Anyone can edit their own browser storage, so a value outside what you defined is ignored. That means your code never receives something strange because someone changed a stored value by hand.
 
-## Try it
+## Try the notes app
 
-The [settings example](/examples#settings) registers two settings and shows the values your code would read. The [privacy docs](/docs/privacy-and-csp) summarise the rest, and the [features docs](/docs/features-and-settings) list the limits.
+The [settings example](/examples#settings) is a small notes app that registers two settings. Open its pet menu and change them and watch the values update. The [privacy docs](/docs/privacy-and-csp) cover the rest.

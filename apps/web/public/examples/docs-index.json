@@ -1,9 +1,8 @@
 {
   "entries": [
-    { "path": "/docs/getting-started", "title": "Getting started", "hint": "Install and add the buddy" },
-    { "path": "/docs/attributes", "title": "Attributes and methods", "hint": "Everything the element accepts" },
-    { "path": "/docs/theming", "title": "Theming", "hint": "CSS properties and parts" },
-    { "path": "/docs/page-search", "title": "Page search", "hint": "How this search is built" },
-    { "path": "/docs/speech-lines", "title": "Speech lines", "hint": "What the pet says on each page" }
+    { "path": "/demo/docs", "title": "Welcome", "hint": "What Fieldnote is" },
+    { "path": "/demo/docs/install", "title": "Install", "hint": "Add it to a project" },
+    { "path": "/demo/docs/config", "title": "Configuration", "hint": "Every option in one file" },
+    { "path": "/demo/docs/deploy", "title": "Deploy", "hint": "Put your docs online" }
   ]
 }

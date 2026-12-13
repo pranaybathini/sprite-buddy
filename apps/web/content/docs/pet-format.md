@@ -1,16 +1,41 @@
 ---
 title: Pet format
-description: Codex pets, the spritesheet layout and how to add your own pets.
+description: What a spritesheet is and exactly how a Codex pet is laid out.
+group: Pets
 order: 8
 ---
 
-Sprite Buddy plays Codex pets, so a pet you already have in `~/.codex/pets/` works on your site as it is. A pet is a folder with a `pet.json` and a transparent spritesheet in WebP or PNG.
+Sprite Buddy plays Codex pets, so a pet you already have in `~/.codex/pets/` works on your site as it is. A pet is a folder with two files, a `pet.json` that describes it and a transparent spritesheet in WebP or PNG.
+
+![A spritesheet with its nine animation rows labelled](/img/spritesheet-explained.png)
+
+## Reading the picture
+
+The sheet is a grid with eight columns. Each row holds one animation and a row can use up to eight frames. The rows come in a fixed order, which is how the player knows which row to play for each state.
+
+| Row | Animation |
+|---|---|
+| 1 | idle |
+| 2 | run right |
+| 3 | run left |
+| 4 | wave |
+| 5 | jump |
+| 6 | failed |
+| 7 | waiting |
+| 8 | running |
+| 9 | review |
+
+## Two versions
 
 | | Version 1 | Version 2 |
 |---|---|---|
 | Sheet size | 1536 x 1872 | 1536 x 2288 |
 | Grid | 8 x 9 cells of 192 x 208 | 8 x 11 |
 | Extra rows | none | 16 look directions, clockwise from up |
+
+Version 2 adds two rows of look directions so the pet can turn its head toward your cursor.
+
+## The description file
 
 ```json
 {
@@ -22,25 +47,14 @@ Sprite Buddy plays Codex pets, so a pet you already have in `~/.codex/pets/` wor
 }
 ```
 
-The rows in order are the nine animation states. `frameCounts` (nine numbers) is optional and is added by the `add` command when `sharp` is available.
-
-## Add your own pets
-
-```sh
-npx sprite-buddy add ~/.codex/pets/<name>
-npx sprite-buddy list
-npx sprite-buddy remove <id>
-npx sprite-buddy inspect ~/.codex/pets/<name>
-```
-
-The `add` command copies a pet to `public/pets/` and lists it. Install `sharp` with `npm install -D sharp` and it also shrinks the sheet and records the frame counts, so browsers load the pet faster. The `inspect` command checks a folder without copying anything. Options are `--dir` and `--cwd` and `--force` and `--dry-run`.
+An optional list called `frameCounts` holds nine numbers that say how many frames each row actually uses. The `add` command writes it for you when `sharp` is installed.
 
 ## Good to know
 
-- Pets hosted on another domain need CORS headers on `pet.json` and the sheet.
-- A strict CSP needs `img-src blob:` for pets that visitors upload.
+- Pets hosted on another domain need CORS headers on `pet.json` and on the sheet.
+- A strict content security policy needs `img-src blob:` for pets that visitors upload.
 - Uploaded pets live in that browser's storage, so clearing site data removes them.
 
-## Pets and licensing
+## Licensing
 
-The code is MIT. Blip and Ember are original to this project and released as CC0. No other pets are included. Pets based on existing characters belong to their rights holders, so check that you may use a pet before putting it on your site.
+The code is MIT. Blip and Ember are original to this project and released as CC0. No other pets are included. Pets that are based on existing characters belong to their rights holders, so check that you may use a pet before you put it on your site.

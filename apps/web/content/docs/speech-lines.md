@@ -1,10 +1,17 @@
 ---
 title: Speech lines
-description: Make the pet say something different on each page with a small JSON file.
+description: Make the pet say something different on each page with one small file.
+group: Make it yours
 order: 4
 ---
 
-Every pet can have its own lines. A lines file maps pages to things to say. Keys are paths and `*` matches anything and the most specific key wins. The `idle` lines appear now and then while someone stays on a page.
+A pet that sits silently is charming for about ten seconds. A pet that says something about the page you are reading feels like it belongs to your site. Speech lines are how you do that.
+
+![A pet in the corner of a portfolio with a speech bubble that says hello](/img/bubble.png)
+
+## The idea
+
+You write a small JSON file. The keys are paths on your site and the values are lists of things the pet might say there. A key can end with a star to match every page below it, and when several keys match the most specific one wins.
 
 ```json
 {
@@ -15,26 +22,36 @@ Every pet can have its own lines. A lines file maps pages to things to say. Keys
 }
 ```
 
-## How lines are chosen
+Then you point the element at the file.
 
-- A page with no matching key gets a random line from everything the pet can say.
-- The same line is never said twice in a row.
-- The `lines` attribute works as a file for every pet.
+```html
+<sprite-buddy lines="/lines.json"></sprite-buddy>
+```
+
+## How a line is chosen
+
+When a page has several lines the pet picks one at random and never repeats the line it just said. The `idle` lines appear now and then while someone stays on a page, so a long article does not get the same remark twice. A page that matches no key falls back to a random line from everything the pet can say, which means a missing entry never leaves the pet silent.
 
 ## A file for each pet
 
-Name a lines file for a pet in `index.json`. The `add` command does this for you when the pet folder has a `lines.json`.
+Every pet can bring its own lines. Name the file in the pet list and the pet loads it automatically. The `add` command does this for you when a pet folder contains a `lines.json`.
 
 ```json
 { "pets": [{ "id": "blip", "name": "Blip", "path": "blip/", "lines": "blip/lines.json" }] }
 ```
 
-## Layers
+## Who wins when lines clash
 
-Layers are applied in this order and a page in a later layer replaces the same page from an earlier one. First comes the `lines` attribute and then the pet's own file and last whatever the visitor wrote.
+Lines can come from three places and a later place replaces an earlier one for the same page. The `lines` attribute is applied first and the pet's own file comes second. Whatever the visitor wrote on the settings page comes last. That last layer matters because visitors can rewrite what their pet says and those edits never leave their browser.
 
-Visitors edit all of this per pet and per page on the settings page. They can change a page or add a new one or use the site's lines again. Their edits stay in their browser. Pets they add themselves start with no lines.
+## A gotcha with the sample pets
+
+The sample pets Blip and Ember bring their own lines, and a pet's own file replaces any key it shares with yours. If your file only says `"*"` the pet's own `"*"` will win and your words will never appear. Write more specific keys such as `"/*"` or `"/blog/*"` or a real path like `"/pricing"`, because the most specific key always wins. You can also remove the `lines` entry for the pet in `index.json` so that only your file is used.
 
 ## Turning speech off
 
-Leave `talk` out of the [features](/docs/features-and-settings) list and the speech bubbles and the speech editor disappear.
+Leave `talk` out of the [features](/docs/features-and-settings) list and the bubbles and the speech editor disappear completely.
+
+## Try it
+
+Open the [playground](/playground) and type your own lines in the box. The preview uses exactly this mechanism and shows you the file it generated.

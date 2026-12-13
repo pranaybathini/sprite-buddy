@@ -1,10 +1,17 @@
 ---
 title: Theming
-description: Match the buddy to your brand with CSS custom properties and parts.
+description: Match the buddy to your brand with plain CSS.
+group: Make it yours
 order: 7
 ---
 
-Set any of these on the element or on a parent.
+A mascot looks wrong when its menu and bubbles clash with the site around it. Sprite Buddy handles this with ordinary CSS, so a designer can change it without touching any JavaScript.
+
+![A dark coffee shop website with a pet that has an orange accent and square corners](/img/ex-brand.png)
+
+## Custom properties
+
+Every colour and the corner radius is a custom property. Set them on the element or on any parent.
 
 ```css
 sprite-buddy, buddy-lab {
@@ -22,18 +29,25 @@ sprite-buddy, buddy-lab {
 sprite-buddy { --buddy-offset: 24px; --buddy-z: 50; }
 ```
 
-Setting a colour pins it in both light and dark, so scope dark values under your own dark selector.
+One detail is worth knowing. Setting a colour pins it in both light and dark, so if your site has a dark mode you should set the dark values under your own dark selector.
 
 ## Light and dark
 
-The `theme` attribute accepts `light` or `dark`. Without it the buddy follows the page. It looks for a `dark` class or `data-theme` on `<html>` and then its `color-scheme` and then its background colour.
+By default the buddy follows the page. It looks for a `dark` class or a `data-theme` attribute on the root element and then at the page `color-scheme` and finally at the page background colour. If you want to force a look set `theme="light"` or `theme="dark"`.
 
-## Parts
+## Parts for the rest
 
-For deeper changes use `::part()`. The buddy exposes `pet`, `sprite`, `bubble`, `panel`, `tool` and `back`. The lab exposes `stage`, `pets`, `picker`, `upload` and `settings`.
+When a property is not enough the buddy exposes named parts that you can style with `::part()`.
+
+| Element | Parts |
+|---|---|
+| `<sprite-buddy>` | `pet` and `sprite` and `bubble` and `panel` and `tool` and `back` |
+| `<buddy-lab>` | `stage` and `pets` and `picker` and `upload` and `settings` |
 
 ```css
 sprite-buddy::part(bubble) { font-family: Georgia, serif; }
 ```
 
-The [brand mascot example](/examples#brand) shows an orange accent with square corners on a dark page.
+## When colours are not enough
+
+If you can draw a pet you can make your own, because the buddy plays the Codex pet format. The next sections show how to [draw one](/docs/make-your-own-pet) and what the [format](/docs/pet-format) looks like.

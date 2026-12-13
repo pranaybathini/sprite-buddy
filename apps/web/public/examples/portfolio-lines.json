@@ -1,8 +1,8 @@
 {
-  "*": [
-    "Welcome to my corner of the internet. The projects are just below.",
-    "I read every message, so say hello.",
-    "This page took longer to write than to read, which is the right way round."
+  "/demo/portfolio": [
+    "Ada builds calm software. Scroll down for the proof.",
+    "The Tidemark project is my favourite, so start there.",
+    "I read every message, so say hello at the bottom."
   ],
   "idle": ["Still here. The best project is usually the last one on the page."]
 }

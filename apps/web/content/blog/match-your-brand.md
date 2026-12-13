@@ -1,39 +1,45 @@
 ---
-title: Match Sprite Buddy to your brand
-description: Colours and corners with custom properties, and deeper changes with CSS parts.
+title: Make the pet look like it belongs to your brand
+description: Colours and corners with plain CSS and deeper changes with CSS parts.
 date: 2026-12-13
+order: 5
+cover: /img/ex-brand.png
 ---
 
-A mascot looks wrong when its menu and speech bubbles clash with the site around them. Sprite Buddy handles this with ordinary CSS rather than a configuration object, so a designer can change it without touching JavaScript.
+A friendly mascot can still look out of place. If your site is a warm dark brown and the pet menu is bright white it will feel like it was pasted on from somewhere else. The fix should not need a developer to read a manual.
 
-## Custom properties
+## Colours are just CSS
 
-Every colour and the corner radius is a custom property you can set on the element or on any parent.
+Every colour in the pet menu and the settings page is a CSS custom property. A custom property is a named value that starts with two dashes and can be changed from your stylesheet.
 
 ```css
 sprite-buddy {
-  --buddy-accent: #f97316;
+  --buddy-accent: #ff7a3d;
   --buddy-on-accent: #1a0a00;
   --buddy-radius: 4px;
 }
 ```
 
-One detail is worth knowing. Setting a colour pins it in both light and dark, so if your site has a dark mode you should scope the dark values under your own dark selector.
+Those three lines gave the coffee shop example an orange accent and square corners. Setting them on a parent element works too, which is handy when you want the whole page to use the same values.
 
-## Light and dark
+![A dark coffee roaster site with an orange accented pet](/img/ex-brand.png)
 
-By default the buddy follows the page. It checks for a `dark` class or a `data-theme` attribute on the root element and then the page's `color-scheme` and finally its background colour. When you want to force a look you can set `theme="light"` or `theme="dark"`.
+## One thing to remember
 
-## Parts for the rest
+When you set a colour it is pinned in both light and dark. If your site has a dark mode set the dark values under your own dark selector, so each mode gets the colours that suit it.
 
-When a property is not enough the buddy exposes named parts, which are `pet`, `sprite`, `bubble`, `panel`, `tool` and `back`. The lab exposes `stage`, `pets`, `picker`, `upload` and `settings`.
+## Light and dark without effort
+
+The pet looks at your page to decide which mode it is in. It checks for a `dark` class or a `data-theme` attribute and then at your colour scheme and finally at the page background. If it guesses wrong you can force it with `theme="dark"`.
+
+## When a property is not enough
+
+For deeper changes the pet exposes named parts. A part is a piece of its inside that you can style from the outside with `::part()`.
 
 ```css
 sprite-buddy::part(bubble) { font-family: Georgia, serif; }
 ```
 
-## Your own pet
+## The pet itself
 
-Colours only go so far for a brand mascot. If you can draw a pet you can use it, because the buddy plays the Codex pet format and a sheet is a transparent image with a `pet.json` beside it. The [pet format docs](/docs/pet-format) list the sizes. I also wrote about the whole process on my main site in [Add a Codex pet to your website](https://pranaybathini.com/blog/add-codex-pet-to-your-website).
-
-The [brand mascot example](/examples#brand) shows the result on a dark page.
+Colours only go so far for a brand mascot. If you can draw you can replace the pet entirely, and [Make your own pet](/blog/make-your-own-pet) tells that story. The full list of properties and parts is in the [theming docs](/docs/theming).

@@ -1,51 +1,64 @@
 ---
 title: Attributes and methods
-description: Everything the sprite-buddy element accepts, its methods, events and states.
-order: 3
+description: Everything the element accepts and every event it can send.
+group: Reference
+order: 11
 ---
 
-## Attributes of `<sprite-buddy>`
+This page is a reference, so it is meant to be searched and not read from top to bottom. If you are new start with [Getting started](/docs/getting-started).
+
+## Attributes of sprite-buddy
 
 | Attribute | Meaning | Default |
 |---|---|---|
-| `pets` | A pet list (`index.json`), a pet folder or a `pet.json` URL | `/pets/index.json` (script tag build uses the sample pet) |
+| `pets` | A pet list (`index.json`) or a pet folder or a `pet.json` URL | `/pets/index.json` |
 | `pet` | Id of the starting pet | first in the list |
-| `size` | `S`, `M` or `L` | `M` |
+| `size` | `S` or `M` or `L` | `M` |
 | `wander` | Stroll around now and then | off |
 | `lines` | URL of a speech lines file used for every pet | none |
-| `sitemap` | A sitemap whose pages are offered in the page search and the speech editor | none |
-| `search-index` | URL of a JSON list of search results `{ path, title, hint }` | none |
-| `features` | What to offer at all, as a list of names. Left out, everything is on | all |
-| `lab-url` | Link to your settings page, shown in the menu | none |
-| `hide-on` | Comma separated paths to stay away from, such as `/checkout*,/play` | none |
+| `sitemap` | A sitemap whose pages feed the page search | none |
+| `search-index` | URL of a JSON list of search results | none |
+| `features` | What to offer at all as a list of names | all |
+| `lab-url` | Link to your settings page shown in the menu | none |
+| `hide-on` | Comma separated paths to stay away from such as `/checkout*` | none |
 | `inline` | Sit in the page flow instead of floating | off |
 | `theme` | `light` or `dark` | follows the page |
 
-A visitor's own choices override `pet`, `size` and `wander`. That is why the [playground](/playground) saves its controls the way the menu would.
+A visitor's own choices override `pet` and `size` and `wander`. That is why the playground saves its controls the same way the menu would.
+
+## Floating and inline
+
+By default the pet floats in the bottom right corner and visitors can drag it. With `inline` it sits where you put it in the page flow and cannot be dragged. Use inline for a small decorative pet inside an article.
 
 ## Methods
 
-`play(state, ms?)` plays an animation and `say(text, ms?)` shows a speech bubble. `hide()` and `show()` hide the pet and bring it back.
-
 ```js
 const buddy = document.querySelector('sprite-buddy');
-buddy.addEventListener('buddy-click', () => openMySearch());
-buddy.play('review');
-buddy.say('Saved!');
+buddy.play('review');   // play an animation
+buddy.say('Saved!');    // show a speech bubble
+buddy.hide();           // hide the pet
+buddy.show();           // bring it back
 ```
+
+`play(state, ms?)` and `say(text, ms?)` take an optional time in milliseconds.
 
 ## Events
 
-`buddy-click` and `buddy-change` carry `detail.pet`. `buddy-error` carries `detail.error`. `buddy-navigate` carries `detail.path` and can be cancelled with `preventDefault()` so a single page app can route the visitor itself.
+| Event | Detail |
+|---|---|
+| `buddy-click` | `detail.pet` |
+| `buddy-change` | `detail.pet` |
+| `buddy-error` | `detail.error` |
+| `buddy-navigate` | `detail.path` and it can be cancelled |
+
+```js
+buddy.addEventListener('buddy-click', () => openMySearch());
+```
 
 ## Animation states
 
-`idle`, `runRight`, `runLeft`, `wave`, `jump` (plays once), `failed`, `waiting`, `running` and `review`.
+`idle` and `runRight` and `runLeft` and `wave` and `jump` (plays once) and `failed` and `waiting` and `running` and `review`.
 
-## What visitors can do
+## Attributes of buddy-lab
 
-Visitors can drag the pet and move it with the arrow keys (Shift for bigger steps and Home for the corner). Alt and H hides it or brings it back and Alt and C sends it to its corner from anywhere on the page. They can also change the pet and its size and toggle behaviour and change what it says per pet and per page.
-
-## Attributes of `<buddy-lab>`
-
-The settings page accepts `pets`, `pet`, `size`, `wander`, `lines` and `theme`. Give it the same values as your buddy. It has no page title of its own, so add your own heading. You can see it running on the [settings page](/lab) of this site.
+The settings page accepts `pets` and `pet` and `size` and `wander` and `lines` and `theme`. Give it the same values as your buddy. It has no page title of its own so add your own heading. See it on the [settings page](/lab) of this site.
