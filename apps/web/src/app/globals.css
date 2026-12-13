@@ -1,0 +1,407 @@
+@import 'tailwindcss';
+
+/*
+ * Sprite Buddy site. A sticker-and-ink look: flat colour, one dark outline, a hard offset shadow and a pixel font for small labels.
+ * Three themes set on <html data-theme>. Light is the default.
+ */
+:root {
+  color-scheme: light;
+  --bg: #fbf6e8;
+  --surface: #fffdf5;
+  --surface-2: #f0e8d0;
+  --line: rgb(28 27 23 / 0.14);
+  --edge: #1c1b17;
+  --fg: #1c1b17;
+  --fg-muted: #4f4b40;
+  --fg-subtle: #625c4d;
+  --accent: #0a7364;
+  --accent-hover: #085f53;
+  --accent-soft: rgb(14 138 120 / 0.12);
+  --accent-fg: #ffffff;
+  --pop: #c2410c;
+  --pop-soft: rgb(255 122 69 / 0.16);
+  --hard: 4px 4px 0 #1c1b17;
+  --code-bg: #14201b;
+  --code-fg: #e8efe9;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1411;
+  --surface: #161f1a;
+  --surface-2: #202c26;
+  --line: rgb(255 255 255 / 0.12);
+  --edge: rgb(255 255 255 / 0.28);
+  --fg: #edf3ea;
+  --fg-muted: #b3bdb0;
+  --fg-subtle: #8a9588;
+  --accent: #54d6bd;
+  --accent-hover: #7ae3cf;
+  --accent-soft: rgb(84 214 189 / 0.14);
+  --accent-fg: #052119;
+  --pop: #ff9a6b;
+  --pop-soft: rgb(255 154 107 / 0.16);
+  --hard: 4px 4px 0 rgb(0 0 0 / 0.65);
+  --code-bg: #0a100d;
+  --code-fg: #e8efe9;
+}
+:root[data-theme='paper'] {
+  color-scheme: light;
+  --bg: #eadcb9;
+  --surface: #f5ead0;
+  --surface-2: #dfcea5;
+  --line: rgb(60 40 10 / 0.2);
+  --edge: #3a2a12;
+  --fg: #2a1f0e;
+  --fg-muted: #54442a;
+  --fg-subtle: #766541;
+  --accent: #1f6b57;
+  --accent-hover: #17574a;
+  --accent-soft: rgb(31 107 87 / 0.14);
+  --accent-fg: #f6f0dc;
+  --pop: #c4521f;
+  --pop-soft: rgb(196 82 31 / 0.16);
+  --hard: 4px 4px 0 #3a2a12;
+  --code-bg: #2b2112;
+  --code-fg: #f1e8d0;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-pop: var(--pop);
+  --color-pop-soft: var(--pop-soft);
+  --color-code: var(--code-bg);
+  --color-code-fg: var(--code-fg);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: var(--font-pixel), ui-monospace, monospace;
+  --shadow-hard: var(--hard);
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+body {
+  font-family: var(--font-sans);
+  transition: background-color 0.25s;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Tailwind resets the pointer. Everything you can click gets the hand back. */
+button,
+[role='button'],
+[role='tab'],
+a[href],
+summary,
+select,
+label[for],
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'],
+[aria-pressed],
+[aria-selected] {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+@layer components {
+/* Sticker pieces: outline, hard shadow, a small lift on hover and a press on click. */
+.sticker {
+  border: 2px solid var(--edge);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--hard);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0 1.4rem;
+  border: 2px solid var(--edge);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 650;
+  box-shadow: 3px 3px 0 var(--edge);
+  transition:
+    transform 0.14s,
+    box-shadow 0.14s,
+    background-color 0.14s;
+}
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--edge);
+}
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--edge);
+}
+.btn-quiet {
+  background: var(--surface);
+  color: var(--fg);
+}
+.btn-pop {
+  background: var(--pop);
+  color: #1c1208;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    background-color 0.12s,
+    transform 0.12s;
+}
+.chip:hover {
+  background: var(--surface-2);
+}
+.chip[aria-pressed='true'],
+.chip[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.pixel {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  color: var(--accent);
+}
+}
+
+/* Long-form docs and posts. */
+.prose-site {
+  max-width: 68ch;
+  color: var(--fg-muted);
+  line-height: 1.8;
+  font-size: 1.0625rem;
+}
+.prose-site > :first-child {
+  margin-top: 0;
+}
+.prose-site h2 {
+  margin: 3rem 0 0.8rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  color: var(--fg);
+  scroll-margin-top: 5.5rem;
+}
+.prose-site h3 {
+  margin: 2rem 0 0.5rem;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--fg);
+  scroll-margin-top: 5.5rem;
+}
+.prose-site p,
+.prose-site ul,
+.prose-site ol,
+.prose-site table,
+.prose-site blockquote,
+.prose-site .code-block {
+  margin: 1.1rem 0;
+}
+.prose-site ul {
+  padding-left: 1.3rem;
+  list-style: disc;
+}
+.prose-site ol {
+  padding-left: 1.3rem;
+  list-style: decimal;
+}
+.prose-site li {
+  margin: 0.45rem 0;
+}
+.prose-site li::marker {
+  color: var(--accent);
+}
+.prose-site strong {
+  color: var(--fg);
+  font-weight: 700;
+}
+.prose-site a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.prose-site a:hover {
+  color: var(--accent);
+}
+.prose-site :not(pre) > code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.875em;
+  padding: 0.12em 0.42em;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--fg);
+}
+.prose-site table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.prose-site th,
+.prose-site td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 1rem 0.65rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+.prose-site th {
+  color: var(--fg);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.prose-site blockquote {
+  border-left: 4px solid var(--pop);
+  padding: 0.2rem 0 0.2rem 1.1rem;
+  color: var(--fg);
+  font-size: 1.1rem;
+}
+.prose-site figure:not(.code-block) a {
+  display: block;
+}
+.prose-site figure:not(.code-block) img {
+  transition: transform 0.2s;
+}
+.prose-site figure:not(.code-block) a:hover img {
+  transform: scale(1.01);
+}
+
+/* Code. The block is always dark so the colours stay the same in every theme. */
+.code-block pre {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+.hljs {
+  color: var(--code-fg);
+  background: none;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #8aa39a;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  color: #ff9d6c;
+}
+.hljs-string,
+.hljs-template-variable,
+.hljs-addition,
+.hljs-regexp {
+  color: #9be8c4;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property {
+  color: #ffd479;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  color: #82cdf7;
+}
+.hljs-name,
+.hljs-tag,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: #7fd6ff;
+}
+.hljs-built_in,
+.hljs-type,
+.hljs-class .hljs-title {
+  color: #f6b7e0;
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable,
+.hljs-params {
+  color: #ffd479;
+}
+.hljs-meta {
+  color: #b7b3a2;
+}
+.hljs-deletion {
+  color: #ff9b9b;
+}
+.hljs-punctuation,
+.hljs-operator {
+  color: #c8d2cb;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.bob {
+  animation: bob 3.6s ease-in-out infinite;
+}

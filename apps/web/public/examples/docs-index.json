@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "path": "/demo/docs", "title": "Welcome", "hint": "What Fieldnote is" },
+    { "path": "/demo/docs/install", "title": "Install", "hint": "Add it to a project" },
+    { "path": "/demo/docs/config", "title": "Configuration", "hint": "Every option in one file" },
+    { "path": "/demo/docs/deploy", "title": "Deploy", "hint": "Put your docs online" }
+  ]
+}

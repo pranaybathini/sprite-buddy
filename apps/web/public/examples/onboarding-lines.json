@@ -1,0 +1,7 @@
+{
+  "/demo/app": ["Welcome to Ledgerly. Your unpaid invoices are the orange bar.", "Press N on any page to start a new invoice."],
+  "/demo/app/billing": ["Invoices live here. Tap one to send a reminder.", "Overdue invoices are sorted to the top."],
+  "/demo/app/team": ["Invite a teammate with the button on the right.", "Admins can see billing. Everyone else cannot."],
+  "*": ["Need a hand? Click me."],
+  "idle": ["Your draft saves itself, so close the tab whenever you like."]
+}
