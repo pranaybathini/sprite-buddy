@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { SpriteBuddy } from 'sprite-buddy/react'
 
 const PAGES: Record<string, { title: string; body: string; code: string }> = {
-  '': { title: 'Welcome to Fieldnote', body: 'Fieldnote turns a folder of markdown into a fast documentation site. Press Ctrl or Cmd and K, or tap the magnifier under the pet, to jump to any page.', code: 'npx fieldnote init' },
+  '': { title: 'Welcome to Fieldnote', body: 'Fieldnote turns a folder of markdown into a fast documentation site. Press Ctrl or Cmd and K, or tap the magnifier under the buddy, to jump to any page.', code: 'npx fieldnote init' },
   install: { title: 'Install', body: 'Add Fieldnote to a project with one command. It needs Node 20 or newer and creates a docs folder if you do not have one.', code: 'npm install fieldnote\nnpx fieldnote init' },
   config: { title: 'Configuration', body: 'Everything lives in one file. Change the title and the sidebar order here and the site rebuilds in under a second.', code: '{\n  "title": "My docs",\n  "sidebar": ["install", "config", "deploy"]\n}' },
   deploy: { title: 'Deploy', body: 'Build the site and upload the output folder to any static host. There is no server to run.', code: 'npx fieldnote build\nnpx fieldnote deploy' },

@@ -1,11 +1,11 @@
 ---
 title: Command line
 description: Every command the sprite-buddy tool understands.
-group: Pets
+group: Buddies
 order: 10
 ---
 
-The package ships a command line tool so you rarely edit pet files by hand. Run each command from the root folder of your project.
+The package ships a command line tool so you rarely edit buddy files by hand. Run each command from the root folder of your project.
 
 ## init
 
@@ -13,7 +13,7 @@ The package ships a command line tool so you rarely edit pet files by hand. Run 
 npx sprite-buddy init
 ```
 
-Detects your framework and copies the sample pet and makes a settings page. It adds the buddy to your layout after showing you the lines and asking. It never overwrites a file and `--dry-run` shows the plan without doing it.
+Detects your framework and copies the sample buddy and makes a settings page. It adds the buddy to your layout after showing you the lines and asking. It never overwrites a file and `--dry-run` shows the plan without doing it.
 
 ## add
 
@@ -22,7 +22,7 @@ npx sprite-buddy add ~/.codex/pets/<name>
 npx sprite-buddy add node_modules/sprite-buddy/assets/ember
 ```
 
-Copies a pet folder into `public/pets/` and lists it in `index.json`. If you install `sharp` with `npm install -D sharp` it also shrinks the sheet and records the frame counts, so browsers load the pet faster.
+Copies a buddy folder into `public/pets/` and lists it in `index.json`. If you install `sharp` with `npm install -D sharp` it also shrinks the sheet and records the frame counts, so browsers load the buddy faster.
 
 ## list and remove
 
@@ -31,7 +31,7 @@ npx sprite-buddy list
 npx sprite-buddy remove <id>
 ```
 
-`list` shows the pets that are registered and `remove` takes one out.
+`list` shows the buddies that are registered and `remove` takes one out.
 
 ## inspect
 
@@ -39,13 +39,13 @@ npx sprite-buddy remove <id>
 npx sprite-buddy inspect ~/.codex/pets/<name>
 ```
 
-Checks a pet folder without copying it. This is the quickest way to find out why a pet looks wrong.
+Checks a buddy folder without copying it. This is the quickest way to find out why a buddy looks wrong.
 
 ## Options
 
 | Option | What it does |
 |---|---|
-| `--dir` | Where the pets folder lives |
+| `--dir` | Where the buddies folder lives |
 | `--cwd` | Run as if you were in another folder |
-| `--force` | Replace a pet that already exists |
+| `--force` | Replace a buddy that already exists |
 | `--dry-run` | Show what would happen and change nothing |

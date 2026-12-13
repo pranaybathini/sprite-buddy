@@ -6,7 +6,7 @@ const STATES: [PetState, string][] = [
   ['idle', 'Idle'], ['runRight', 'Run right'], ['runLeft', 'Run left'], ['wave', 'Wave'], ['jump', 'Jump'], ['failed', 'Oops'], ['waiting', 'Waiting'], ['running', 'Busy'], ['review', 'Reviewing'],
 ]
 
-/** Every animation row of a pet's spritesheet, playing live. Built with the package's own PetPlayer. */
+/** Every animation row of a buddy's spritesheet, playing live. Built with the package's own PetPlayer. */
 export function StateStrip({ width = 88 }: { width?: number }) {
   const [petId, setPetId] = useState('blip')
   const cells = useRef<(HTMLDivElement | null)[]>([])
@@ -14,11 +14,11 @@ export function StateStrip({ width = 88 }: { width?: number }) {
     let alive = true
     const players: PetPlayer[] = []
     loadPet(`/pets/${petId}`)
-      .then((pet) => {
+      .then((buddy) => {
         if (!alive) return
         STATES.forEach(([state], i) => {
           const el = cells.current[i]
-          if (el) players.push(new PetPlayer(el, pet, { width, state }))
+          if (el) players.push(new PetPlayer(el, buddy, { width, state }))
         })
       })
       .catch(() => {})
@@ -29,7 +29,7 @@ export function StateStrip({ width = 88 }: { width?: number }) {
   }, [petId, width])
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Pet">
+      <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Buddy">
         {[['blip', 'Blip'], ['ember', 'Ember']].map(([id, n]) => (
           <button key={id} type="button" className="chip" aria-pressed={petId === id} onClick={() => setPetId(id!)}>{n}</button>
         ))}

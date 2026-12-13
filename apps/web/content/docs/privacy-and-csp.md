@@ -9,11 +9,11 @@ Sprite Buddy has no server, which is the reason it can be private by default. Ev
 
 ## What is stored
 
-What a visitor chooses and any pet they upload stay in their own browser storage. Nothing is sent anywhere and the package has no accounts. If you need either you can serve the files from your own backend and read the events the element emits.
+What a visitor chooses and any buddy they upload stay in their own browser storage. Nothing is sent anywhere and the package has no accounts. If you need either you can serve the files from your own backend and read the events the element emits.
 
 ## Content security policy
 
-The package has no inline styles and no runtime dependencies, which means it works under a strict content security policy. The one addition is `img-src blob:`, and it is only needed for pets that visitors upload.
+The package has no inline styles and no runtime dependencies, which means it works under a strict content security policy. The one addition is `img-src blob:`, and it is only needed for buddies that visitors upload.
 
 ```text
 Content-Security-Policy: default-src 'self'; img-src 'self' blob:
@@ -25,4 +25,4 @@ The one-file browser build is about 30 KB gzipped.
 
 ## Clearing everything
 
-A visitor can reset every setting from the buddy menu. Pets they uploaded are kept until they clear the site data of their browser.
+A visitor can reset every setting from the buddy menu. Buddies they uploaded are kept until they clear the site data of their browser.

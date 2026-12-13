@@ -8,8 +8,8 @@ const ALL = ['search', 'talk', 'pets', 'upload', 'size', 'wander', 'look', 'hide
 const WHAT: Record<string, string> = {
   search: 'Ctrl or Cmd and K page search',
   talk: 'Speech bubbles',
-  pets: 'Choose a different pet',
-  upload: 'Upload their own pet',
+  pets: 'Choose a different buddy',
+  upload: 'Upload their own buddy',
   size: 'S, M and L size buttons',
   wander: 'Wander switch',
   look: 'Eyes follow the cursor',
@@ -58,7 +58,7 @@ export function Playground() {
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
       <form onSubmit={(e) => e.preventDefault()} className="sticker grid min-w-0 gap-6 p-6">
         <fieldset>
-          <legend className={label}>1 · Pick a pet</legend>
+          <legend className={label}>1 · Pick a buddy</legend>
           <div className="flex gap-2">
             {[['blip', 'Blip'], ['ember', 'Ember']].map(([id, n]) => (
               <button key={id} type="button" className="chip" aria-pressed={o.pet === id} onClick={() => set('pet', id!)}>{n}</button>
@@ -91,7 +91,7 @@ export function Playground() {
         </div>
         <fieldset>
           <legend className={label}>5 · Colours</legend>
-          <p className="mb-3 text-sm leading-6 text-fg-muted">The accent colours the buttons and switches inside the pet menu. Click the pet in the preview to open it.</p>
+          <p className="mb-3 text-sm leading-6 text-fg-muted">The accent colours the buttons and switches inside the buddy menu. Click the buddy in the preview to open it.</p>
           <div className="flex flex-wrap items-center gap-2">
             {ACCENTS.map(([n, hex]) => (
               <button key={hex} type="button" aria-label={`${n} accent`} aria-pressed={o.accent === hex} onClick={() => set('accent', hex!)} className={`size-9 rounded-lg border-2 ${o.accent === hex ? 'border-edge shadow-[3px_3px_0_var(--edge)]' : 'border-transparent'}`} style={{ background: hex }} />
@@ -106,7 +106,7 @@ export function Playground() {
         <BrowserFrame url="lantern-journal.example/shop-story">
           <iframe ref={frame} src="/demo/playground" title="Live preview with a real draggable buddy" className="block h-[560px] w-full border-0 bg-bg" onLoad={() => { ready.current = true; post({ type: 'sb-options', options: o }) }} />
         </BrowserFrame>
-        <p className="text-sm leading-6 text-fg-muted">This is a real page with the real buddy on it. Drag the pet around, click it for a line and open its menu. Everything you change on the left updates it.</p>
+        <p className="text-sm leading-6 text-fg-muted">This is a real page with the real buddy on it. Drag the buddy around, click it for a line and open its menu. Everything you change on the left updates it.</p>
         <div className="grid gap-3">
           <div className="flex gap-2">
             {([['html', 'HTML'], ['react', 'React'], ['css', 'CSS']] as const).map(([id, l]) => <button key={id} type="button" className="chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{l}</button>)}

@@ -61,7 +61,7 @@ export function PlaygroundTarget() {
     <div ref={host} style={style} className={`min-h-screen font-serif ${dark ? 'bg-[#15171a] text-[#e8e6e1]' : 'bg-[#fbfaf7] text-[#23201b]'}`}>
       <header className={`mx-auto flex max-w-2xl items-center justify-between px-6 py-6 font-sans text-sm ${dark ? 'text-[#9a968d]' : 'text-[#7a746a]'}`}>
         <span className="font-semibold">Lantern Journal</span>
-        <span>Drag the pet anywhere on this page</span>
+        <span>Drag the buddy anywhere on this page</span>
       </header>
       <article className="mx-auto max-w-2xl px-6 pb-48">
         <h1 className="text-4xl leading-tight tracking-tight">A small shop that taught me to ship slowly</h1>

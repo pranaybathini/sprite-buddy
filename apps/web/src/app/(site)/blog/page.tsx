@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
       <p className="pixel text-sm text-accent">Blog</p>
-      <h1 className="mt-2 max-w-3xl font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.02] font-bold tracking-tight">Stories about a small pet on the web.</h1>
+      <h1 className="mt-2 max-w-3xl font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.02] font-bold tracking-tight">Stories about a small buddy on the web.</h1>
       <p className="mt-4 max-w-[58ch] text-lg leading-8 text-fg-muted">Each post follows one idea from the start and explains the words as it goes, so you do not need to know anything about web components to follow along.</p>
       {first && (
         <Link href={`/blog/${first.slug}`} className="sticker group mt-12 grid overflow-hidden transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 lg:grid-cols-[1.1fr_0.9fr]">

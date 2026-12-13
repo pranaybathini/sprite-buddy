@@ -3,22 +3,22 @@ title: What stays in the visitor's browser
 description: Sprite Buddy has no server, so every choice stays local. Here is what that gives you and how to add settings of your own.
 date: 2026-12-13
 order: 6
-cover: /img/lab.png
+cover: /img/lab.webp
 ---
 
-I did not want adding a pet to a website to mean adding a paragraph to a privacy policy. So I decided early that Sprite Buddy would never need a server of its own.
+I did not want adding a buddy to a website to mean adding a paragraph to a privacy policy. So I decided early that Sprite Buddy would never need a server of its own.
 
 ## Where a choice lives
 
-When a visitor picks a different pet or makes it bigger the choice is written to the storage that their browser keeps for your site. The next visit reads it back. No request leaves their device and nobody else ever sees it.
+When a visitor picks a different buddy or makes it bigger the choice is written to the storage that their browser keeps for your site. The next visit reads it back. No request leaves their device and nobody else ever sees it.
 
-![The settings page with a pet picker and an upload area](/img/lab.png)
+![The settings page with a buddy picker and an upload area](/img/lab.webp)
 
-That also covers pets they upload. The picture is stored on their device and it stays there until they clear their browser data.
+That also covers buddies they upload. The picture is stored on their device and it stays there until they clear their browser data.
 
 ## What it means for you
 
-The package has no runtime dependencies and no accounts. It runs under a strict content security policy with one small allowance. Pets that visitors upload are shown from `blob:` addresses, so a strict policy needs `img-src blob:`.
+The package has no runtime dependencies and no accounts. It runs under a strict content security policy with one small allowance. Buddies that visitors upload are shown from `blob:` addresses, so a strict policy needs `img-src blob:`.
 
 ## You choose what exists
 
@@ -43,4 +43,4 @@ Anyone can edit their own browser storage, so a value outside what you defined i
 
 ## Try the notes app
 
-The [settings example](/examples#settings) is a small notes app that registers two settings. Open its pet menu and change them and watch the values update. The [privacy docs](/docs/privacy-and-csp) cover the rest.
+The [settings example](/examples#settings) is a small notes app that registers two settings. Open its buddy menu and change them and watch the values update. The [privacy docs](/docs/privacy-and-csp) cover the rest.

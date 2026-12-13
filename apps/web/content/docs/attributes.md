@@ -11,11 +11,11 @@ This page is a reference, so it is meant to be searched and not read from top to
 
 | Attribute | Meaning | Default |
 |---|---|---|
-| `pets` | A pet list (`index.json`) or a pet folder or a `pet.json` URL | `/pets/index.json` |
-| `pet` | Id of the starting pet | first in the list |
+| `pets` | A buddy list (`index.json`) or a buddy folder or a `pet.json` URL | `/pets/index.json` |
+| `pet` | Id of the starting buddy | first in the list |
 | `size` | `S` or `M` or `L` | `M` |
 | `wander` | Stroll around now and then | off |
-| `lines` | URL of a speech lines file used for every pet | none |
+| `lines` | URL of a speech lines file used for every buddy | none |
 | `sitemap` | A sitemap whose pages feed the page search | none |
 | `search-index` | URL of a JSON list of search results | none |
 | `features` | What to offer at all as a list of names | all |
@@ -28,7 +28,7 @@ A visitor's own choices override `pet` and `size` and `wander`. That is why the 
 
 ## Floating and inline
 
-By default the pet floats in the bottom right corner and visitors can drag it. With `inline` it sits where you put it in the page flow and cannot be dragged. Use inline for a small decorative pet inside an article.
+By default the buddy floats in the bottom right corner and visitors can drag it. With `inline` it sits where you put it in the page flow and cannot be dragged. Use inline for a small decorative buddy inside an article.
 
 ## Methods
 
@@ -36,7 +36,7 @@ By default the pet floats in the bottom right corner and visitors can drag it. W
 const buddy = document.querySelector('sprite-buddy');
 buddy.play('review');   // play an animation
 buddy.say('Saved!');    // show a speech bubble
-buddy.hide();           // hide the pet
+buddy.hide();           // hide the buddy
 buddy.show();           // bring it back
 ```
 

@@ -10,7 +10,7 @@ const pixel = Pixelify_Sans({ subsets: ['latin'], variable: '--font-pixel', disp
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: 'Sprite Buddy: an animated pet for any website', template: '%s · Sprite Buddy' },
+  title: { default: 'Sprite Buddy, an animated buddy for any website', template: '%s · Sprite Buddy' },
   description: site.description,
   alternates: { canonical: './' },
   openGraph: { type: 'website', siteName: 'Sprite Buddy', title: 'Sprite Buddy', description: site.description, images: ['/img/og.png'] },

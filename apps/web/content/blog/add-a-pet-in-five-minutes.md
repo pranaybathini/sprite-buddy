@@ -1,12 +1,12 @@
 ---
-title: Add a pet to your site in five minutes
-description: A beginner walkthrough from an empty terminal to a pet in the corner of your page.
+title: Add a buddy to your site in five minutes
+description: A beginner walkthrough from an empty terminal to a buddy in the corner of your page.
 date: 2026-12-13
 order: 2
-cover: /img/menu.png
+cover: /img/menu.webp
 ---
 
-This is the story of adding a pet to a small site for the first time. I will not skip the small steps, because those are the ones that trip people up when they are new.
+This is the story of adding a buddy to a small site for the first time. I will not skip the small steps, because those are the ones that trip people up when they are new.
 
 ## The site we start with
 
@@ -32,7 +32,7 @@ The word `npx` runs a tool that comes with a package. This tool looks at your pr
 
 ## What it created for you
 
-It copied a sample pet called Blip into your public folder. It also created a settings page at `/buddy-lab` and it added one element to your layout.
+It copied a sample buddy called Blip into your public folder. It also created a settings page at `/buddy-lab` and it added one element to your layout.
 
 ```html
 <sprite-buddy pets="/pets/index.json" lab-url="/buddy-lab"></sprite-buddy>
@@ -40,16 +40,16 @@ It copied a sample pet called Blip into your public folder. It also created a se
 
 ## Look at it
 
-Start your site the way you normally do. The pet should be standing in the corner. Click it and a small menu opens above it.
+Start your site the way you normally do. The buddy should be standing in the corner. Click it and a small menu opens above it.
 
-![The pet menu open, with a pet picker and size buttons](/img/menu.png)
+![The buddy menu open, with a buddy picker and size buttons](/img/menu.webp)
 
-Open `/buddy-lab` and you will see the settings page that your visitors can use. Try dropping a spritesheet there and the new pet appears straight away.
+Open `/buddy-lab` and you will see the settings page that your visitors can use. Try dropping a spritesheet there and the new buddy appears straight away.
 
 ## If something looks wrong
 
-The most common problem is a path. The pet files live in `public/pets` and the element points at `/pets/index.json`, so both have to agree. The [troubleshooting page](/docs/troubleshooting) lists the other common causes.
+The most common problem is a path. The buddy files live in `public/pets` and the element points at `/pets/index.json`, so both have to agree. The [troubleshooting page](/docs/troubleshooting) lists the other common causes.
 
 ## Where next
 
-You now have a pet that waves and can be dragged. The next small step is to make it talk. That is a single JSON file and the story of how it works is in [Give your pet a voice](/blog/give-your-pet-a-voice).
+You now have a buddy that waves and can be dragged. The next small step is to make it talk. That is a single JSON file and the story of how it works is in [Give your buddy a voice](/blog/give-your-pet-a-voice).

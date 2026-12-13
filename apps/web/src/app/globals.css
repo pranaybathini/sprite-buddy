@@ -13,12 +13,12 @@
   --edge: #1c1b17;
   --fg: #1c1b17;
   --fg-muted: #4f4b40;
-  --fg-subtle: #756f60;
-  --accent: #0e8a78;
-  --accent-hover: #0b7566;
+  --fg-subtle: #625c4d;
+  --accent: #0a7364;
+  --accent-hover: #085f53;
   --accent-soft: rgb(14 138 120 / 0.12);
   --accent-fg: #ffffff;
-  --pop: #ff7a45;
+  --pop: #c2410c;
   --pop-soft: rgb(255 122 69 / 0.16);
   --hard: 4px 4px 0 #1c1b17;
   --code-bg: #14201b;
@@ -130,7 +130,8 @@ label[for],
 input[type='checkbox'],
 input[type='radio'],
 input[type='range'],
-[aria-pressed] {
+[aria-pressed],
+[aria-selected] {
   cursor: pointer;
 }
 button:disabled,
@@ -198,7 +199,8 @@ button:disabled,
 .chip:hover {
   background: var(--surface-2);
 }
-.chip[aria-pressed='true'] {
+.chip[aria-pressed='true'],
+.chip[aria-selected='true'] {
   background: var(--accent);
   color: var(--accent-fg);
 }

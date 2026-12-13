@@ -5,7 +5,7 @@ group: Start here
 order: 3
 ---
 
-The setup command handles the common cases, yet it helps to know what it does so you can place the pet exactly where you want it. The idea is the same everywhere. You load the package once and then put the `<sprite-buddy>` element in a layout that appears on every page.
+The setup command handles the common cases, yet it helps to know what it does so you can place the buddy exactly where you want it. The idea is the same everywhere. You load the package once and then put the `<sprite-buddy>` element in a layout that appears on every page.
 
 ## React and Next.js
 
@@ -48,7 +48,7 @@ Both work the same way as Vite. Vue needs one extra step because its compiler wa
 
 ## Using the player on its own
 
-If all you want is to draw a pet inside your own element without the floating companion there is a small player.
+If all you want is to draw a buddy inside your own element without the floating companion there is a small player.
 
 ```ts
 import { loadPet, PetPlayer } from 'sprite-buddy';

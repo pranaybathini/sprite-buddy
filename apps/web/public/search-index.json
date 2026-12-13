@@ -2,15 +2,15 @@
   "entries": [
     { "path": "/playground", "title": "Playground", "hint": "Change every option and copy the code" },
     { "path": "/examples", "title": "Examples", "hint": "Six ways sites use a buddy" },
-    { "path": "/lab", "title": "Settings page", "hint": "Pick a pet, upload your own, edit what it says" },
+    { "path": "/lab", "title": "Settings page", "hint": "Pick a buddy, upload your own, edit what it says" },
     { "path": "/docs/getting-started", "title": "Getting started", "hint": "Install and add the buddy" },
     { "path": "/docs/frameworks", "title": "Frameworks", "hint": "Next.js, Astro, Vite, Vue, plain HTML" },
     { "path": "/docs/attributes", "title": "Attributes and methods", "hint": "Everything the element accepts" },
-    { "path": "/docs/speech-lines", "title": "Speech lines", "hint": "What the pet says on each page" },
+    { "path": "/docs/speech-lines", "title": "Speech lines", "hint": "What the buddy says on each page" },
     { "path": "/docs/page-search", "title": "Page search", "hint": "Ctrl or Cmd and K" },
     { "path": "/docs/features-and-settings", "title": "Features and settings", "hint": "Choose what visitors get" },
     { "path": "/docs/theming", "title": "Theming", "hint": "CSS properties and parts" },
-    { "path": "/docs/pet-format", "title": "Pet format", "hint": "Codex pets and the sheet layout" },
+    { "path": "/docs/pet-format", "title": "Buddy format", "hint": "Codex pets and the sheet layout" },
     { "path": "/docs/privacy-and-csp", "title": "Privacy and CSP", "hint": "What stays in the browser" },
     { "path": "/blog", "title": "Blog", "hint": "One short post per feature" }
   ]

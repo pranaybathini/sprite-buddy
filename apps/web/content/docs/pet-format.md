@@ -1,13 +1,13 @@
 ---
-title: Pet format
+title: Buddy format
 description: What a spritesheet is and exactly how a Codex pet is laid out.
-group: Pets
+group: Buddies
 order: 8
 ---
 
-Sprite Buddy plays Codex pets, so a pet you already have in `~/.codex/pets/` works on your site as it is. A pet is a folder with two files, a `pet.json` that describes it and a transparent spritesheet in WebP or PNG.
+Sprite Buddy plays Codex pets, so a buddy you already have in `~/.codex/pets/` works on your site as it is. A buddy is a folder with two files, a `pet.json` that describes it and a transparent spritesheet in WebP or PNG.
 
-![A spritesheet with its nine animation rows labelled](/img/spritesheet-explained.png)
+![A spritesheet with its nine animation rows labelled](/img/spritesheet-explained.webp)
 
 ## Reading the picture
 
@@ -33,7 +33,7 @@ The sheet is a grid with eight columns. Each row holds one animation and a row c
 | Grid | 8 x 9 cells of 192 x 208 | 8 x 11 |
 | Extra rows | none | 16 look directions, clockwise from up |
 
-Version 2 adds two rows of look directions so the pet can turn its head toward your cursor.
+Version 2 adds two rows of look directions so the buddy can turn its head toward your cursor.
 
 ## The description file
 
@@ -51,10 +51,10 @@ An optional list called `frameCounts` holds nine numbers that say how many frame
 
 ## Good to know
 
-- Pets hosted on another domain need CORS headers on `pet.json` and on the sheet.
-- A strict content security policy needs `img-src blob:` for pets that visitors upload.
-- Uploaded pets live in that browser's storage, so clearing site data removes them.
+- Buddies hosted on another domain need CORS headers on `pet.json` and on the sheet.
+- A strict content security policy needs `img-src blob:` for buddies that visitors upload.
+- Uploaded buddies live in that browser's storage, so clearing site data removes them.
 
 ## Licensing
 
-The code is MIT. Blip and Ember are original to this project and released as CC0. No other pets are included. Pets that are based on existing characters belong to their rights holders, so check that you may use a pet before you put it on your site.
+The code is MIT. Blip and Ember are original to this project and released as CC0. No other buddies are included. Buddies that are based on existing characters belong to their rights holders, so check that you may use a buddy before you put it on your site.

@@ -7,7 +7,7 @@ order: 7
 
 A mascot looks wrong when its menu and bubbles clash with the site around it. Sprite Buddy handles this with ordinary CSS, so a designer can change it without touching any JavaScript.
 
-![A dark coffee shop website with a pet that has an orange accent and square corners](/img/ex-brand.png)
+![A dark coffee shop website with a buddy that has an orange accent and square corners](/img/ex-brand.webp)
 
 ## Custom properties
 
@@ -50,4 +50,4 @@ sprite-buddy::part(bubble) { font-family: Georgia, serif; }
 
 ## When colours are not enough
 
-If you can draw a pet you can make your own, because the buddy plays the Codex pet format. The next sections show how to [draw one](/docs/make-your-own-pet) and what the [format](/docs/pet-format) looks like.
+If you can draw a buddy you can make your own, because the buddy plays the Codex pet format. The next sections show how to [draw one](/docs/make-your-own-pet) and what the [format](/docs/pet-format) looks like.

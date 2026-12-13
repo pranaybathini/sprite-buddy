@@ -1,11 +1,11 @@
 ---
-title: Make your own pet
-description: From a blank canvas to a pet that waves on your site.
-group: Pets
+title: Make your own buddy
+description: From a blank canvas to a buddy that waves on your site.
+group: Buddies
 order: 9
 ---
 
-You do not need to be an animator to make a pet. You need a transparent image that is the right size and a little patience. This page follows one idea from a sketch to a working pet.
+You do not need to be an animator to make a buddy. You need a transparent image that is the right size and a little patience. This page follows one idea from a sketch to a working buddy.
 
 ## Start with the frame
 
@@ -19,9 +19,9 @@ The idle animation is the first row and it is the one visitors see most. Two or 
 
 Work down the sheet in this order. Idle and run right and run left and wave and jump and failed and waiting and running and review. A row does not need eight frames. If a row has fewer you tell the player the real count in `frameCounts` so it does not play empty cells.
 
-![The nine rows of a spritesheet, each with its own animation](/img/spritesheet-explained.png)
+![The nine rows of a spritesheet, each with its own animation](/img/spritesheet-explained.webp)
 
-## Describe the pet
+## Describe the buddy
 
 Create a `pet.json` next to the sheet.
 
@@ -49,4 +49,4 @@ npx sprite-buddy inspect ./mochi
 npx sprite-buddy add ./mochi
 ```
 
-The pet is copied into `public/pets/` and listed so it shows up in the picker. Visitors can also drop a sheet into the settings page and try a pet without you adding anything, which is a good way to test while you are drawing.
+The buddy is copied into `public/pets/` and listed so it shows up in the picker. Visitors can also drop a sheet into the settings page and try a buddy without you adding anything, which is a good way to test while you are drawing.

@@ -1,9 +1,9 @@
 ---
 title: A search box for sites that do not have one
-description: Keep only the search feature and your pet becomes a Ctrl or Cmd and K command palette.
+description: Keep only the search feature and your buddy becomes a Ctrl or Cmd and K command palette.
 date: 2026-12-13
 order: 4
-cover: /img/search.png
+cover: /img/search.webp
 ---
 
 When I built my documentation I wanted a search box and I did not want to run a search service. Nothing about the site was big enough to deserve one. It had about thirty pages and I could list every one of them by hand.
@@ -12,7 +12,7 @@ When I built my documentation I wanted a search box and I did not want to run a 
 
 The buddy has a page search built in. It starts from the links on the page you are looking at and from a sitemap if you have one. A visitor presses Ctrl and K (or Cmd and K on a Mac) and a small window opens. They type a few letters and pick a page.
 
-![The search window open over a documentation page](/img/search.png)
+![The search window open over a documentation page](/img/search.webp)
 
 ## Making it good
 
@@ -26,7 +26,7 @@ Links only carry the words that were written on them, so the first results can f
 }
 ```
 
-You can write it by hand or let your build produce it. Then you tell the pet where it is.
+You can write it by hand or let your build produce it. Then you tell the buddy where it is.
 
 ```html
 <sprite-buddy features="search" search-index="/search-index.json"></sprite-buddy>
@@ -34,7 +34,7 @@ You can write it by hand or let your build produce it. Then you tell the pet whe
 
 ## Turning the mascot down
 
-The `features="search"` part is the important one. It switches every other feature off, so there are no speech bubbles and no pet picker and no size buttons. What is left is a command palette that happens to have a small friendly face.
+The `features="search"` part is the important one. It switches every other feature off, so there are no speech bubbles and no buddy picker and no size buttons. What is left is a command palette that happens to have a small friendly face.
 
 ## Safe by design
 

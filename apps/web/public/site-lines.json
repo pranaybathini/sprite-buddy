@@ -8,5 +8,5 @@
   "/blog": ["Short posts about one feature each."],
   "/blog/*": ["This one is worth reading to the end."],
   "*": ["Click me and see what happens.", "Open the menu under me to change my size."],
-  "idle": ["Still here if you need me.", "The settings page lets you add your own pet."]
+  "idle": ["Still here if you need me.", "The settings page lets you add your own buddy."]
 }

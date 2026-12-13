@@ -1,28 +1,28 @@
 ---
 title: The buddy that can talk back
-description: Version 2 is in progress. It is being built so the pet can connect to an AI agent and hold a conversation.
+description: Version 2 is in progress. It is being built so the buddy can connect to an AI agent and hold a conversation.
 date: 2026-12-13
 order: 8
-cover: /img/v2-concept.png
+cover: /img/v2-concept.webp
 ---
 
-Today the pet says lines that I wrote before you arrived. It is a bit like a shop assistant who can only read from a card. That works well for a friendly hello, and it falls short the moment someone asks a real question.
+Today the buddy says lines that I wrote before you arrived. It is a bit like a shop assistant who can only read from a card. That works well for a friendly hello, and it falls short the moment someone asks a real question.
 
 ## What is being built
 
-Version 2 is in progress and it is not released yet. The goal is to let you connect the pet to an AI agent. A visitor would be able to ask the pet something and get an answer, so the pet becomes a chat window with a face.
+Version 2 is in progress and it is not released yet. The goal is to let you connect the buddy to an AI agent. A visitor would be able to ask the buddy something and get an answer, so the buddy becomes a chat window with a face.
 
-![A concept sketch of a pet answering a question in a speech bubble](/img/v2-concept.png)
+![A concept sketch of a buddy answering a question in a speech bubble](/img/v2-concept.webp)
 
 That picture is a sketch of the idea and not a screenshot of a finished feature.
 
-## Why a pet and not a chat box
+## Why a buddy and not a chat box
 
-Most chat widgets look like support tickets. A pet that you can drag around the page and hide when you do not want it is a gentler way to offer help. The pet already has a personality, a place on the page and a set of animations for thinking and waiting and being pleased.
+Most chat widgets look like support tickets. A buddy that you can drag around the page and hide when you do not want it is a gentler way to offer help. The buddy already has a personality, a place on the page and a set of animations for thinking and waiting and being pleased.
 
 ## Who controls the agent
 
-The idea is that the pet is the face and you provide the agent. It could know your documentation or your products or only your sense of humour. You would decide what it can talk about, and visitors would still be able to turn it off.
+The idea is that the buddy is the face and you provide the agent. It could know your documentation or your products or only your sense of humour. You would decide what it can talk about, and visitors would still be able to turn it off.
 
 ## What stays the same
 
@@ -30,4 +30,4 @@ Version 1 stays free and works without any server. The chat is meant to be an op
 
 ## Help shape it
 
-If you have a use for a pet that can answer questions I would like to hear it, because that will decide what gets built first. The plan lives on the [roadmap page](/roadmap) and you can share an idea on [GitHub](https://github.com/pranaybathini/sprite-buddy/issues/new).
+If you have a use for a buddy that can answer questions I would like to hear it, because that will decide what gets built first. The plan lives on the [roadmap page](/roadmap) and you can share an idea on [GitHub](https://github.com/pranaybathini/sprite-buddy/issues/new).
