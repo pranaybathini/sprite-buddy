@@ -1,5 +1,6 @@
 import { followPageScheme } from './scheme';
 import type { CatalogItem } from '../core/catalog';
+import { chatEndpoint, sendChat } from '../core/chat';
 import { getOwnLines, onOwnLines } from '../core/own-lines';
 import { getSearchEntries, onSearchEntries } from '../core/own-search';
 import { lookDirection, matchPath } from '../core/paths';
@@ -7,6 +8,7 @@ import { PetPlayer } from '../core/player';
 import { onSettings, saveSettings, SIZES, type Settings } from '../core/settings';
 import { PET_STATES, ROWS_V2, type Pet, type PetState } from '../core/types';
 import { BUDDY_CSS } from './buddy-styles';
+import { chatPanel } from './chat';
 import { restoreFocus } from './controls';
 import { adoptStyles, h, icon, idle } from './dom';
 import type { IconName } from './icons';
@@ -31,7 +33,18 @@ import { Walker } from './walker';
  * Members must not share a name with an attribute: React and Vue would assign them as properties.
  */
 export class SpriteBuddyElement extends BuddyBase {
-  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines', 'lab-url', 'hide-on', 'inline', 'features'];
+  static observedAttributes = [
+    'pets',
+    'pet',
+    'size',
+    'wander',
+    'lines',
+    'lab-url',
+    'hide-on',
+    'inline',
+    'features',
+    'chat-url',
+  ];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
   private box = h('div', { class: 'buddy', part: 'buddy' });
@@ -42,6 +55,7 @@ export class SpriteBuddyElement extends BuddyBase {
   /** The page of the pet picker that is showing. */
   private page = 0;
   private palette?: ReturnType<typeof searchPalette>;
+  private chatWindow?: ReturnType<typeof chatPanel>;
   private back?: HTMLButtonElement;
   private player?: PetPlayer;
   private current?: Pet;
@@ -60,6 +74,7 @@ export class SpriteBuddyElement extends BuddyBase {
       !!this.gestures?.dragging ||
       !!this.panel ||
       !!this.palette ||
+      !!this.chatWindow ||
       this.talker.showing ||
       document.hidden ||
       this.player?.state !== 'idle' ||
@@ -74,7 +89,7 @@ export class SpriteBuddyElement extends BuddyBase {
 
   private talker = new Talker({
     anchor: () => this.box,
-    canShow: () => !!this.current && !this.settings.away && !this.panel && !this.palette,
+    canShow: () => !!this.current && !this.settings.away && !this.panel && !this.palette && !this.chatWindow,
     canChat: () =>
       !!this.current &&
       this.feature('talk') &&
@@ -82,7 +97,8 @@ export class SpriteBuddyElement extends BuddyBase {
       !document.hidden &&
       !this.gestures?.dragging &&
       !this.panel &&
-      !this.palette,
+      !this.palette &&
+      !this.chatWindow,
     spoke: () => {
       if (!this.walker.walking) this.play('wave', 1500);
     },
@@ -165,6 +181,7 @@ export class SpriteBuddyElement extends BuddyBase {
   /** Hides the pet. The visitor can bring it back from the tab at the edge of the screen. */
   hide() {
     this.closePanel();
+    this.closeChat();
     saveSettings({ away: true });
   }
 
@@ -198,6 +215,16 @@ export class SpriteBuddyElement extends BuddyBase {
   /** Search is offered by the site and not switched off by the visitor. */
   private get searchOn() {
     return this.feature('search') && this.settings.search;
+  }
+
+  /** The chat address, only when it is safe to send a conversation there. */
+  private get chatUrl() {
+    return chatEndpoint(this.getAttribute('chat-url'), location.origin);
+  }
+
+  /** Chat is offered by the site, has an address and is not switched off by the visitor. */
+  private get chatOn() {
+    return this.feature('chat') && this.settings.chat && !!this.chatUrl;
   }
 
   private get hiddenHere() {
@@ -258,6 +285,7 @@ export class SpriteBuddyElement extends BuddyBase {
   private clear() {
     this.petToken++;
     this.closePanel();
+    this.closeChat();
     this.walker.cancel();
     this.talker.cancel();
     clearTimeout(this.actTimer);
@@ -324,6 +352,7 @@ export class SpriteBuddyElement extends BuddyBase {
       'div',
       { class: 'dock', part: 'dock', role: 'region', 'aria-label': 'Buddy tools' },
       tool('search', `Search (${MOD_LABEL}K)`, 'search', () => this.openSearch()),
+      tool('chat', 'Chat', 'messageCircle', () => this.toggleChat()),
       tool('settings', 'Settings', 'slidersHorizontal', () => this.toggleMenu()),
       h(
         'a',
@@ -338,7 +367,7 @@ export class SpriteBuddyElement extends BuddyBase {
     const dock = this.dock;
     if (!dock) return;
     const labUrl = this.labLink;
-    const offered = { search: this.searchOn, settings: this.settingsOffered, lab: !!labUrl };
+    const offered = { search: this.searchOn, chat: this.chatOn, settings: this.settingsOffered, lab: !!labUrl };
     for (const [key, on] of Object.entries(offered)) {
       const button = dock.querySelector<HTMLElement>(`[data-key="${key}"]`);
       if (button) button.hidden = !on;
@@ -347,6 +376,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (labUrl) link?.setAttribute('href', labUrl);
     else link?.removeAttribute('href');
     dock.hidden = !Object.values(offered).some(Boolean);
+    if (!this.chatOn) this.closeChat();
   }
 
   /** The `lab-url` link, only when it is a web address or a path on this site. */
@@ -357,7 +387,11 @@ export class SpriteBuddyElement extends BuddyBase {
 
   /** Whether the menu would hold anything: a control, a setting the site added, or the lab link. */
   private get settingsOffered() {
-    return MENU_FEATURES.some((name) => this.feature(name)) || listSettings().length > 0 || !!this.labLink;
+    return (
+      MENU_FEATURES.some((name) => (name === 'chat' ? !!this.chatUrl : this.feature(name))) ||
+      listSettings().length > 0 ||
+      !!this.labLink
+    );
   }
 
   private toggleMenu() {
@@ -373,6 +407,7 @@ export class SpriteBuddyElement extends BuddyBase {
   private openSearch() {
     if (this.palette) return;
     this.closePanel();
+    this.closeChat();
     this.talker.hush();
     this.walker.stop();
     const palette = (this.palette = searchPalette({
@@ -390,6 +425,40 @@ export class SpriteBuddyElement extends BuddyBase {
     this.root.append(palette.element);
     void this.fillSearch();
     palette.focus();
+  }
+
+  private toggleChat() {
+    if (this.chatWindow) this.closeChat(true);
+    else this.openChat();
+  }
+
+  private openChat() {
+    const url = this.chatUrl;
+    if (this.chatWindow || !url || !this.chatOn) return;
+    this.closePanel();
+    this.closeSearch();
+    this.talker.hush();
+    this.walker.stop();
+    const chat = (this.chatWindow = chatPanel({
+      name: this.chosen?.name ?? this.current?.name ?? 'your buddy',
+      send: (messages, onText, signal) => sendChat(url, messages, onText, signal),
+      close: () => this.closeChat(true),
+    }));
+    this.root.append(chat.element);
+    this.dock?.querySelector('[data-key="chat"]')?.setAttribute('aria-expanded', 'true');
+    chat.focus();
+  }
+
+  private closeChat(refocus = false) {
+    const chat = this.chatWindow;
+    if (!chat) return;
+    chat.destroy();
+    chat.element.remove();
+    this.chatWindow = undefined;
+    const button = this.dock?.querySelector<HTMLElement>('[data-key="chat"]');
+    button?.setAttribute('aria-expanded', 'false');
+    if (refocus) button?.focus();
+    this.walker.schedule();
   }
 
   /** Gives the open search the site's pages and the visitor's own entries. */
@@ -457,6 +526,7 @@ export class SpriteBuddyElement extends BuddyBase {
     const pet = this.current;
     if (!pet) return;
     this.closeSearch();
+    this.closeChat();
     this.talker.hush();
     this.walker.stop();
     const opening = !this.panel;
@@ -503,7 +573,7 @@ export class SpriteBuddyElement extends BuddyBase {
         look: moving && this.feature('look') && pet.rowCount === ROWS_V2,
         talk: this.feature('talk') && this.talker.hasLines,
         search: this.feature('search'),
-        chat: false,
+        chat: this.feature('chat') && !!this.chatUrl,
         corner: this.feature('corner'),
         hide: this.feature('hide'),
         upload: this.feature('upload'),
@@ -531,6 +601,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (location.pathname === this.path) return;
     this.path = location.pathname;
     this.closePanel();
+    this.closeChat();
     this.talker.hush();
     this.render();
     this.schedule();

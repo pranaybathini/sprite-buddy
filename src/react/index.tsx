@@ -23,6 +23,8 @@ interface SharedProps {
   sitemap?: string;
   /** URL of a JSON list of search results made by your server or build. */
   searchIndex?: string;
+  /** Where chats are sent. Without it there is no chat. See the README for the endpoint. */
+  chatUrl?: string;
   className?: string;
   style?: CSSProperties;
   onPetChange?: (pet: Pet) => void;
@@ -58,8 +60,22 @@ function useElement(tag: string, props: SpriteBuddyProps) {
       for (const [name, fn] of entries) el.removeEventListener(name, fn);
     };
   }, []);
-  const { pets, pet, size, wander, theme, className, style, lines, labUrl, hideOn, inline, sitemap, searchIndex } =
-    props;
+  const {
+    pets,
+    pet,
+    size,
+    wander,
+    theme,
+    className,
+    style,
+    lines,
+    labUrl,
+    hideOn,
+    inline,
+    sitemap,
+    searchIndex,
+    chatUrl,
+  } = props;
   const features = typeof props.features === 'string' ? props.features : props.features?.join(' ');
   return createElement(tag, {
     ref,
@@ -76,6 +92,7 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     'lab-url': labUrl,
     'hide-on': hideOn,
     'search-index': searchIndex,
+    'chat-url': chatUrl,
     wander: wander ? '' : undefined,
     inline: inline ? '' : undefined,
   });

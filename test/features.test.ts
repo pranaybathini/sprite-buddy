@@ -54,6 +54,108 @@ const openSettings = (el: Element) => $(el, '[data-key="settings"]').click();
 const key = (code: string, init: KeyboardEventInit = {}) =>
   window.dispatchEvent(new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, ...init }));
 
+describe('chat on the buddy', () => {
+  const calls: { url: string; signal?: AbortSignal | null }[] = [];
+  const reply =
+    (chunks: string[] = ['Hi there']) =>
+    () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk));
+              controller.close();
+            },
+          }),
+        ),
+      );
+  const stubChat = (answer: () => Promise<Response> = reply()) => {
+    calls.length = 0;
+    const pets = serve(files);
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+      if (!String(input).includes('/api/chat')) return pets(input);
+      calls.push({ url: String(input), signal: init?.signal });
+      return answer();
+    });
+  };
+  const tool = (el: Element) => $<HTMLButtonElement>(el, '.dock [data-key="chat"]');
+  const type = (el: Element, text: string) => {
+    $<HTMLInputElement>(el, '.mage input').value = text;
+    $(el, '.mage .send').click();
+  };
+
+  it('has no chat button without a chat address, and never sends anything', async () => {
+    stubChat();
+    const el = await buddy();
+    expect(tool(el).hidden).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each(['javascript:alert(1)', 'data:text/plain,hi', 'http://other.test/api/chat', '//evil.test/api/chat'])(
+    'has no chat button for the address %s',
+    async (address) => {
+      stubChat();
+      const el = await buddy(`chat-url="${address}"`);
+      expect(tool(el).hidden).toBe(true);
+    },
+  );
+
+  it('opens the chat from the dock, shows the reply, and closes on a second click', async () => {
+    stubChat();
+    const el = await buddy('chat-url="/api/chat"');
+    expect(tool(el).hidden).toBe(false);
+    tool(el).click();
+    expect($(el, '.mage[part="chat"]')).toBeTruthy();
+    type(el, 'hello');
+    await vi.waitFor(() => expect($(el, '.mage .msg:not(.me)').textContent).toBe('Hi there'));
+    expect(calls[0].url).toBe('http://localhost:3000/api/chat');
+    tool(el).click();
+    expect($(el, '.mage[part="chat"]')).toBeNull();
+  });
+
+  it('stops a reply that is still arriving when the buddy leaves the page', async () => {
+    stubChat(() => new Promise(() => {}));
+    const el = await buddy('chat-url="/api/chat"');
+    tool(el).click();
+    type(el, 'hello');
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    el.remove();
+    expect(calls[0].signal?.aborted).toBe(true);
+  });
+
+  it('can be switched off by the visitor and by the site', async () => {
+    stubChat();
+    const el = await buddy('chat-url="/api/chat"');
+    saveSettings({ chat: false });
+    await vi.waitFor(() => expect(tool(el).hidden).toBe(true));
+    saveSettings({ chat: true });
+    await vi.waitFor(() => expect(tool(el).hidden).toBe(false));
+    const limited = await buddy('chat-url="/api/chat" features="search"');
+    expect(tool(limited).hidden).toBe(true);
+  });
+
+  it('offers the switch in the settings menu only with a chat address', async () => {
+    stubChat();
+    openSettings(await buddy('chat-url="/api/chat"'));
+    expect(document.querySelector('sprite-buddy')!.shadowRoot!.querySelector('.panel [data-key="chat"]')).toBeTruthy();
+    document.body.innerHTML = '';
+    const plain = await buddy();
+    openSettings(plain);
+    expect($(plain, '.panel [data-key="chat"]')).toBeNull();
+  });
+
+  it('closes the menu and search when the chat opens', async () => {
+    stubChat();
+    const el = await buddy('chat-url="/api/chat"');
+    openSettings(el);
+    tool(el).click();
+    expect($(el, '.panel')).toBeNull();
+    expect($(el, '.mage[part="chat"]')).toBeTruthy();
+    openSettings(el);
+    expect($(el, '.mage[part="chat"]')).toBeNull();
+  });
+});
+
 describe('chat switch on the lab page', () => {
   it('is shown only when the lab is given a chat address', async () => {
     expect($(await lab(), '[data-key="chat"]')).toBeNull();

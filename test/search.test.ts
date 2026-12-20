@@ -111,7 +111,8 @@ describe('the dock and the page search on the buddy', () => {
 
   it('has search and settings buttons, and a paw that only appears with a lab to link to', async () => {
     const el = await ready();
-    expect(all(el, '.dock button').map((b) => b.dataset.key)).toEqual(['search', 'settings']);
+    expect(all(el, '.dock button').map((b) => b.dataset.key)).toEqual(['search', 'chat', 'settings']);
+    expect($<HTMLElement>(el, '.dock [data-key="chat"]').hidden).toBe(true);
     expect($<HTMLElement>(el, '.dock [data-key="lab"]').hidden).toBe(true);
     expect($(el, '[data-key="search"]').dataset.tip).toMatch(/^Search \(/);
     $(el, '[data-key="settings"]').click();

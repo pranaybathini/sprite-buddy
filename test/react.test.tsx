@@ -17,6 +17,14 @@ describe('React wrappers', () => {
     expect(renderToString(<BuddyLab theme="dark" />)).toBe('<buddy-lab theme="dark"></buddy-lab>');
   });
 
+  it('passes the chat address to both elements', () => {
+    for (const html of [
+      renderToString(<SpriteBuddy chatUrl="/api/chat" />),
+      renderToString(<BuddyLab chatUrl="/api/chat" />),
+    ])
+      expect(html).toContain('chat-url="/api/chat"');
+  });
+
   it('passes features, sitemap and the search index to both elements', () => {
     const shared = { features: ['size', 'hide'] as const, sitemap: '/sitemap.xml', searchIndex: '/search.json' };
     for (const html of [
