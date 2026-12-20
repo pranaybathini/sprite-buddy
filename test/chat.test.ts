@@ -94,6 +94,23 @@ describe('sendChat', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('frees the line as soon as a request is aborted, even if the request ignores the abort', async () => {
+    const fetch = vi
+      .fn()
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockResolvedValueOnce(text('next'));
+    vi.stubGlobal('fetch', fetch);
+    const stop = new AbortController();
+    const stuck = sendChat('/x', messages, () => {}, stop.signal);
+    const seen: string[] = [];
+    const next = sendChat('/x', messages, (t) => seen.push(t), new AbortController().signal);
+    await Promise.resolve();
+    stop.abort();
+    await expect(stuck).rejects.toThrow();
+    await next;
+    expect(seen.join('')).toBe('next');
+  });
+
   it('sends one request at a time', async () => {
     let release: () => void = () => {};
     const first = new Promise<Response>((resolve) => (release = () => resolve(text('a'))));

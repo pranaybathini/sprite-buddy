@@ -46,23 +46,32 @@ export function sendChat(
   return one(async () => {
     signal.throwIfAborted();
     const request = new AbortController();
+    // rejects at once on abort, so the line is free even if the request itself does not notice
+    const aborted = new Promise<never>((_, reject) =>
+      request.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {
+        once: true,
+      }),
+    );
     const stop = () => request.abort();
     signal.addEventListener('abort', stop, { once: true });
     try {
-      await withTimeout(
-        (async () => {
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ messages: trimMessages(messages) }),
-            credentials: 'omit',
-            signal: request.signal,
-          });
-          if (!res.ok) throw new Error(`The chat service answered ${res.status}.`);
-          await readTextStream(res, onText);
-        })(),
-        CHAT_TIMEOUT_MS,
-      );
+      await Promise.race([
+        aborted,
+        withTimeout(
+          (async () => {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ messages: trimMessages(messages) }),
+              credentials: 'omit',
+              signal: request.signal,
+            });
+            if (!res.ok) throw new Error(`The chat service answered ${res.status}.`);
+            await readTextStream(res, onText);
+          })(),
+          CHAT_TIMEOUT_MS,
+        ),
+      ]);
     } catch (e) {
       request.abort();
       throw e;
