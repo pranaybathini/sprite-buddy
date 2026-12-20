@@ -44,6 +44,7 @@ export class SpriteBuddyElement extends BuddyBase {
     'inline',
     'features',
     'chat-url',
+    'chat-view',
   ];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
@@ -377,6 +378,7 @@ export class SpriteBuddyElement extends BuddyBase {
     else link?.removeAttribute('href');
     dock.hidden = !Object.values(offered).some(Boolean);
     if (!this.chatOn) this.closeChat();
+    else this.placeChat();
   }
 
   /** The `lab-url` link, only when it is a web address or a path on this site. */
@@ -440,13 +442,22 @@ export class SpriteBuddyElement extends BuddyBase {
     this.talker.hush();
     this.walker.stop();
     const chat = (this.chatWindow = chatPanel({
+      view: this.settings.chatView,
+      onView: (chatView) => saveSettings({ chatView }),
       name: this.chosen?.name ?? this.current?.name ?? 'your buddy',
       send: (messages, onText, signal) => sendChat(url, messages, onText, signal),
       close: () => this.closeChat(true),
     }));
     this.root.append(chat.element);
+    this.placeChat();
     this.dock?.querySelector('[data-key="chat"]')?.setAttribute('aria-expanded', 'true');
     chat.focus();
+  }
+
+  /** Keeps a docked chat next to the buddy, and in the view the visitor or the site chose. */
+  private placeChat() {
+    this.chatWindow?.setView(this.settings.chatView);
+    this.chatWindow?.place(this.box.getBoundingClientRect());
   }
 
   private closeChat(refocus = false) {
@@ -483,7 +494,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (this.isInline) {
       this.box.style.transform = '';
       this.position = { x: 0, y: 0 };
-      return;
+      return this.placeChat();
     }
     const gap = parseFloat(getComputedStyle(this.box).right) || 0;
     const view = document.documentElement;
@@ -493,6 +504,7 @@ export class SpriteBuddyElement extends BuddyBase {
       y: clamp(y, view.clientHeight - this.box.offsetHeight - gap),
     };
     this.box.style.transform = `translate(${this.position.x}px, ${this.position.y}px)`;
+    this.placeChat();
   }
 
   private bindPet() {

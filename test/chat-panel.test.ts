@@ -7,8 +7,8 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const open = (send: SendChat, close = () => {}) => {
-  const panel = chatPanel({ name: 'Blip', send, close });
+const open = (send: SendChat, close = () => {}, extra: Partial<Parameters<typeof chatPanel>[0]> = {}) => {
+  const panel = chatPanel({ name: 'Blip', send, close, view: 'dialog', onView: () => {}, ...extra });
   document.body.append(panel.element);
   const input = panel.element.querySelector('input')!;
   const say = (text: string) => {
@@ -94,5 +94,120 @@ describe('chat panel', () => {
     const { input } = open(async () => {}, close);
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('chat views', () => {
+  const sheet = (el: HTMLElement) => el.querySelector<HTMLElement>('.sheet')!;
+  const viewport = (width: number, height: number) => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true });
+    Object.defineProperty(document.documentElement, 'clientHeight', { value: height, configurable: true });
+  };
+  const anchor = (top: number, bottom: number, left = 900, right = 980) => ({ top, bottom, left, right }) as DOMRect;
+
+  it('is a modal dialog over a backdrop in the dialog view', () => {
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'dialog' },
+    );
+    expect(panel.element.classList.contains('docked')).toBe(false);
+    expect(sheet(panel.element).getAttribute('aria-modal')).toBe('true');
+  });
+
+  it('is not modal when docked, so the page stays usable', () => {
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    expect(panel.element.classList.contains('docked')).toBe(true);
+    expect(sheet(panel.element).hasAttribute('aria-modal')).toBe(false);
+  });
+
+  it('offers a button that asks for the other view', () => {
+    const onView = vi.fn();
+    const docked = open(
+      async () => {},
+      () => {},
+      { view: 'docked', onView },
+    );
+    const button = docked.panel.element.querySelector<HTMLButtonElement>('button.view')!;
+    expect(button.getAttribute('aria-label')).toBe('Open as a dialog');
+    button.click();
+    expect(onView).toHaveBeenLastCalledWith('dialog');
+    const dialog = open(
+      async () => {},
+      () => {},
+      { view: 'dialog', onView },
+    );
+    const back = dialog.panel.element.querySelector<HTMLButtonElement>('button.view')!;
+    expect(back.getAttribute('aria-label')).toBe('Dock next to the buddy');
+    back.click();
+    expect(onView).toHaveBeenLastCalledWith('docked');
+  });
+
+  it('changes view in place and keeps the conversation', async () => {
+    const { panel, say, entries } = open(
+      async (_m, onText) => onText('ok'),
+      () => {},
+      { view: 'docked' },
+    );
+    say('hi');
+    await vi.waitFor(() => expect(entries()).toHaveLength(2));
+    const log = panel.element.querySelector('[role="log"]');
+    panel.setView('dialog');
+    expect(panel.element.classList.contains('docked')).toBe(false);
+    expect(sheet(panel.element).getAttribute('aria-modal')).toBe('true');
+    expect(panel.element.querySelector('button.view')!.getAttribute('aria-label')).toBe('Dock next to the buddy');
+    expect(panel.element.querySelector('[role="log"]')).toBe(log);
+    expect(entries().map((e) => e.textContent)).toEqual(['hi', 'ok']);
+  });
+
+  it('rests above the buddy and grows upward when there is room', () => {
+    viewport(1000, 680);
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    panel.place(anchor(560, 660));
+    const style = sheet(panel.element).style;
+    expect([style.bottom, style.right, style.top, style.maxHeight]).toEqual(['132px', '20px', '', '540px']);
+  });
+
+  it('goes below the buddy when it is near the top of the page', () => {
+    viewport(1000, 680);
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    panel.place(anchor(20, 120));
+    const style = sheet(panel.element).style;
+    expect([style.top, style.bottom, style.maxHeight]).toEqual(['132px', '', '540px']);
+  });
+
+  it('becomes a sheet along the bottom on a narrow screen', () => {
+    viewport(400, 680);
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    panel.place(anchor(560, 660, 300, 380));
+    const style = sheet(panel.element).style;
+    expect([style.left, style.right, style.bottom]).toEqual(['8px', '8px', '8px']);
+  });
+
+  it('ignores placement in the dialog view', () => {
+    viewport(1000, 680);
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'dialog' },
+    );
+    panel.place(anchor(560, 660));
+    expect(sheet(panel.element).style.bottom).toBe('');
   });
 });

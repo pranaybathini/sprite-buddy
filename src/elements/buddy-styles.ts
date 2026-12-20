@@ -38,6 +38,10 @@ export const BUDDY_CSS = `${THEME}
 .msg{align-self:flex-start;max-width:85%;padding:8px 12px;border-radius:12px;background:var(--_surface);color:var(--_fg);font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.me{align-self:flex-end;background:var(--_accent);color:var(--_bg)}
 .msg:empty::before{content:"…"}
+.mage.docked{display:block;padding:0;pointer-events:none}
+.docked .backdrop{display:none}
+.docked .sheet{position:fixed;display:flex;flex-direction:column;width:min(22rem,calc(100vw - 16px));pointer-events:auto;box-shadow:0 18px 44px rgb(15 17 40 / .26)}
+.docked .log{flex:1 1 auto;min-height:0}
 .iconbtn{display:grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--_muted);cursor:pointer}
 .iconbtn:hover,.iconbtn:focus-visible{background:var(--_surface);color:var(--_fg)}
 .iconbtn:disabled{opacity:.5;cursor:default}

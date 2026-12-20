@@ -49,7 +49,7 @@ export const MENU_FEATURES: readonly FeatureName[] = [
 const OWNS: Partial<Record<FeatureName, (keyof Settings)[]>> = {
   talk: ['talk'],
   search: ['search'],
-  chat: ['chat'],
+  chat: ['chat', 'chatView'],
   pets: ['pet'],
   size: ['size'],
   wander: ['wander'],
@@ -65,7 +65,9 @@ export class BuddyBase extends Base {
 
   protected get siteDefaults(): Partial<Settings> {
     const size = this.getAttribute('size')?.toUpperCase();
+    const chatView = this.getAttribute('chat-view');
     return {
+      ...(chatView === 'docked' || chatView === 'dialog' ? { chatView } : {}),
       ...(size === 'S' || size === 'M' || size === 'L' ? { size } : {}),
       ...(this.hasAttribute('wander') ? { wander: true } : {}),
     };

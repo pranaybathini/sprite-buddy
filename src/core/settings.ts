@@ -11,6 +11,8 @@ export interface Settings {
   search: boolean;
   /** The chat opened from the buddy's dock, when the site gives it an endpoint. */
   chat: boolean;
+  /** Whether the chat rests next to the buddy or opens over the page. */
+  chatView: 'docked' | 'dialog';
   away: boolean;
   /** Offset from the bottom right corner in CSS pixels, zero or negative. */
   x: number;
@@ -26,6 +28,7 @@ export const DEFAULTS: Settings = {
   look: true,
   search: true,
   chat: true,
+  chatView: 'docked',
   away: false,
   x: 0,
   y: 0,
@@ -46,7 +49,9 @@ function clean(raw: unknown): Partial<Settings> {
         ? typeof v === 'string'
         : key === 'size'
           ? v === 'S' || v === 'M' || v === 'L'
-          : typeof v === typeof fallback && (typeof v !== 'number' || Number.isFinite(v));
+          : key === 'chatView'
+            ? v === 'docked' || v === 'dialog'
+            : typeof v === typeof fallback && (typeof v !== 'number' || Number.isFinite(v));
     if (ok) out[key] = v;
   }
   return out;

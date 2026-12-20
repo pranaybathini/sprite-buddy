@@ -144,6 +144,55 @@ describe('chat on the buddy', () => {
     expect($(plain, '.panel [data-key="chat"]')).toBeNull();
   });
 
+  it('rests next to the buddy by default and as a dialog when the site asks', async () => {
+    stubChat();
+    const el = await buddy('chat-url="/api/chat"');
+    tool(el).click();
+    expect($(el, '.mage[part="chat"]').classList.contains('docked')).toBe(true);
+    document.body.innerHTML = '';
+    const dialog = await buddy('chat-url="/api/chat" chat-view="dialog"');
+    tool(dialog).click();
+    expect($(dialog, '.mage[part="chat"]').classList.contains('docked')).toBe(false);
+  });
+
+  it('lets the visitor change the view, keeps the conversation, and remembers the choice', async () => {
+    stubChat();
+    const el = await buddy('chat-url="/api/chat"');
+    tool(el).click();
+    type(el, 'hello');
+    await vi.waitFor(() => expect($(el, '.mage .msg:not(.me)').textContent).toBe('Hi there'));
+    $(el, '.mage button.view').click();
+    await vi.waitFor(() => expect($(el, '.mage[part="chat"]').classList.contains('docked')).toBe(false));
+    expect(getSettings().chatView).toBe('dialog');
+    expect(all(el, '.mage .msg').map((m) => m.textContent)).toEqual(['hello', 'Hi there']);
+    document.body.innerHTML = '';
+    const again = await buddy('chat-url="/api/chat"');
+    tool(again).click();
+    expect($(again, '.mage[part="chat"]').classList.contains('docked')).toBe(false);
+  });
+
+  it('puts the visitor choice above the site default', async () => {
+    stubChat();
+    saveSettings({ chatView: 'docked' });
+    const el = await buddy('chat-url="/api/chat" chat-view="dialog"');
+    tool(el).click();
+    expect($(el, '.mage[part="chat"]').classList.contains('docked')).toBe(true);
+  });
+
+  it('hides a speech bubble when the chat opens and keeps the buddy quiet while it is open', async () => {
+    stubChat();
+    const el = await buddy('chat-url="/api/chat"');
+    el.say('hello there');
+    expect($(el, '.bubble')).toBeTruthy();
+    tool(el).click();
+    expect($(el, '.bubble')).toBeNull();
+    el.say('still here?');
+    expect($(el, '.bubble')).toBeNull();
+    tool(el).click();
+    el.say('back again');
+    expect($(el, '.bubble')).toBeTruthy();
+  });
+
   it('closes the menu and search when the chat opens', async () => {
     stubChat();
     const el = await buddy('chat-url="/api/chat"');
