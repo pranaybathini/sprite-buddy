@@ -153,6 +153,14 @@ describe('settings', () => {
     expect(getSettings().size).toBe('M');
   });
 
+  it('turns chat on by default and keeps only a true or false choice for it', () => {
+    expect(getSettings().chat).toBe(true);
+    saveSettings({ chat: false });
+    expect(getSettings().chat).toBe(false);
+    saveSettings({ chat: 'no' as never });
+    expect(getSettings().chat).toBe(false);
+  });
+
   it('still remembers choices when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');

@@ -19,6 +19,7 @@ export function setDefaultPets(url: string) {
 /** Every part a site can switch off with the `features` attribute. */
 export const FEATURES = [
   'search',
+  'chat',
   'talk',
   'pets',
   'upload',
@@ -39,6 +40,7 @@ export const MENU_FEATURES: readonly FeatureName[] = [
   'look',
   'talk',
   'search',
+  'chat',
   'corner',
   'hide',
 ];
@@ -47,6 +49,7 @@ export const MENU_FEATURES: readonly FeatureName[] = [
 const OWNS: Partial<Record<FeatureName, (keyof Settings)[]>> = {
   talk: ['talk'],
   search: ['search'],
+  chat: ['chat'],
   pets: ['pet'],
   size: ['size'],
   wander: ['wander'],

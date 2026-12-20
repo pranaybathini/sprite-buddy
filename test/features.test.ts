@@ -54,6 +54,14 @@ const openSettings = (el: Element) => $(el, '[data-key="settings"]').click();
 const key = (code: string, init: KeyboardEventInit = {}) =>
   window.dispatchEvent(new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, ...init }));
 
+describe('chat switch on the lab page', () => {
+  it('is shown only when the lab is given a chat address', async () => {
+    expect($(await lab(), '[data-key="chat"]')).toBeNull();
+    expect($(await lab('chat-url="/api/chat"'), '[data-key="chat"]')).toBeTruthy();
+    expect($(await lab('chat-url="javascript:alert(1)"'), '[data-key="chat"]')).toBeNull();
+  });
+});
+
 describe('features on the buddy menu', () => {
   it('shows every control when `features` is left out', async () => {
     const el = await buddy();

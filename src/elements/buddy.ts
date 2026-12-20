@@ -503,6 +503,7 @@ export class SpriteBuddyElement extends BuddyBase {
         look: moving && this.feature('look') && pet.rowCount === ROWS_V2,
         talk: this.feature('talk') && this.talker.hasLines,
         search: this.feature('search'),
+        chat: false,
         corner: this.feature('corner'),
         hide: this.feature('hide'),
         upload: this.feature('upload'),

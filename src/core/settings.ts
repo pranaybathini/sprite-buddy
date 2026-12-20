@@ -9,6 +9,8 @@ export interface Settings {
   look: boolean;
   /** The page search opened from the buddy's dock or with Ctrl or Cmd and K. */
   search: boolean;
+  /** The chat opened from the buddy's dock, when the site gives it an endpoint. */
+  chat: boolean;
   away: boolean;
   /** Offset from the bottom right corner in CSS pixels, zero or negative. */
   x: number;
@@ -23,6 +25,7 @@ export const DEFAULTS: Settings = {
   talk: true,
   look: true,
   search: true,
+  chat: true,
   away: false,
   x: 0,
   y: 0,

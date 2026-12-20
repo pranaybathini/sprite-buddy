@@ -23,6 +23,7 @@ export interface MenuModel {
     look: boolean;
     talk: boolean;
     search: boolean;
+    chat: boolean;
     corner: boolean;
     hide: boolean;
     upload: boolean;
@@ -108,7 +109,7 @@ export function safeHref(href: string) {
 
 /** The menu that opens beside the companion: the pet, a link to the lab, the picker and the settings. */
 export function buildMenu({ title, portrait, companions, settings, can, labUrl, onHide }: MenuModel) {
-  const behaviour = (key: 'wander' | 'look' | 'talk' | 'search', label: string, symbol: IconName) =>
+  const behaviour = (key: 'wander' | 'look' | 'talk' | 'search' | 'chat', label: string, symbol: IconName) =>
     can[key] && toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
   const lab =
     labUrl &&
@@ -125,6 +126,7 @@ export function buildMenu({ title, portrait, companions, settings, can, labUrl, 
     behaviour('wander', 'Wander around', 'footprints'),
     behaviour('look', 'Watch the cursor', 'mousePointer2'),
     behaviour('search', 'Page search', 'search'),
+    behaviour('chat', 'Chat', 'messageCircle'),
     ...extraRows('between'),
   ].filter((row) => row);
   const buttons = [
