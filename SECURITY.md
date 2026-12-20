@@ -34,11 +34,16 @@ The site owner and their code are trusted. These are not:
 | Site search index (`search-index`) | Fetched with `readLimited` and `withTimeout`; only paths starting with `/` are kept, at most 200 results, shown as text; a failed fetch is reported and can be retried | `core/search-index.ts` |
 | Slow or polluting lines patterns | Patterns are matched with a linear scan, not a regular expression; at most 500 keys of 200 characters; `__proto__` ignored; lines file limited to 256 KB | `core/paths.ts`, `elements/talker.ts` |
 | Site-defined settings and the values visitors keep for them | Definitions are checked when added (id, label and choice limits, at most 12); a stored value is accepted only if the definition allows it (a boolean, or one of its choices), only ids that are defined are read, stored text over 2,000 characters is ignored, and labels are shown as text | `core/extras.ts`, `elements/extras.ts` |
+| Chat replies | Shown as text nodes only; read with a 32 KB limit as they stream, a 60 second timeout and one request at a time; a failed request shows a fixed message, never the endpoint's own text; the request is cancelled when the window or the element goes away | `core/chat.ts`, `core/limits.ts`, `elements/chat.ts` |
+| Where a chat is sent | `chat-url` must be `https:` or a path on this site (`http:` only for localhost); the request carries no cookies; a conversation is cut to 20 messages of 2,000 characters before it is sent | `core/chat.ts` |
+| Who may use the owner's chat key (the function `sprite-buddy chat` writes) | `Origin` must be listed in `CHAT_ALLOWED_ORIGINS`; CORS answers only a listed origin, never `*`; only `user` and `assistant` messages are kept and the page's own system prompt is ignored; 20 messages of 2,000 characters and 500 reply tokens at most; a best effort limit of 20 requests a minute per visitor; provider errors are never passed on | `cli/templates.ts`, `cli/chat.ts` |
 | `javascript:` in `lab-url` | Only http, https and relative links are shown | `elements/menu.ts` |
 | Losing an owner's files | `init` never overwrites; edits need consent; `remove` deletes only its own files | `cli/` |
 
 ## Limits
 
+- A public chat endpoint spends the owner's money. The generated function's limits are a floor: its per visitor
+  limit lives in memory, so each running copy counts on its own. Turn on the host's rate limiting too.
 - Visitor pets and settings are only as private as the site's origin: other scripts on it can read them.
 - The browser loader limits a pet list (256 KB, 500 pets) and a measured sheet (20 MB, size from its header), but it cannot limit a sheet that `pet.json` declares frames for, because the browser fetches that as a CSS background. Only point `pets` at hosts you trust.
 - `init` copies the browser bundle into plain and Vite projects. Upgrading the package does not

@@ -163,6 +163,7 @@ visitor saved earlier for it is ignored. The visitor's own switches only choose 
 | Name | What it gives the visitor |
 |---|---|
 | `search` | The Ctrl or Cmd and K page search, its dock button and its switch |
+| `chat` | The chat button and its switch (needs `chat-url`) |
 | `talk` | Speech bubbles, the speech editor in the lab and its switch |
 | `pets` | Choosing a pet: the picker in the menu and in the lab |
 | `upload` | Adding their own pet in the lab (needs `pets`) |
@@ -224,7 +225,7 @@ is sent anywhere. If you need those, serve the files above from your own backend
 
 ### Page search
 
-Under the buddy there is a small dock with up to three buttons: search, settings, and a paw that opens the
+Under the buddy there is a small dock with up to four buttons: search, chat (with `chat-url`), settings, and a paw that opens the
 lab (all settings) when `lab-url` is set. Settings opens one menu with the pet picker, size and switches. Search (or Ctrl+K,
 Cmd+K on a Mac) opens a box that finds the site's pages from its links, and from a sitemap if the page
 names one. Choosing a result goes to that path. Your own list goes in a JSON file named by `search-index`, either a list or `{ "entries": [...] }` of
@@ -242,6 +243,45 @@ buddy.addEventListener('buddy-navigate', (e) => {
 Visitors can add their own results or rename a page in `<buddy-lab>` under "Customize search", and
 switch the search off with "Page search". If your site already uses Ctrl+K for its own search, turn it
 off for your visitors by leaving the setting off in the lab, or style your own shortcut differently.
+
+### Chat
+
+Set `chat-url` (`chatUrl` in React) and the dock gets a chat button. The buddy sends the conversation to
+that address and shows the reply as it arrives. The package never calls a model and never sees a key:
+your own endpoint does that.
+
+```html
+<sprite-buddy chat-url="/api/chat"></sprite-buddy>
+```
+
+`sprite-buddy chat` writes the endpoint for a plain site, Vite or Next.js (app router) on Vercel:
+
+```sh
+npx sprite-buddy chat
+```
+
+Then set `ANTHROPIC_API_KEY` and `CHAT_ALLOWED_ORIGINS` (the sites allowed to chat, comma separated) in
+your host's environment settings, and optionally `CHAT_MODEL`. Edit `SYSTEM_PROMPT` in the file to give
+your buddy its personality. Turn on your host's rate limiting as well (on Vercel: Firewall, Rate Limiting):
+the function's own limit is best effort, because a public endpoint spends your money.
+
+Any server can answer instead. The contract is small:
+
+- The page sends `POST` with `{"messages":[{"role":"user","content":"hi"}]}` as JSON (at most 20 messages of
+  2,000 characters, roles `user` and `assistant` only).
+- Answer `200` with the reply as streamed `text/plain`, at most 32 KB and within 60 seconds. Any other
+  status shows the visitor a plain apology.
+- The system prompt belongs to the endpoint. Check the `Origin` header and keep the key on the server.
+
+Good to know:
+
+- **Static hosts.** GitHub Pages and plain HTML hosting have no functions. Deploy the endpoint somewhere
+  else (a small Vercel project works) and point `chat-url` at it.
+- **CORS.** An endpoint on another site must answer the preflight and send `Access-Control-Allow-Origin` for
+  your site, never `*`. The generated function does both for the sites in `CHAT_ALLOWED_ORIGINS`.
+- **Content Security Policy.** Allow the endpoint in `connect-src`, for example `connect-src 'self' https://chat.example.com`.
+- `chat-url` must be `https:` or a path on your site. `http://localhost` works while developing.
+- Visitors can switch chat off in the menu. Leave `chat` out of `features` to remove it for everyone.
 
 ### Speech lines
 

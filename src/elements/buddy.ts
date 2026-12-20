@@ -27,7 +27,7 @@ import { Walker } from './walker';
  * the arrow keys, hidden and customised by the visitor. `inline` places it in the page flow.
  *
  * Attributes: pets, pet, size (S M L), wander, lines, lab-url, hide-on, inline, features, sitemap,
- * search-index, theme.
+ * search-index, chat-url, theme.
  * Events: buddy-click, buddy-change, buddy-error, buddy-navigate (cancelable, from the page search).
  *
  * Members must not share a name with an attribute: React and Vue would assign them as properties.

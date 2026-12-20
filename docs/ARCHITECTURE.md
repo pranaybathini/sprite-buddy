@@ -26,6 +26,7 @@ own choices, which are kept in `core/own-lines.ts`, `core/own-search.ts` and `co
 | `bubble.ts` | The comic speech bubble outline, drawn as SVG |
 | `speech.ts` | The per-pet, per-page lines editor in the lab: page search and one row per line |
 | `search.ts` | The page search palette opened from the dock |
+| `chat.ts` | The chat window opened from the dock: text only, one reply at a time (the transport is `core/chat.ts`) |
 | `search-editor.ts` | "Customize search" in the lab |
 | `pages.ts` | Finds the site's pages from its links and an advertised sitemap |
 | `icons.ts` | Lucide icon shapes (ISC) drawn as inline SVG |

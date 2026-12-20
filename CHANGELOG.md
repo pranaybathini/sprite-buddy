@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Chat: give `<sprite-buddy>` a `chat-url` (`chatUrl` in React) and a chat button joins the dock. The buddy
+  sends the conversation to your endpoint and shows the streamed reply as plain text. Your API key stays on
+  your server, and the package calls no model itself.
+- `sprite-buddy chat` writes the endpoint for you: `api/chat.ts` for plain sites and Vite, `app/api/chat/route.ts`
+  for the Next.js app router. It calls the Anthropic API, checks the `Origin`, caps message and reply sizes,
+  ignores any system prompt sent by the page and rate limits per visitor on a best effort basis. For other
+  hosts the README describes the few lines the endpoint has to speak.
+- New `chat` feature name and a "Chat" switch in the settings menu and the lab (the lab shows it when it has
+  a `chat-url` too). Visitors can switch chat off; sites can leave it out of `features`.
+
 ## 0.1.1 (2026-11-29)
 
 The code is the same as 0.1.0. This release is published from GitHub through npm trusted publishing, so
