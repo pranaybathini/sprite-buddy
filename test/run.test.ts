@@ -90,3 +90,66 @@ describe('untrusted text', () => {
     expect([safeId('CON'), safeId('lpt1'), safeId('console')]).toEqual(['pet-con', 'pet-lpt1', 'console']);
   });
 });
+
+describe('chat command', () => {
+  const write = (file: string, content: string) => {
+    fs.mkdirSync(path.dirname(path.join(tmp, file)), { recursive: true });
+    fs.writeFileSync(path.join(tmp, file), content);
+  };
+
+  it('writes the function into a plain site and says what to set up', async () => {
+    write('index.html', '<body></body>');
+    const { text } = await cli('chat');
+    expect(text).toContain('created  api/chat.ts');
+    expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toContain('export async function POST');
+    for (const part of [
+      'ANTHROPIC_API_KEY',
+      'CHAT_ALLOWED_ORIGINS',
+      'chat-url="/api/chat"',
+      'connect-src',
+      'rate limit',
+    ])
+      expect(text).toContain(part);
+  });
+
+  it('writes the route into a Next.js app', async () => {
+    write('package.json', JSON.stringify({ dependencies: { next: '15.0.0' } }));
+    write('app/layout.tsx', 'export default function L() { return null }');
+    expect((await cli('chat')).text).toContain('created  app/api/chat/route.ts');
+    expect(fs.existsSync(path.join(tmp, 'app/api/chat/route.ts'))).toBe(true);
+  });
+
+  it('never replaces a file that is already there', async () => {
+    write('index.html', '<body></body>');
+    write('api/chat.ts', 'mine');
+    expect((await cli('chat')).text).toContain('kept     api/chat.ts');
+    expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toBe('mine');
+  });
+
+  it('writes nothing on a dry run', async () => {
+    write('index.html', '<body></body>');
+    expect((await cli('chat', '--dry-run')).text).toContain('Would create  api/chat.ts');
+    expect(fs.existsSync(path.join(tmp, 'api'))).toBe(false);
+  });
+
+  it('explains the contract for a framework it has no template for', async () => {
+    write('package.json', JSON.stringify({ dependencies: { astro: '5.0.0' } }));
+    const { text } = await cli('chat');
+    expect(text).toContain('POST');
+    expect(text).toContain('chat-url');
+    expect(fs.existsSync(path.join(tmp, 'api'))).toBe(false);
+  });
+
+  it('refuses to write through an api folder that leads out of the project', async (ctx) => {
+    write('index.html', '<body></body>');
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sprite-buddy-out-'));
+    try {
+      fs.symlinkSync(outside, path.join(tmp, 'api'), process.platform === 'win32' ? 'junction' : undefined);
+    } catch {
+      ctx.skip();
+    }
+    await expect(cli('chat')).rejects.toThrow(/Refusing to write through a link/);
+    expect(fs.readdirSync(outside)).toEqual([]);
+    fs.rmSync(outside, { recursive: true, force: true });
+  });
+});

@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { SheetError } from '../core/analyze';
 import { PET_STATES } from '../core/types';
 import { printable, readJson, stripControls } from './files';
+import { runChat } from './chat';
 import { runInit } from './init';
 import { addPet, findSharp, readList, readPet, removePet } from './pets';
 import { detectProject } from './project';
@@ -17,6 +18,7 @@ const HELP = `sprite-buddy <command>
   list                 Show the pets on your site
   remove <id>          Remove a pet from your site
   inspect <pet-folder> Check a pet folder without copying it
+  chat                 Add the function that lets the buddy chat (Vercel, plain sites, Next.js)
 
 Options
   --cwd <dir>          Project folder (default: current folder)
@@ -68,7 +70,8 @@ export async function run(args: string[], io: Io = terminal, assets = packageRoo
   if (values.version) return io.log(String(readJson(path.join(assets, 'package.json')).version));
   const [command, target, ...extra] = positionals;
   if (!command || values.help) return io.log(HELP);
-  if (extra.length) throw new SheetError(`Unexpected argument "${extra[0]}".`);
+  if (extra.length || (command === 'chat' && target))
+    throw new SheetError(`Unexpected argument "${extra[0] ?? target}".`);
 
   const root = path.resolve(values.cwd ?? '.');
   if (!fs.existsSync(root)) throw new SheetError(`No such folder: ${root}`);
@@ -87,6 +90,10 @@ export async function run(args: string[], io: Io = terminal, assets = packageRoo
         log: io.log,
         confirm: (question) => (values.yes ? Promise.resolve(true) : io.confirm(question)),
       });
+      break;
+    }
+    case 'chat': {
+      runChat(project, { dryRun: values['dry-run'], log: io.log });
       break;
     }
     case 'add': {
