@@ -23,6 +23,7 @@ describe('React wrappers', () => {
       renderToString(<BuddyLab chatUrl="/api/chat" />),
     ])
       expect(html).toContain('chat-url="/api/chat"');
+    expect(renderToString(<SpriteBuddy chatUrl="/api/chat" chatView="dialog" />)).toContain('chat-view="dialog"');
   });
 
   it('passes features, sitemap and the search index to both elements', () => {

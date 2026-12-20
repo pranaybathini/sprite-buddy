@@ -25,6 +25,8 @@ interface SharedProps {
   searchIndex?: string;
   /** Where chats are sent. Without it there is no chat. See the README for the endpoint. */
   chatUrl?: string;
+  /** How the chat starts: resting next to the buddy, or as a dialog. A visitor's own choice wins. */
+  chatView?: 'docked' | 'dialog';
   className?: string;
   style?: CSSProperties;
   onPetChange?: (pet: Pet) => void;
@@ -75,6 +77,7 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     sitemap,
     searchIndex,
     chatUrl,
+    chatView,
   } = props;
   const features = typeof props.features === 'string' ? props.features : props.features?.join(' ');
   return createElement(tag, {
@@ -93,6 +96,7 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     'hide-on': hideOn,
     'search-index': searchIndex,
     'chat-url': chatUrl,
+    'chat-view': chatView,
     wander: wander ? '' : undefined,
     inline: inline ? '' : undefined,
   });

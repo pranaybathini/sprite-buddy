@@ -32,6 +32,7 @@ export const BUDDY_CSS = `${THEME}
 .hints{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 16px;border-top:1px solid var(--_border);font-size:11px;color:var(--_muted)}
 .hints span{display:inline-flex;align-items:center;gap:4px}
 .hints .grow{margin-left:auto}
+.bar.head:focus-within{box-shadow:none}
 .bar strong{flex:1;font-size:14px;color:var(--_fg)}
 .log + .bar{border-top:1px solid var(--_border);border-bottom:0}
 .log{display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:min(50vh,360px);padding:16px;overflow-y:auto}

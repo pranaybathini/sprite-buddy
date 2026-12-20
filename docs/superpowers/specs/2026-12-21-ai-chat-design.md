@@ -85,6 +85,15 @@ Writes `api/chat.ts` for a Vercel project. It:
 
 The CLI never overwrites an existing file and prints names through `printable()` as it does elsewhere.
 
+### Views: docked and dialog (added after the first build)
+
+- The chat rests above the buddy by default (below it when there is no room above, a sheet along the bottom
+  below 480 px). It is not modal: no backdrop, the page stays clickable.
+- A header button opens the same window as a dialog over the page, and back. The conversation is kept.
+- New setting `chatView` (`docked` or `dialog`, default `docked`), owned by the `chat` feature. The `chat-view`
+  attribute sets the site default; a visitor's saved choice wins. Only those two values are accepted.
+- Speech bubbles do not show while the chat is open (`Talker.canShow` and `canChat` check for it).
+
 ### Hosts, frameworks and static sites
 
 - The chat is a web component attribute, so it works from a plain `<script>` tag and in any framework

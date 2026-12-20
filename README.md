@@ -265,6 +265,11 @@ your host's environment settings, and optionally `CHAT_MODEL`. Edit `SYSTEM_PROM
 your buddy its personality. Turn on your host's rate limiting as well (on Vercel: Firewall, Rate Limiting):
 the function's own limit is best effort, because a public endpoint spends your money.
 
+The chat rests above the buddy by default, like a chat widget: the page stays usable behind it, and on a
+phone it becomes a sheet along the bottom. Speech bubbles stay quiet while it is open. A button in its
+header opens it as a dialog over the page instead, and the visitor's choice is remembered. A site can pick
+the starting view with `chat-view="dialog"` (`chatView="dialog"` in React); the visitor's own choice wins.
+
 Any server can answer instead. The contract is small:
 
 - The page sends `POST` with `{"messages":[{"role":"user","content":"hi"}]}` as JSON (at most 20 messages of

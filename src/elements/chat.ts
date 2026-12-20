@@ -92,7 +92,7 @@ export function chatPanel({ name, send, close, view, onView }: ChatPanelOptions)
     { class: 'sheet', role: 'dialog', 'aria-label': `Chat with ${name}` },
     h(
       'div',
-      { class: 'bar' },
+      { class: 'bar head' },
       icon('messageCircle'),
       h('strong', {}, name),
       swap,

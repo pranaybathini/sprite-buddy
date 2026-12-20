@@ -9,6 +9,9 @@
   for the Next.js app router. It calls the Anthropic API, checks the `Origin`, caps message and reply sizes,
   ignores any system prompt sent by the page and rate limits per visitor on a best effort basis. For other
   hosts the README describes the few lines the endpoint has to speak.
+- The chat rests above the buddy by default and leaves the page usable. A button in its header opens it as
+  a dialog instead, and the visitor's choice is remembered; `chat-view="docked"` or `"dialog"` sets the
+  starting view. On a narrow screen it becomes a sheet along the bottom.
 - New `chat` feature name and a "Chat" switch in the settings menu and the lab (the lab shows it when it has
   a `chat-url` too). Visitors can switch chat off; sites can leave it out of `features`.
 
