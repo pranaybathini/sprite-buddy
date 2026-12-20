@@ -32,6 +32,15 @@ export const BUDDY_CSS = `${THEME}
 .hints{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 16px;border-top:1px solid var(--_border);font-size:11px;color:var(--_muted)}
 .hints span{display:inline-flex;align-items:center;gap:4px}
 .hints .grow{margin-left:auto}
+.bar strong{flex:1;font-size:14px;color:var(--_fg)}
+.log + .bar{border-top:1px solid var(--_border);border-bottom:0}
+.log{display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:min(50vh,360px);padding:16px;overflow-y:auto}
+.msg{align-self:flex-start;max-width:85%;padding:8px 12px;border-radius:12px;background:var(--_surface);color:var(--_fg);font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--_accent);color:var(--_bg)}
+.msg:empty::before{content:"…"}
+.iconbtn{display:grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--_muted);cursor:pointer}
+.iconbtn:hover,.iconbtn:focus-visible{background:var(--_surface);color:var(--_fg)}
+.iconbtn:disabled{opacity:.5;cursor:default}
 .bubble{position:absolute;bottom:calc(100% + 24px);right:0;width:min(14.5rem,calc(100vw - 2.5rem));animation:pop .22s cubic-bezier(.16,1,.3,1)}
 .bubble.wide{width:min(16rem,calc(100vw - 2rem))}
 .bubble.left{right:auto;left:0}
