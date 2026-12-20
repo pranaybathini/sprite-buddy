@@ -44,6 +44,8 @@ The site owner and their code are trusted. These are not:
 
 - A public chat endpoint spends the owner's money. The generated function's limits are a floor: its per visitor
   limit lives in memory, so each running copy counts on its own. Turn on the host's rate limiting too.
+- The `Origin` check keeps other websites from using the owner's chat key in a visitor's browser. A script outside
+  a browser can send any `Origin`, so only the rate limit and the size caps stop it.
 - Visitor pets and settings are only as private as the site's origin: other scripts on it can read them.
 - The browser loader limits a pet list (256 KB, 500 pets) and a measured sheet (20 MB, size from its header), but it cannot limit a sheet that `pet.json` declares frames for, because the browser fetches that as a CSS background. Only point `pets` at hosts you trust.
 - `init` copies the browser bundle into plain and Vite projects. Upgrading the package does not
