@@ -112,6 +112,45 @@ describe('chat command', () => {
       expect(text).toContain(part);
   });
 
+  it('writes the function for the provider that was asked for, and says what to install and set', async () => {
+    write('index.html', '<body></body>');
+    const { text } = await cli('chat', '--provider', 'openai');
+    const file = fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8');
+    expect(file).toContain("from 'openai'");
+    expect(file).not.toContain('@anthropic-ai/sdk');
+    for (const part of ['npm install openai', 'OPENAI_API_KEY', 'CHAT_MODEL', 'CHAT_ALLOWED_ORIGINS'])
+      expect(text).toContain(part);
+    expect(text).not.toContain('ANTHROPIC_API_KEY');
+  });
+
+  it.each([
+    ['anthropic', '@anthropic-ai/sdk'],
+    ['google', '@google/genai'],
+    ['ai-sdk', "from 'ai'"],
+  ])('writes the %s version', async (provider, marker) => {
+    write('index.html', '<body></body>');
+    await cli('chat', '--provider', provider);
+    expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toContain(marker);
+  });
+
+  it('uses Anthropic when no provider is named, and names the other choices', async () => {
+    write('index.html', '<body></body>');
+    const { text } = await cli('chat');
+    expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toContain('@anthropic-ai/sdk');
+    expect(text).toContain('npm install @anthropic-ai/sdk');
+    for (const other of ['openai', 'google', 'ai-sdk']) expect(text).toContain(other);
+  });
+
+  it('refuses a provider it does not know, writes nothing, and prints the name safely', async () => {
+    write('index.html', '<body></body>');
+    const failure = cli('chat', '--provider', 'gpt\u001b[2J\u202e');
+    await expect(failure).rejects.toThrow(/Unknown provider/);
+    await expect(failure).rejects.toThrow(/anthropic, openai, google, ai-sdk/);
+    // eslint-disable-next-line no-control-regex
+    await expect(failure).rejects.not.toThrow(/[\u001b\u202e]/);
+    expect(fs.existsSync(path.join(tmp, 'api'))).toBe(false);
+  });
+
   it('writes the route into a Next.js app', async () => {
     write('package.json', JSON.stringify({ dependencies: { next: '15.0.0' } }));
     write('app/layout.tsx', 'export default function L() { return null }');

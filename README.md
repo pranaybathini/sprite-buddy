@@ -254,16 +254,25 @@ your own endpoint does that.
 <sprite-buddy chat-url="/api/chat"></sprite-buddy>
 ```
 
-`sprite-buddy chat` writes the endpoint for a plain site, Vite or Next.js (app router) on Vercel:
+`sprite-buddy chat` writes the endpoint for a plain site, Vite or Next.js (app router) on Vercel. It uses
+the SDK of the provider you pick, so you bring your own token and your own model:
 
 ```sh
-npx sprite-buddy chat
+npx sprite-buddy chat                       # Claude, with @anthropic-ai/sdk (the default)
+npx sprite-buddy chat --provider openai     # OpenAI, with openai (also any OpenAI compatible service)
+npx sprite-buddy chat --provider google     # Gemini, with @google/genai
+npx sprite-buddy chat --provider ai-sdk     # any model, with the Vercel AI SDK and its gateway
 ```
 
-Then set `ANTHROPIC_API_KEY` and `CHAT_ALLOWED_ORIGINS` (the sites allowed to chat, comma separated) in
-your host's environment settings, and optionally `CHAT_MODEL`. Edit `SYSTEM_PROMPT` in the file to give
-your buddy its personality. Turn on your host's rate limiting as well (on Vercel: Firewall, Rate Limiting):
-the function's own limit is best effort, because a public endpoint spends your money.
+The command prints what is left to do: install that SDK in your project (`npm install openai`, for
+example), then set its API key, `CHAT_MODEL` (the model to use; Claude has a default) and
+`CHAT_ALLOWED_ORIGINS` (the sites allowed to chat, comma separated) in your host's environment settings.
+sprite-buddy itself depends on none of these SDKs. The part that talks to the model is one short `reply`
+function at the top of the file, so you can change provider later, or swap in any other SDK, by editing
+it: it only has to yield the answer piece by piece. The origin check, the size limits and the rate limit
+around it stay as they are. Edit `SYSTEM_PROMPT` in the file to give your buddy its personality. Turn on
+your host's rate limiting as well (on Vercel: Firewall, Rate Limiting): the function's own limit is best
+effort, because a public endpoint spends your money.
 
 The chat rests above the buddy by default, like a chat widget: the page stays usable behind it, and on a
 phone it becomes a sheet along the bottom. Speech bubbles stay quiet while it is open. A button in its

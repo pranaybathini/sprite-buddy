@@ -15,7 +15,7 @@ confirm (see Open questions).
 
 - A chat panel opened from the buddy, streaming the reply as it arrives.
 - A small, documented contract between the element and any endpoint, so owners are not tied to one provider.
-- `sprite-buddy chat` writes a working Vercel function and prints the one environment variable to set.
+- `sprite-buddy chat` writes a working Vercel function for the owner's choice of provider SDK and prints what to install and set.
 - The key lives only in the owner's host environment.
 - Hostile input rules in `AGENTS.md` hold for the new input (model replies and the endpoint response).
 
@@ -93,6 +93,25 @@ The CLI never overwrites an existing file and prints names through `printable()`
 - New setting `chatView` (`docked` or `dialog`, default `docked`), owned by the `chat` feature. The `chat-view`
   attribute sets the site default; a visitor's saved choice wins. Only those two values are accepted.
 - Speech bubbles do not show while the chat is open (`Talker.canShow` and `canChat` check for it).
+
+### Providers (changed after the first build)
+
+The template was first written for Anthropic only, over plain `fetch`. The maintainer wants bring-your-own-token
+to stay open, so the owner uses their provider's own SDK:
+
+- `sprite-buddy chat --provider anthropic|openai|google|ai-sdk` (default `anthropic`). An unknown name is refused
+  and nothing is written.
+- One file, in two parts. The guards (origin, CORS, size caps, rate limit, the fixed system prompt, the 502 on
+  failure) are the same for every provider. A single `reply(messages)` function, which yields the answer piece by
+  piece, is the only part that differs, and the owner can edit or replace it.
+- The package still has no runtime dependency: the SDKs belong to the owner's project, and the command prints
+  `npm install <sdk>`. Keys are read by each SDK from its own environment variable; `CHAT_MODEL` names the model
+  (Anthropic has a default, the others require it and say so in the server log).
+- The first words of the answer are awaited before replying, so a wrong key or model is a clean 502; a failure
+  after that ends the text cleanly. What the provider said goes to the server log, never to the visitor.
+- Checked against the real SDKs: all four files are type-checked against them, and the Anthropic, OpenAI and
+  Google files were run with the real SDKs over their real streaming formats. The AI SDK file is type-checked
+  only, because its gateway protocol was not faked.
 
 ### Hosts, frameworks and static sites
 

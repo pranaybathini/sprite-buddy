@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { SheetError } from '../core/analyze';
+import { CHAT_PROVIDERS, chatFunction, providerSetup, type ChatProvider } from './chat-template';
 import { assertWritable, printable } from './files';
 import type { Project } from './project';
-import { chatFunction } from './templates';
 
 /** Where the function goes, or null for a framework this command has no template for. */
 function chatFile(project: Project) {
@@ -17,18 +18,26 @@ function chatFile(project: Project) {
   }
 }
 
-const NEXT_STEPS = `
+const nextSteps = (provider: ChatProvider) => {
+  const { install, env } = providerSetup(provider);
+  const others = CHAT_PROVIDERS.filter((p) => p !== provider).join(', ');
+  return `
 Next:
-  1. In your host's environment settings, set
-       ANTHROPIC_API_KEY      your key
+  1. Install the SDK the function uses:
+       ${install}
+  2. In your host's environment settings, set
+${env.map((line) => `       ${line}`).join('\n')}
        CHAT_ALLOWED_ORIGINS   the sites allowed to chat, for example https://example.com (comma separated)
-       CHAT_MODEL             optional, the model to use
-  2. Add chat-url="/api/chat" to <sprite-buddy> (chatUrl="/api/chat" in React).
-  3. If the page has a strict Content-Security-Policy and the function is on another site, allow it:
+  3. Add chat-url="/api/chat" to <sprite-buddy> (chatUrl="/api/chat" in React).
+  4. If the page has a strict Content-Security-Policy and the function is on another site, allow it:
        connect-src https://your-function-host.example
+
+Prefer another provider? Run again with --provider (${others}), or edit the reply function in the file:
+it only has to yield the answer piece by piece.
 
 The rate limit inside the function is best effort. Also turn on your host's rate limiting
 (on Vercel: Firewall, then Rate Limiting), because anyone can call a public endpoint.`;
+};
 
 const OTHER_HOSTS = (framework: string) => `There is no chat template for ${framework} yet. Any server can do the job:
   - The buddy sends POST {"messages":[{"role":"user","content":"hi"}]} to the address in chat-url.
@@ -36,9 +45,19 @@ const OTHER_HOSTS = (framework: string) => `There is no chat template for ${fram
   - Keep your API key on the server, check the Origin header, and limit message sizes.
 Then add chat-url="<your address>" to <sprite-buddy>.`;
 
+/** The provider named with `--provider`, Anthropic when none is named. */
+function chosenProvider(name: string | undefined): ChatProvider {
+  if (name === undefined) return 'anthropic';
+  const found = CHAT_PROVIDERS.find((p) => p === name);
+  if (!found)
+    throw new SheetError(`Unknown provider "${printable(name)}". Choose one of: ${CHAT_PROVIDERS.join(', ')}.`);
+  return found;
+}
+
 /** Writes the chat function for this project, never over a file that exists. */
-export function runChat(project: Project, opts: { dryRun?: boolean; log: (line: string) => void }) {
+export function runChat(project: Project, opts: { provider?: string; dryRun?: boolean; log: (line: string) => void }) {
   const { log, dryRun } = opts;
+  const provider = chosenProvider(opts.provider);
   const file = chatFile(project);
   if (!file) return log(OTHER_HOSTS(project.framework));
   const target = path.join(project.root, file);
@@ -48,9 +67,9 @@ export function runChat(project: Project, opts: { dryRun?: boolean; log: (line: 
     if (!dryRun) {
       assertWritable(project.root, target);
       fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, chatFunction, { flag: 'wx' });
+      fs.writeFileSync(target, chatFunction(provider), { flag: 'wx' });
     }
     log(dryRun ? `  Would create  ${shown}` : `  created  ${shown}`);
   }
-  log(NEXT_STEPS);
+  log(nextSteps(provider));
 }

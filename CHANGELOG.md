@@ -6,9 +6,11 @@
   sends the conversation to your endpoint and shows the streamed reply as plain text. Your API key stays on
   your server, and the package calls no model itself.
 - `sprite-buddy chat` writes the endpoint for you: `api/chat.ts` for plain sites and Vite, `app/api/chat/route.ts`
-  for the Next.js app router. It calls the Anthropic API, checks the `Origin`, caps message and reply sizes,
-  ignores any system prompt sent by the page and rate limits per visitor on a best effort basis. For other
-  hosts the README describes the few lines the endpoint has to speak.
+  for the Next.js app router. `--provider` picks the SDK it uses: `anthropic` (default), `openai`, `google`
+  or `ai-sdk`. You install that SDK and set your own key and model; sprite-buddy depends on none of them.
+  The function checks the `Origin`, caps message and reply sizes, ignores any system prompt sent by the
+  page and rate limits per visitor on a best effort basis. For other hosts or SDKs the README describes
+  the few lines the endpoint has to speak.
 - The chat rests above the buddy by default and leaves the page usable. A button in its header opens it as
   a dialog instead, and the visitor's choice is remembered; `chat-view="docked"` or `"dialog"` sets the
   starting view. On a narrow screen it becomes a sheet along the bottom.

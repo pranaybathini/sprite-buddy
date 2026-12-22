@@ -23,6 +23,7 @@ const HELP = `sprite-buddy <command>
 Options
   --cwd <dir>          Project folder (default: current folder)
   --dir <dir>          Pets folder (default: public/pets, or pets for a plain site)
+  --provider <name>    For chat: anthropic (default), openai, google or ai-sdk
   --force              Replace a pet that already exists
   --yes, -y            Make the suggested edits without asking
   --dry-run            Show what would happen and write nothing
@@ -60,6 +61,7 @@ export async function run(args: string[], io: Io = terminal, assets = packageRoo
     options: {
       cwd: { type: 'string' },
       dir: { type: 'string' },
+      provider: { type: 'string' },
       force: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' },
       'dry-run': { type: 'boolean' },
@@ -93,7 +95,7 @@ export async function run(args: string[], io: Io = terminal, assets = packageRoo
       break;
     }
     case 'chat': {
-      runChat(project, { dryRun: values['dry-run'], log: io.log });
+      runChat(project, { provider: values.provider, dryRun: values['dry-run'], log: io.log });
       break;
     }
     case 'add': {
