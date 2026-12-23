@@ -65,6 +65,15 @@ export const ICONS = {
     ],
     ['circle', { cx: '12', cy: '12', r: '3' }],
   ],
+  arrowUp: [
+    ['path', { d: 'm5 12 7-7 7 7' }],
+    ['path', { d: 'M12 19V5' }],
+  ],
+  square: [['rect', { width: '12', height: '12', x: '6', y: '6', rx: '2' }]],
+  rotateCcw: [
+    ['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
+    ['path', { d: 'M3 3v5h5' }],
+  ],
   messageCircle: [['path', { d: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z' }]],
   footprints: [
     [

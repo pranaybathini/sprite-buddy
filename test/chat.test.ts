@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chatEndpoint } from '../src/core/chat-endpoint';
-import { MAX_CHAT_CHARS, MAX_CHAT_MESSAGES, sendChat, trimMessages } from '../src/core/chat';
+import { chatTexts, MAX_CHAT_CHARS, MAX_CHAT_MESSAGES, sendChat, trimMessages } from '../src/core/chat';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -125,5 +125,26 @@ describe('sendChat', () => {
     release();
     await Promise.all([one, two]);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('chatTexts', () => {
+  it('keeps a greeting and a few short suggestions', () => {
+    expect(chatTexts('Hey there', 'Explore projects| Find an article |Ask a question')).toEqual({
+      greeting: 'Hey there',
+      suggestions: ['Explore projects', 'Find an article', 'Ask a question'],
+    });
+  });
+
+  it('says nothing when the page wrote nothing', () => {
+    expect(chatTexts(null, null)).toEqual({ suggestions: [] });
+    expect(chatTexts('   ', '| |')).toEqual({ suggestions: [] });
+  });
+
+  it('cuts what is too long and keeps only the first few suggestions', () => {
+    const { greeting, suggestions } = chatTexts('x'.repeat(500), `${'y'.repeat(100)}|a|b|c|d|e`);
+    expect(greeting).toHaveLength(140);
+    expect(suggestions).toHaveLength(4);
+    expect(suggestions[0]).toHaveLength(40);
   });
 });

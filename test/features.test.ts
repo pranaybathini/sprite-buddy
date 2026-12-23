@@ -55,7 +55,7 @@ const key = (code: string, init: KeyboardEventInit = {}) =>
   window.dispatchEvent(new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, ...init }));
 
 describe('chat on the buddy', () => {
-  const calls: { url: string; signal?: AbortSignal | null }[] = [];
+  const calls: { url: string; signal?: AbortSignal | null; body?: BodyInit | null }[] = [];
   const reply =
     (chunks: string[] = ['Hi there']) =>
     () =>
@@ -74,13 +74,15 @@ describe('chat on the buddy', () => {
     const pets = serve(files);
     vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
       if (!String(input).includes('/api/chat')) return pets(input);
-      calls.push({ url: String(input), signal: init?.signal });
+      calls.push({ url: String(input), signal: init?.signal, body: init?.body });
       return answer();
     });
   };
   const tool = (el: Element) => $<HTMLButtonElement>(el, '.dock [data-key="chat"]');
   const type = (el: Element, text: string) => {
-    $<HTMLInputElement>(el, '.mage input').value = text;
+    const input = $<HTMLInputElement>(el, '.mage input');
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
     $(el, '.mage .send').click();
   };
 
@@ -111,7 +113,7 @@ describe('chat on the buddy', () => {
     expect(tool(el).hidden).toBe(false);
     await openChat(el);
     type(el, 'hello');
-    await vi.waitFor(() => expect($(el, '.mage .msg:not(.me)').textContent).toBe('Hi there'));
+    await vi.waitFor(() => expect(all(el, '.mage .sheet .msg:not(.me)').at(-1)!.textContent).toBe('Hi there'));
     expect(calls[0].url).toBe('http://localhost:3000/api/chat');
     tool(el).click();
     expect($(el, '.mage[part="chat"]')).toBeNull();
@@ -147,6 +149,16 @@ describe('chat on the buddy', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect($(gone, '.mage[part="chat"]')).toBeNull();
     expect($(off, '.mage[part="chat"]')).toBeNull();
+  });
+
+  it('uses the greeting and suggestions the page wrote', async () => {
+    stubChat();
+    const el = await buddy(
+      'chat-url="/api/chat" chat-greeting="Hey! What are you looking for?" chat-suggestions="Projects|Writing"',
+    );
+    await openChat(el);
+    expect($(el, '.stack .words').textContent).toBe('Hey! What are you looking for?');
+    expect(all(el, '.stack .chip').map((c) => c.textContent)).toEqual(['Projects', 'Writing']);
   });
 
   it('can be switched off by the visitor and by the site', async () => {
@@ -186,11 +198,15 @@ describe('chat on the buddy', () => {
     const el = await buddy('chat-url="/api/chat"');
     await openChat(el);
     type(el, 'hello');
-    await vi.waitFor(() => expect($(el, '.mage .msg:not(.me)').textContent).toBe('Hi there'));
+    await vi.waitFor(() => expect(all(el, '.mage .sheet .msg:not(.me)').at(-1)!.textContent).toBe('Hi there'));
     $(el, '.mage button.view').click();
     await vi.waitFor(() => expect($(el, '.mage[part="chat"]').classList.contains('docked')).toBe(false));
     expect(getSettings().chatView).toBe('dialog');
-    expect(all(el, '.mage .msg').map((m) => m.textContent)).toEqual(['hello', 'Hi there']);
+    expect(all(el, '.mage .sheet .msg').map((m) => m.textContent)).toEqual([
+      "Hi, I'm A. What would you like to know?",
+      'hello',
+      'Hi there',
+    ]);
     document.body.innerHTML = '';
     const again = await buddy('chat-url="/api/chat"');
     await openChat(again);
@@ -209,14 +225,14 @@ describe('chat on the buddy', () => {
     stubChat();
     const el = await buddy('chat-url="/api/chat"');
     el.say('hello there');
-    expect($(el, '.bubble')).toBeTruthy();
+    expect($(el, '.buddy .bubble')).toBeTruthy();
     await openChat(el);
-    expect($(el, '.bubble')).toBeNull();
+    expect($(el, '.buddy .bubble')).toBeNull();
     el.say('still here?');
-    expect($(el, '.bubble')).toBeNull();
+    expect($(el, '.buddy .bubble')).toBeNull();
     tool(el).click();
     el.say('back again');
-    expect($(el, '.bubble')).toBeTruthy();
+    expect($(el, '.buddy .bubble')).toBeTruthy();
   });
 
   it('closes the menu and search when the chat opens', async () => {
@@ -227,6 +243,52 @@ describe('chat on the buddy', () => {
     expect($(el, '.panel')).toBeNull();
     openSettings(el);
     expect($(el, '.mage[part="chat"]')).toBeNull();
+  });
+
+  const searchBox = (el: Element) => $<HTMLInputElement>(el, '.mage[part="search"] input');
+  const search = (el: Element, text: string) => {
+    searchBox(el).value = text;
+    searchBox(el).dispatchEvent(new Event('input'));
+  };
+  const openSearch = async (attrs: string) => {
+    const el = await buddy(attrs);
+    $(el, '.dock [data-key="search"]').click();
+    return el;
+  };
+
+  it('offers a last row that names the buddy and the query, only with a chat', async () => {
+    stubChat();
+    const el = await openSearch('chat-url="/api/chat"');
+    expect($(el, '.result.ask')).toBeNull();
+    search(el, 'stilltab');
+    expect($(el, '.result.ask').textContent).toBe('Ask A about stilltab');
+    const plain = await openSearch('');
+    search(plain, 'stilltab');
+    expect($(plain, '.result.ask')).toBeNull();
+  });
+
+  it('sends nothing until the row is chosen, then opens the chat with the question', async () => {
+    stubChat();
+    const el = await openSearch('chat-url="/api/chat"');
+    search(el, 'stilltab');
+    expect(calls).toHaveLength(0);
+    searchBox(el).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect($(el, '.result.ask').getAttribute('aria-selected')).toBe('true');
+    searchBox(el).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    expect(JSON.parse(calls[0].body as string)).toEqual({
+      messages: [{ role: 'user', content: 'Tell me about stilltab' }],
+    });
+    expect($(el, '.mage[part="search"]')).toBeNull();
+    expect($(el, '.mage[part="chat"]')).toBeTruthy();
+  });
+
+  it('is still there when no page matches, and is then the active row', async () => {
+    stubChat();
+    const el = await openSearch('chat-url="/api/chat"');
+    search(el, 'zzzz nothing matches this');
+    expect($(el, '.none')).toBeTruthy();
+    expect($(el, '.result.ask').getAttribute('aria-selected')).toBe('true');
   });
 });
 

@@ -24,6 +24,9 @@ describe('React wrappers', () => {
     ])
       expect(html).toContain('chat-url="/api/chat"');
     expect(renderToString(<SpriteBuddy chatUrl="/api/chat" chatView="dialog" />)).toContain('chat-view="dialog"');
+    const words = renderToString(<SpriteBuddy chatGreeting="Hey!" chatSuggestions={['Projects', 'Writing']} />);
+    expect(words).toContain('chat-greeting="Hey!"');
+    expect(words).toContain('chat-suggestions="Projects|Writing"');
   });
 
   it('passes features, sitemap and the search index to both elements', () => {

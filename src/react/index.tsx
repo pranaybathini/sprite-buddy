@@ -27,6 +27,10 @@ interface SharedProps {
   chatUrl?: string;
   /** How the chat starts: resting next to the buddy, or as a dialog. A visitor's own choice wins. */
   chatView?: 'docked' | 'dialog';
+  /** What the buddy says first in the chat. */
+  chatGreeting?: string;
+  /** Short questions offered under the greeting, as a list or separated by `|`. */
+  chatSuggestions?: string | string[];
   className?: string;
   style?: CSSProperties;
   onPetChange?: (pet: Pet) => void;
@@ -78,6 +82,8 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     searchIndex,
     chatUrl,
     chatView,
+    chatGreeting,
+    chatSuggestions,
   } = props;
   const features = typeof props.features === 'string' ? props.features : props.features?.join(' ');
   return createElement(tag, {
@@ -97,6 +103,8 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     'search-index': searchIndex,
     'chat-url': chatUrl,
     'chat-view': chatView,
+    'chat-greeting': chatGreeting,
+    'chat-suggestions': Array.isArray(chatSuggestions) ? chatSuggestions.join('|') : chatSuggestions,
     wander: wander ? '' : undefined,
     inline: inline ? '' : undefined,
   });

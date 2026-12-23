@@ -31,17 +31,26 @@ export function rankEntries(entries: SearchEntry[], query: string): SearchEntry[
     .map((r) => r.entry);
 }
 
+export interface AskOptions {
+  /** The pet's name, for the label on the last row. */
+  name: string;
+  /** Called with what was typed when the visitor picks the row. Nothing is sent before that. */
+  run: (query: string) => void;
+}
+
 export interface PaletteOptions {
   /** Called with a path on this site when a result is chosen. */
   go: (path: string) => void;
   close: () => void;
+  /** Adds a last row that carries the query on to the chat. */
+  ask?: AskOptions;
 }
 
 /**
  * The page search: a box over a list of pages that opens from the buddy's dock or with Ctrl or Cmd and K.
  * Everything shown is text, and a result can only lead to a path on this site.
  */
-export function searchPalette({ go, close }: PaletteOptions) {
+export function searchPalette({ go, close, ask }: PaletteOptions) {
   let entries: SearchEntry[] = [];
   let shown: SearchEntry[] = [];
   let active = 0;
@@ -63,22 +72,39 @@ export function searchPalette({ go, close }: PaletteOptions) {
   });
   const list = h('ul', { id: 'sb-results', role: 'listbox', 'aria-label': 'Pages' });
 
+  /** The words typed, when there is a chat to carry them to. */
+  const asking = () => (ask ? input.value.trim().slice(0, 100) : '');
+  const rows = () => shown.length + (asking() ? 1 : 0);
+
   const choose = (entry?: SearchEntry) => {
+    if (active === shown.length && asking()) {
+      const query = asking();
+      close();
+      return ask?.run(query);
+    }
     if (!entry || !/^\/\S*$/.test(entry.path)) return;
     close();
     go(entry.path);
   };
 
+  /** Marks a row as the active one without drawing the list again. */
+  function highlight(i: number) {
+    if (active === i) return;
+    active = i;
+    for (const [j, li] of [...list.children].entries()) li.setAttribute('aria-selected', String(j === i));
+    input.setAttribute('aria-activedescendant', `sb-option-${i}`);
+  }
+
   function move(by: number) {
-    if (!shown.length) return;
-    active = (active + by + shown.length) % shown.length;
+    if (!rows()) return;
+    active = (active + by + rows()) % rows();
     render();
     list.children[active]?.scrollIntoView?.({ block: 'nearest' });
   }
 
   function render() {
     shown = rankEntries(entries, input.value).slice(0, 50);
-    active = Math.min(active, Math.max(0, shown.length - 1));
+    active = Math.min(active, Math.max(0, rows() - 1));
     list.replaceChildren(
       ...(shown.length
         ? shown.map((entry, i) =>
@@ -89,14 +115,7 @@ export function searchPalette({ go, close }: PaletteOptions) {
                 role: 'option',
                 class: 'result',
                 'aria-selected': String(i === active),
-                onpointermove: () => {
-                  if (active !== i) {
-                    active = i;
-                    for (const [j, li] of [...list.children].entries())
-                      li.setAttribute('aria-selected', String(j === i));
-                    input.setAttribute('aria-activedescendant', `sb-option-${i}`);
-                  }
-                },
+                onpointermove: () => highlight(i),
                 onclick: () => choose(entry),
               },
               icon(entry.path === '/' ? 'house' : 'fileText'),
@@ -105,8 +124,26 @@ export function searchPalette({ go, close }: PaletteOptions) {
             ),
           )
         : [h('li', { class: 'none' }, entries.length ? 'No page matches that.' : 'No pages found on this site yet.')]),
+      ...(asking()
+        ? [
+            h(
+              'li',
+              {
+                id: `sb-option-${shown.length}`,
+                role: 'option',
+                class: 'result ask',
+                'aria-selected': String(active === shown.length),
+                onpointermove: () => highlight(shown.length),
+                onclick: () => choose(),
+              },
+              icon('messageCircle'),
+              h('span', { class: 'text' }, h('strong', {}, `Ask ${ask?.name} about ${asking()}`)),
+              active === shown.length ? icon('cornerDownLeft', 14) : null,
+            ),
+          ]
+        : []),
     );
-    if (shown.length) input.setAttribute('aria-activedescendant', `sb-option-${active}`);
+    if (rows()) input.setAttribute('aria-activedescendant', `sb-option-${active}`);
     else input.removeAttribute('aria-activedescendant');
   }
 

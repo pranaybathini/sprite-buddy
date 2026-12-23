@@ -40,12 +40,51 @@ export const BUDDY_CSS = `${THEME}
 .msg.me{align-self:flex-end;background:var(--_accent);color:var(--_bg)}
 .msg:empty::before{content:"…"}
 .mage.docked{display:block;padding:0;pointer-events:none}
-.docked .backdrop{display:none}
-.docked .sheet{position:fixed;display:flex;flex-direction:column;width:min(22rem,calc(100vw - 16px));pointer-events:auto;box-shadow:0 18px 44px rgb(15 17 40 / .26)}
-.docked .log{flex:1 1 auto;min-height:0}
+.docked .backdrop,.docked .sheet{display:none}
 .iconbtn{display:grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--_muted);cursor:pointer}
 .iconbtn:hover,.iconbtn:focus-visible{background:var(--_surface);color:var(--_fg)}
 .iconbtn:disabled{opacity:.5;cursor:default}
+.stack,.composer{display:none}
+.docked .stack{position:fixed;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-height:calc(100vh - 80px);pointer-events:none}
+.docked .stack.left{align-items:flex-start}
+.docked .stack.below{flex-direction:column-reverse}
+.docked .stack>*{pointer-events:auto}
+.tools{display:flex;gap:2px;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--_bg) 88%,transparent);opacity:0;transition:opacity .15s}
+.stack:hover .tools,.stack:focus-within .tools{opacity:1}
+@media (hover:none){.tools{opacity:1}}
+.stack .bubble{position:relative;inset:auto;width:auto;max-width:100%;transform-origin:right bottom;animation:chatin .18s cubic-bezier(.2,0,0,1);transition:opacity .3s,transform .3s}
+.stack.left .bubble{transform-origin:left bottom}
+.stack.below .bubble{transform-origin:right top}
+.stack .bubble.fresh{margin-bottom:24px}
+.stack.below .bubble.fresh{margin-bottom:0;margin-top:24px}
+.stack .bubble.old{transform:scale(.97)}
+.stack .bubble.older{transform:scale(.94)}
+.stack .bubble.old .text,.stack .bubble.older .text{color:var(--_muted)}
+.stack .bubble.old .frame,.stack .bubble.older .frame{filter:none}
+.stack .bubble.old .paper,.stack .bubble.older .paper,.stack .bubble.old .ink,.stack .bubble.older .ink{stroke-opacity:.6}
+.stack .bubble.wide{width:auto}
+.stack .bubble .text{font-size:15px;line-height:1.4}
+.stack .bubble .paper,.stack .bubble .ink{stroke:var(--_border);stroke-opacity:1;stroke-width:1.5}
+.stack .bubble .fill{fill:var(--_bg)}
+.stack .bubble.thinking .text{padding:10px 18px!important;min-width:3.4em;text-align:center}
+.bubble.thinking .words::after{content:"•••";letter-spacing:.25em;color:var(--_muted);animation:think 1.4s ease-in-out infinite}
+.pill{align-self:flex-end;max-width:85%;padding:8px 14px;border-radius:18px 18px 4px 18px;background:var(--_accent);color:var(--_on-accent);font-size:14px;line-height:1.4;overflow-wrap:anywhere;animation:chatin .18s cubic-bezier(.2,0,0,1);transition:opacity .3s}
+.stack.left .pill{align-self:flex-start;border-radius:18px 18px 18px 4px}
+.pill.old,.pill.older{background:color-mix(in srgb,var(--_accent) 55%,var(--_bg))}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid color-mix(in srgb,var(--_accent) 35%,var(--_border));border-radius:999px;background:color-mix(in srgb,var(--_accent) 10%,var(--_bg));color:var(--_accent);font-size:13px;font-weight:600;transition:background-color .12s,transform .1s}
+.chip:hover{background:color-mix(in srgb,var(--_accent) 18%,var(--_bg))}
+.chip:active{transform:scale(.97)}
+.docked .composer{position:fixed;display:flex;align-items:center;gap:6px;height:46px;padding:0 6px 0 18px;border:1px solid var(--_border);border-radius:999px;background:var(--_bg);box-shadow:0 10px 28px rgb(15 17 40 / .22),0 1px 2px rgb(15 17 40 / .14);pointer-events:auto;transform-origin:right bottom;animation:chatin .18s cubic-bezier(.2,0,0,1)}
+.composer:focus-within{border-color:var(--_accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--_accent) 25%,transparent),0 10px 28px rgb(15 17 40 / .22)}
+.composer input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:0;font-size:15px}
+.composer input::placeholder{color:var(--_muted)}
+.composer .send{width:34px;height:34px;background:var(--_accent);color:var(--_on-accent)}
+.composer .send:hover:not(:disabled),.composer .send:focus-visible{background:var(--_accent);filter:brightness(1.1)}
+.composer .send:disabled{background:var(--_surface);color:var(--_muted);opacity:1}
+.buddy.chatting .dock{opacity:0;pointer-events:none}
+@keyframes chatin{from{opacity:0;transform:scale(.92)}}
+@keyframes think{50%{opacity:.35}}
 .bubble{position:absolute;bottom:calc(100% + 24px);right:0;width:min(14.5rem,calc(100vw - 2.5rem));animation:pop .22s cubic-bezier(.16,1,.3,1)}
 .bubble.wide{width:min(16rem,calc(100vw - 2rem))}
 .bubble.left{right:auto;left:0}
@@ -61,8 +100,8 @@ export const BUDDY_CSS = `${THEME}
 .bubble .dash{stroke-width:1.3;stroke-dasharray:4 4}
 .bubble .tick{stroke-width:1.5}
 .bubble .shade{fill:color-mix(in srgb,var(--_fg) 14%,transparent)}
-.bubble button{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--_border);border-radius:999px;background:var(--_bg);color:var(--_muted);opacity:.85;box-shadow:0 2px 6px rgb(15 17 40 / .14);transition:opacity .15s,color .15s}
-.bubble button:hover,.bubble button:focus-visible{opacity:1;color:var(--_fg)}
+.bubble .frame>button{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--_border);border-radius:999px;background:var(--_bg);color:var(--_muted);opacity:.85;box-shadow:0 2px 6px rgb(15 17 40 / .14);transition:opacity .15s,color .15s}
+.bubble .frame>button:hover,.bubble .frame>button:focus-visible{opacity:1;color:var(--_fg)}
 .panel{position:fixed;width:min(288px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain;padding:14px;border:1px solid var(--_border);border-radius:calc(var(--_radius) + 4px);background:var(--_bg);box-shadow:0 18px 44px rgb(15 17 40 / .26);pointer-events:auto;scrollbar-width:thin;animation:pop .18s cubic-bezier(.16,1,.3,1)}
 .panel .hero{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px;background:var(--_surface)}
 .panel .hero div{display:flex;flex-direction:column;min-width:0}

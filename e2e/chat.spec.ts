@@ -6,23 +6,27 @@ async function openChat(page: Parameters<typeof open>[0]) {
   await open(page, PAGE);
   await pet(page).hover();
   await buddy(page).locator('.dock [data-key="chat"]').click();
-  await expect(buddy(page).locator('.mage[part="chat"] input')).toBeFocused();
+  await expect(buddy(page).locator('.composer input')).toBeFocused();
 }
 
 const say = async (page: Parameters<typeof open>[0], text: string) => {
-  const input = buddy(page).locator('.mage input');
+  const input = buddy(page).locator('.composer input');
   await input.fill(text);
   await input.press('Enter');
 };
 
-test('opens from the dock, shows the reply and closes with Escape', async ({ page }) => {
+const reply = (page: Parameters<typeof open>[0]) => buddy(page).locator('.stack .bubble.fresh .words');
+
+test('opens from the dock, greets, shows the reply and closes with Escape', async ({ page }) => {
   await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello from the pet' }));
   await openChat(page);
+  await expect(reply(page)).toContainText('What would you like to know?');
   await say(page, 'hi');
-  await expect(buddy(page).locator('.msg.me')).toHaveText('hi');
-  await expect(buddy(page).locator('.msg:not(.me)')).toHaveText('Hello from the pet');
+  await expect(buddy(page).locator('.stack .pill')).toHaveText('hi');
+  await expect(reply(page)).toHaveText('Hello from the pet');
   await page.keyboard.press('Escape');
   await expect(buddy(page).locator('.mage[part="chat"]')).toHaveCount(0);
+  await expect(buddy(page).locator('.buddy')).not.toHaveClass(/chatting/);
 });
 
 test('sends the conversation to the address and nothing else', async ({ page }) => {
@@ -33,19 +37,25 @@ test('sends the conversation to the address and nothing else', async ({ page }) 
   });
   await openChat(page);
   await say(page, 'hi');
-  await expect(buddy(page).locator('.msg:not(.me)')).toHaveText('ok');
+  await expect(reply(page)).toHaveText('ok');
   expect(sent).toEqual({ messages: [{ role: 'user', content: 'hi' }] });
 });
 
-test('shows a plain apology, not the server error, when the endpoint fails', async ({ page, consoleProblems }) => {
-  await page.route('**/api/chat', (route) => route.fulfill({ status: 500, body: 'upstream key sk-secret' }));
+test('shows a plain apology with a way to try again, not the server error', async ({ page, consoleProblems }) => {
+  let calls = 0;
+  await page.route('**/api/chat', (route) =>
+    ++calls === 1
+      ? route.fulfill({ status: 500, body: 'upstream key sk-secret' })
+      : route.fulfill({ contentType: 'text/plain', body: 'Back again' }),
+  );
   await openChat(page);
   await say(page, 'hi');
-  await expect(buddy(page).locator('.msg:not(.me)')).toHaveText("Sorry, I couldn't answer that. Try again.");
+  await expect(reply(page)).toHaveText("Sorry, I couldn't answer that.");
   await expect(page.locator('body')).not.toContainText('sk-secret');
-  await expect(buddy(page).locator('.mage input')).toBeEnabled();
   // the browser itself logs the 500 this test caused on purpose
   consoleProblems.splice(0, consoleProblems.length, ...consoleProblems.filter((m) => !/500/.test(m)));
+  await buddy(page).locator('.stack').getByRole('button', { name: 'Try again' }).click();
+  await expect(reply(page)).toHaveText('Back again');
 });
 
 test('shows markup in a reply as text', async ({ page }) => {
@@ -54,8 +64,8 @@ test('shows markup in a reply as text', async ({ page }) => {
   );
   await openChat(page);
   await say(page, 'hi');
-  await expect(buddy(page).locator('.msg:not(.me)')).toHaveText('<img src=x onerror="window.pwned=1"><b>bold</b>');
-  await expect(buddy(page).locator('.msg img, .msg b')).toHaveCount(0);
+  await expect(reply(page)).toHaveText('<img src=x onerror="window.pwned=1"><b>bold</b>');
+  await expect(buddy(page).locator('.stack img, .stack b')).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
 });
 
@@ -65,37 +75,49 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
     await openChat(page);
     await say(page, 'hi');
-    await expect(buddy(page).locator('.msg:not(.me)')).toHaveText('Hello');
-    for (const selector of ['.msg.me', '.msg:not(.me)']) {
-      const colours = await buddy(page)
-        .locator(selector)
-        .evaluate((el) => {
-          const style = getComputedStyle(el);
-          return [style.color, style.backgroundColor];
-        });
-      expect(colours[0]).not.toBe(colours[1]);
-    }
+    await expect(reply(page)).toHaveText('Hello');
+    const pill = await buddy(page)
+      .locator('.stack .pill')
+      .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+    expect(pill[0]).not.toBe(pill[1]);
+    const bubble = await buddy(page)
+      .locator('.stack .bubble.fresh')
+      .evaluate((el) => [
+        getComputedStyle(el.querySelector('.text')!).color,
+        getComputedStyle(el.querySelector('.paper')!).fill,
+      ]);
+    expect(bubble[0]).not.toBe(bubble[1]);
+    // an older bubble is quieter but stays opaque, so the page never shows through the words
+    await settled(page, '.stack .bubble.old, .stack .bubble.older');
+    const old = buddy(page).locator('.stack .bubble.old, .stack .bubble.older').first();
+    expect(await old.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
   });
 }
 
-/** The window's box once its pop-in animation has finished, so a measurement is not mid-flight. */
-const sheetBox = async (page: Parameters<typeof open>[0]) => {
-  const sheet = buddy(page).locator('.mage .sheet');
-  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-  return sheet.boundingBox();
-};
+/** The box of a piece of the chat once its entrance animation has finished. */
+async function settled(page: Parameters<typeof open>[0], selector: string) {
+  const piece = buddy(page).locator(selector).first();
+  await piece.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  return piece.boundingBox();
+}
 
-test('rests above the buddy, inside the window, and leaves the page usable', async ({ page }) => {
+test('rests above the buddy, with the composer where the dock was, and leaves the page usable', async ({ page }) => {
   await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
   await openChat(page);
   await expect(buddy(page).locator('.mage')).toHaveClass(/docked/);
   const view = page.viewportSize()!;
-  const sheet = (await sheetBox(page))!;
+  const stack = (await settled(page, '.stack'))!;
+  const composer = (await settled(page, '.composer'))!;
   const sprite = (await pet(page).boundingBox())!;
-  expect(sheet.y).toBeGreaterThanOrEqual(0);
-  expect(sheet.x).toBeGreaterThanOrEqual(0);
-  expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.width);
-  expect(sheet.y + sheet.height).toBeLessThanOrEqual(sprite.y);
+  expect(stack.x).toBeGreaterThanOrEqual(0);
+  expect(stack.x + stack.width).toBeLessThanOrEqual(view.width);
+  // the tail reaches into the buddy's head, the rest is above it
+  expect(stack.y + stack.height).toBeLessThanOrEqual(sprite.y + 40);
+  expect(composer.y).toBeGreaterThanOrEqual(sprite.y + sprite.height - 20);
+  expect(composer.y + composer.height).toBeLessThanOrEqual(view.height);
+  expect(composer.x + composer.width).toBeLessThanOrEqual(view.width);
+  // the dock steps aside for the composer
+  await expect(buddy(page).locator('.dock')).toHaveCSS('opacity', '0');
   // nothing covers the page: a click in the middle reaches the page, not the buddy
   const hit = await page.evaluate(() => document.elementFromPoint(300, 200)?.closest('sprite-buddy') ?? null);
   expect(hit).toBeNull();
@@ -106,41 +128,63 @@ test('rests above the buddy, inside the window, and leaves the page usable', asy
 test('grows upward as the conversation gets longer', async ({ page }) => {
   await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello again' }));
   await openChat(page);
-  const before = (await sheetBox(page))!;
+  const before = (await settled(page, '.stack'))!;
   await say(page, 'one');
-  await expect(buddy(page).locator('.msg:not(.me)')).toHaveText('Hello again');
-  const after = (await sheetBox(page))!;
+  await expect(reply(page)).toHaveText('Hello again');
+  const after = (await settled(page, '.stack'))!;
   expect(after.height).toBeGreaterThan(before.height);
   expect(after.y + after.height).toBeCloseTo(before.y + before.height, 0);
 });
 
-test('swaps between the docked window and the dialog and keeps the conversation', async ({ page }) => {
+test('keeps the conversation and the draft when switching to the dialog and back', async ({ page }) => {
   await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
   await openChat(page);
   await say(page, 'hi');
-  await expect(buddy(page).locator('.msg:not(.me)')).toHaveText('Hello');
-  await buddy(page).getByRole('button', { name: 'Open as a dialog' }).click();
+  await expect(reply(page)).toHaveText('Hello');
+  await buddy(page).locator('.composer input').fill('half a thought');
+  await buddy(page).locator('.stack .view').click();
   await expect(buddy(page).locator('.mage')).not.toHaveClass(/docked/);
   await expect(buddy(page).locator('.mage .backdrop')).toBeVisible();
-  await expect(buddy(page).locator('.msg')).toHaveText(['hi', 'Hello']);
+  await expect(buddy(page).locator('.sheet .msg')).toHaveText([/What would you like/, 'hi', 'Hello']);
+  await expect(buddy(page).locator('.sheet input')).toHaveValue('half a thought');
   // the focused expand button must not light up the header like the message box does
   await expect(buddy(page).locator('.mage .bar.head')).toHaveCSS('box-shadow', 'none');
   await page.reload();
   await pet(page).hover();
   await buddy(page).locator('.dock [data-key="chat"]').click();
   await expect(buddy(page).locator('.mage')).not.toHaveClass(/docked/);
-  await buddy(page).getByRole('button', { name: 'Dock next to the buddy' }).click();
+  await buddy(page).locator('.sheet .view').click();
   await expect(buddy(page).locator('.mage')).toHaveClass(/docked/);
 });
 
-test('becomes a sheet along the bottom on a phone-sized screen @mobile', async ({ page }) => {
+test('asks the buddy about a search from the search box', async ({ page }) => {
+  let sent: unknown;
+  await page.route('**/api/chat', (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ contentType: 'text/plain', body: 'It is a calm new tab.' });
+  });
+  await open(page, PAGE);
+  await pet(page).hover();
+  await buddy(page).locator('.dock [data-key="search"]').click();
+  await buddy(page).locator('.mage[part="search"] input').fill('stilltab');
+  await expect(buddy(page).locator('.result.ask')).toHaveText('Ask Blip about stilltab');
+  expect(sent).toBeUndefined();
+  await buddy(page).locator('.result.ask').click();
+  await expect(reply(page)).toHaveText('It is a calm new tab.');
+  expect(sent).toEqual({ messages: [{ role: 'user', content: 'Tell me about stilltab' }] });
+});
+
+test('fits a phone-sized screen with the composer in reach @mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
   await openChat(page);
   const view = page.viewportSize()!;
-  const sheet = (await sheetBox(page))!;
-  expect(sheet.x).toBeGreaterThanOrEqual(0);
-  expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.width);
-  expect(sheet.y + sheet.height).toBeLessThanOrEqual(view.height);
-  expect(sheet.width).toBeGreaterThan(view.width - 24);
+  const stack = (await settled(page, '.stack'))!;
+  const composer = (await settled(page, '.composer'))!;
+  expect(stack.x).toBeGreaterThanOrEqual(0);
+  expect(stack.x + stack.width).toBeLessThanOrEqual(view.width);
+  expect(composer.x).toBeGreaterThanOrEqual(0);
+  expect(composer.x + composer.width).toBeLessThanOrEqual(view.width);
+  expect(composer.y + composer.height).toBeLessThanOrEqual(view.height);
+  expect(composer.height).toBeGreaterThanOrEqual(44);
 });

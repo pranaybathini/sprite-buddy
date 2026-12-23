@@ -45,6 +45,8 @@ export class SpriteBuddyElement extends BuddyBase {
     'features',
     'chat-url',
     'chat-view',
+    'chat-greeting',
+    'chat-suggestions',
   ];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
@@ -216,6 +218,10 @@ export class SpriteBuddyElement extends BuddyBase {
   /** Search is offered by the site and not switched off by the visitor. */
   private get searchOn() {
     return this.feature('search') && this.settings.search;
+  }
+
+  private get petName() {
+    return this.chosen?.name ?? this.current?.name ?? 'your buddy';
   }
 
   /** The chat address, only when it is safe to send a conversation there. */
@@ -414,6 +420,9 @@ export class SpriteBuddyElement extends BuddyBase {
     this.walker.stop();
     const palette = (this.palette = searchPalette({
       close: () => this.closeSearch(true),
+      ask: this.chatOn
+        ? { name: this.petName, run: (query) => void this.openChat(`Tell me about ${query}`) }
+        : undefined,
       go: (path) => {
         const navigate = new CustomEvent('buddy-navigate', {
           detail: { path },
@@ -435,7 +444,7 @@ export class SpriteBuddyElement extends BuddyBase {
   }
 
   /** The chat code loads the first time it is opened, so a site that never chats never fetches it. */
-  private async openChat() {
+  private async openChat(ask?: string) {
     const url = this.chatUrl;
     if (this.chatWindow || !url || !this.chatOn) return;
     let code;
@@ -446,7 +455,7 @@ export class SpriteBuddyElement extends BuddyBase {
     }
     // the page may have moved on while the code loaded
     if (this.chatWindow || !this.isConnected || !this.chatOn) return;
-    const [{ chatPanel }, { sendChat }] = code;
+    const [{ chatPanel }, { sendChat, chatTexts }] = code;
     this.closePanel();
     this.closeSearch();
     this.talker.hush();
@@ -454,19 +463,24 @@ export class SpriteBuddyElement extends BuddyBase {
     const chat = (this.chatWindow = chatPanel({
       view: this.settings.chatView,
       onView: (chatView) => saveSettings({ chatView }),
-      name: this.chosen?.name ?? this.current?.name ?? 'your buddy',
+      name: this.petName,
+      ...chatTexts(this.getAttribute('chat-greeting'), this.getAttribute('chat-suggestions')),
+      react: (state, ms) => this.play(state, ms),
       send: (messages, onText, signal) => sendChat(url, messages, onText, signal),
       close: () => this.closeChat(true),
     }));
     this.root.append(chat.element);
     this.placeChat();
     this.dock?.querySelector('[data-key="chat"]')?.setAttribute('aria-expanded', 'true');
-    chat.focus();
+    if (ask) void chat.ask(ask);
+    else chat.focus();
   }
 
   /** Keeps a docked chat next to the buddy, and in the view the visitor or the site chose. */
   private placeChat() {
     this.chatWindow?.setView(this.settings.chatView);
+    // the compact chat takes the dock's place
+    this.box.classList.toggle('chatting', !!this.chatWindow && this.settings.chatView === 'docked');
     this.chatWindow?.place(this.box.getBoundingClientRect());
   }
 
@@ -476,6 +490,8 @@ export class SpriteBuddyElement extends BuddyBase {
     chat.destroy();
     chat.element.remove();
     this.chatWindow = undefined;
+    this.box.classList.remove('chatting');
+    this.play('idle');
     const button = this.dock?.querySelector<HTMLElement>('[data-key="chat"]');
     button?.setAttribute('aria-expanded', 'false');
     if (refocus) button?.focus();

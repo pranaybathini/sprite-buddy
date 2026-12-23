@@ -1,5 +1,7 @@
 import { MAX_CHAT_CHARS, type ChatMessage } from '../core/chat';
 import type { Settings } from '../core/settings';
+import type { PetState } from '../core/types';
+import { speechBubble } from './bubble';
 import { h, icon } from './dom';
 
 /** Sends the conversation and hands the reply to `onText` as it is written. */
@@ -8,128 +10,318 @@ export type SendChat = (messages: ChatMessage[], onText: (text: string) => void,
 export type ChatView = Settings['chatView'];
 
 export interface ChatPanelOptions {
-  /** The pet's name, shown at the top. */
+  /** The pet's name. */
   name: string;
   send: SendChat;
   close: () => void;
-  /** Docked rests next to the buddy and leaves the page usable; dialog opens over the page. */
+  /** Docked is the compact view: the pet's words as bubbles beside it. Dialog is the expanded reading view. */
   view: ChatView;
   /** Called when the visitor asks for the other view. */
   onView: (view: ChatView) => void;
+  /** What the pet says first. It is shown but never sent to the model. */
+  greeting?: string;
+  /** Short questions offered under the greeting until the visitor writes something. */
+  suggestions?: string[];
+  /** Lets the pet react to what happens in the conversation. */
+  react?: (state: PetState, ms?: number) => void;
 }
 
-// room kept around the docked window, and the least height worth showing it at
+// room kept around the compact view, and how much of it is worth showing
 const MARGIN = 8;
-const GAP = 12;
-const WIDTH = 352;
-const MIN_ROOM = 220;
-const NARROW = 480;
+const WIDTH = 328;
+const NARROWEST = 200;
+const SHOWN = 3;
+const TOP_ROOM = 150;
 
 /** Shown for any failure. What the endpoint said is never shown, because it is not ours to trust. */
-const FAILED = "Sorry, I couldn't answer that. Try again.";
+const FAILED = "Sorry, I couldn't answer that.";
+
+/** The last item that matches, searching from the end. */
+function latest<T>(items: T[], matches: (item: T) => boolean): T | undefined {
+  for (let i = items.length - 1; i >= 0; i--) if (matches(items[i])) return items[i];
+}
+
+interface Entry {
+  mine: boolean;
+  text: string;
+  /** `thinking` is a reply that has not started, `failed` one that could not be given. */
+  kind: 'say' | 'thinking' | 'failed';
+}
 
 /**
- * The chat window. Everything in it is text: what the visitor typed and what the endpoint answered.
- * The conversation lives only as long as the window does.
+ * The chat. Two views of one conversation: a compact one where the pet's replies are speech bubbles
+ * and the visitor's words are small pills, and an expanded dialog for reading. Everything shown is
+ * text: what the visitor typed and what the endpoint answered.
  */
-export function chatPanel({ name, send, close, view, onView }: ChatPanelOptions) {
+export function chatPanel({
+  name,
+  send,
+  close,
+  view,
+  onView,
+  greeting = `Hi, I'm ${name}. What would you like to know?`,
+  suggestions = [],
+  react = () => {},
+}: ChatPanelOptions) {
   const history: ChatMessage[] = [];
+  const entries: Entry[] = [{ mine: false, text: greeting, kind: 'say' }];
+  const logNodes = new Map<Entry, HTMLElement>();
+  const bubbles = new Map<Entry, { entry: HTMLElement; bubble?: ReturnType<typeof speechBubble> }>();
+  let request: AbortController | undefined;
+  let closed = false;
+  let busy = false;
+  /** What the visitor asked last, so a failed answer can be asked for again. */
+  let lastAsked = '';
+  let current = view;
+  let geometry = { up: true, right: true, petWidth: 72 };
+
   const log = h('div', { class: 'log', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
+  const stack = h('div', { class: 'stack', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
   const input = h('input', {
     type: 'text',
     'aria-label': 'Your message',
-    placeholder: `Say something to ${name}…`,
+    placeholder: `Ask ${name}…`,
     autocomplete: 'off',
     maxlength: MAX_CHAT_CHARS,
+    oninput: () => sync(),
   });
-  const submit = h('button', { class: 'iconbtn send', type: 'submit', 'aria-label': 'Send' }, icon('cornerDownLeft'));
-  let request: AbortController | undefined;
-  let closed = false;
-  let current = view;
+  const submit = h('button', { class: 'iconbtn send', type: 'submit', 'aria-label': 'Send' }, icon('arrowUp'));
 
-  const add = (text: string, mine: boolean) => {
-    const entry = h('div', { class: mine ? 'msg me' : 'msg' }, text);
-    log.append(entry);
-    log.scrollTop = log.scrollHeight;
-    return entry;
+  /** The send button is a stop button while an answer is on its way, and off while there is nothing to send. */
+  function sync() {
+    submit.disabled = !busy && !input.value.trim();
+    submit.setAttribute('aria-label', busy ? 'Stop' : 'Send');
+    submit.replaceChildren(icon(busy ? 'square' : 'arrowUp'));
+  }
+
+  // chips offered under the greeting, gone as soon as the visitor has said something
+  const chips: HTMLElement[] = [];
+  const makeChips = () => {
+    if (!suggestions.length || entries.some((e) => e.mine)) return null;
+    const row = h(
+      'div',
+      { class: 'chips' },
+      ...suggestions.map((text) => h('button', { class: 'chip', type: 'button', onclick: () => void ask(text) }, text)),
+    );
+    chips.push(row);
+    return row;
   };
 
-  async function ask(text: string) {
+  const appendChips = (into: HTMLElement) => {
+    const row = makeChips();
+    if (row) into.append(row);
+  };
+
+  const retry = () => {
+    if (!lastAsked || busy) return;
+    const failed = entries.pop();
+    if (failed) forget(failed);
+    void ask(lastAsked, { again: true });
+  };
+  const retryButton = () =>
+    h('button', { class: 'chip', type: 'button', onclick: retry }, icon('rotateCcw', 14), 'Try again');
+
+  function forget(entry: Entry) {
+    logNodes.get(entry)?.remove();
+    logNodes.delete(entry);
+    bubbles.get(entry)?.bubble?.stop();
+    bubbles.get(entry)?.entry.remove();
+    bubbles.delete(entry);
+  }
+
+  /** The expanded view's line for an entry. */
+  function logLine(entry: Entry) {
+    const node = h('div', { class: entry.mine ? 'msg me' : 'msg' }, entry.text);
+    if (entry === entries[0]) appendChips(node);
+    if (entry.kind === 'failed') node.append(retryButton());
+    logNodes.set(entry, node);
+    return node;
+  }
+
+  /** The compact view's piece for an entry: a pill for the visitor, a speech bubble for the pet. */
+  function compactPiece(entry: Entry) {
+    const latestReply = latest(entries, (e) => !e.mine) === entry;
+    if (entry.mine) return { entry: h('div', { class: 'pill' }, entry.text) };
+    const bubble = speechBubble(entry.kind === 'thinking' ? '' : entry.text, {
+      ...geometry,
+      variant: entry.kind === 'thinking' ? 'cloud' : 'round',
+      tail: latestReply,
+      clean: true,
+    });
+    if (entry === entries[0]) appendChips(bubble.text);
+    if (entry.kind === 'failed') bubble.text.append(retryButton());
+    bubble.element.classList.toggle('thinking', entry.kind === 'thinking');
+    return { entry: bubble.element, bubble };
+  }
+
+  /** Brings both views up to date with one entry, and keeps the newest few bubbles in order. */
+  function paint(entry: Entry, rebuild = false) {
+    const line = logNodes.get(entry);
+    if (!line || rebuild) {
+      const fresh = logLine(entry);
+      if (line) line.replaceWith(fresh);
+      else log.append(fresh);
+    }
+    const piece = bubbles.get(entry);
+    if (!piece || rebuild) {
+      piece?.bubble?.stop();
+      const fresh = compactPiece(entry);
+      if (piece) piece.entry.replaceWith(fresh.entry);
+      bubbles.set(entry, fresh);
+    } else piece.bubble?.setText(entry.text);
+    arrange();
+  }
+
+  /** Newest bubble prominent with a tail, older ones quieter and smaller, at most a few on screen. */
+  function arrange() {
+    const visible = entries.slice(-SHOWN);
+    const latestReply = latest(entries, (e) => !e.mine);
+    const nodes: HTMLElement[] = [];
+    for (const entry of entries) {
+      const piece = bubbles.get(entry);
+      if (!piece) continue;
+      const age = entries.length - 1 - entries.indexOf(entry);
+      piece.entry.classList.toggle('old', age === 1 || (age === 2 && entry !== latestReply));
+      piece.entry.classList.toggle('older', age >= 2 && entry !== latestReply);
+      piece.entry.classList.toggle('fresh', entry === latestReply);
+      if (visible.includes(entry)) nodes.push(piece.entry);
+      else piece.entry.remove();
+    }
+    stack.replaceChildren(tools, ...nodes);
+    if (current === 'docked') for (const e of visible) bubbles.get(e)?.bubble?.redraw();
+  }
+
+  function scrollDown() {
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function ask(text: string, { again = false } = {}) {
+    if (busy || closed) return;
+    for (const row of chips.splice(0)) row.remove();
+    lastAsked = text;
     history.push({ role: 'user', content: text });
-    add(text, true);
-    const reply = add('', false);
+    const mine: Entry = { mine: true, text, kind: 'say' };
+    const reply: Entry = { mine: false, text: '', kind: 'thinking' };
+    if (!again) entries.push(mine);
+    entries.push(reply);
+    // the bubble that used to be the latest reply loses its tail, so it is drawn again
+    for (const e of entries.slice(0, -1)) if (!e.mine) paint(e, true);
+    if (!again) paint(mine);
+    paint(reply);
+    scrollDown();
     const sent = (request = new AbortController());
-    let said = '';
-    input.disabled = submit.disabled = true;
+    busy = true;
+    sync();
+    react('waiting', 120_000);
+    const stick = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     try {
       await send(
         [...history],
         (chunk) => {
           if (sent.signal.aborted) return;
-          said += chunk;
-          reply.textContent = said;
-          log.scrollTop = log.scrollHeight;
+          const follow = stick();
+          const first = reply.kind === 'thinking';
+          reply.text += chunk;
+          reply.kind = 'say';
+          logNodes.get(reply)!.textContent = reply.text;
+          paint(reply, first);
+          if (follow) scrollDown();
         },
         sent.signal,
       );
-      if (said) history.push({ role: 'assistant', content: said });
+      if (reply.text) {
+        history.push({ role: 'assistant', content: reply.text });
+        react('jump');
+      } else fail(reply);
     } catch {
-      if (sent.signal.aborted) return;
-      history.pop();
-      reply.textContent = FAILED;
+      if (!sent.signal.aborted) fail(reply);
     }
-    input.disabled = submit.disabled = false;
-    input.focus();
+    if (sent.signal.aborted) {
+      // stopped: keep what was said, drop an empty reply
+      if (!closed && !reply.text) {
+        entries.splice(entries.indexOf(reply), 1);
+        forget(reply);
+        arrange();
+      } else if (reply.text) history.push({ role: 'assistant', content: reply.text });
+      if (!closed) react('idle');
+    }
+    busy = false;
+    sync();
+    if (!closed) input.focus();
   }
 
-  const swap = h('button', {
-    class: 'iconbtn view',
-    type: 'button',
-    onclick: () => onView(current === 'docked' ? 'dialog' : 'docked'),
-  });
+  function fail(reply: Entry) {
+    history.pop();
+    reply.kind = 'failed';
+    reply.text = FAILED;
+    paint(reply, true);
+    react('failed', 2200);
+  }
+
+  const swap = (className: string) =>
+    h('button', {
+      class: `iconbtn ${className}`,
+      type: 'button',
+      onclick: () => onView(current === 'docked' ? 'dialog' : 'docked'),
+    });
+  const swapButtons = [swap('view'), swap('view')];
+  const closeButton = () =>
+    h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Close chat', onclick: close }, icon('x'));
+  const tools = h('div', { class: 'tools' }, swapButtons[1], closeButton());
+  const form = h(
+    'form',
+    {
+      class: 'bar',
+      onsubmit: (e: Event) => {
+        e.preventDefault();
+        if (busy) return request?.abort();
+        const text = input.value.trim();
+        if (!text || closed) return;
+        input.value = '';
+        sync();
+        void ask(text);
+      },
+    },
+    input,
+    submit,
+  );
   const sheet = h(
     'div',
     { class: 'sheet', role: 'dialog', 'aria-label': `Chat with ${name}` },
-    h(
-      'div',
-      { class: 'bar head' },
-      icon('messageCircle'),
-      h('strong', {}, name),
-      swap,
-      h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Close chat', onclick: close }, icon('x')),
-    ),
+    h('div', { class: 'bar head' }, icon('messageCircle'), h('strong', {}, name), swapButtons[0], closeButton()),
     log,
-    h(
-      'form',
-      {
-        class: 'bar',
-        onsubmit: (e: Event) => {
-          e.preventDefault();
-          const text = input.value.trim();
-          if (!text || closed || input.disabled) return;
-          input.value = '';
-          void ask(text);
-        },
-      },
-      input,
-      submit,
-    ),
   );
 
-  /** Draws the window for the current view. The conversation is not touched. */
+  /** Shows the view that is current. The conversation and the draft are not touched. */
   function show() {
     const docked = current === 'docked';
     element.className = docked ? 'mage docked' : 'mage';
     if (docked) sheet.removeAttribute('aria-modal');
     else sheet.setAttribute('aria-modal', 'true');
-    swap.setAttribute('aria-label', docked ? 'Open as a dialog' : 'Dock next to the buddy');
-    swap.replaceChildren(icon(docked ? 'maximize2' : 'minimize2'));
+    form.className = docked ? 'composer' : 'bar';
+    (docked ? element : sheet).append(form);
+    for (const b of swapButtons) {
+      b.setAttribute('aria-label', docked ? 'Expand the conversation' : 'Shrink the conversation');
+      b.replaceChildren(icon(docked ? 'maximize2' : 'minimize2'));
+    }
     if (!docked) frame({});
+    arrange();
   }
 
-  /** Puts the window at the given edges and clears the others. */
-  function frame(edges: Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'maxHeight', string>>) {
-    Object.assign(sheet.style, { left: '', right: '', top: '', bottom: '', width: '', maxHeight: '', ...edges });
+  /** Puts the compact pieces at the given edges. */
+  function frame(edges: Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'composer', string>>) {
+    const reset = { left: '', right: '', top: '', bottom: '', width: '' };
+    Object.assign(stack.style, reset, edges.top ? { top: edges.top } : { bottom: edges.bottom }, {
+      left: edges.left ?? '',
+      right: edges.right ?? '',
+      width: edges.width ?? '',
+    });
+    Object.assign(form.style, reset, {
+      bottom: edges.composer ?? '',
+      left: edges.left ?? '',
+      right: edges.right ?? '',
+      width: edges.width ?? '',
+    });
   }
 
   const element = h(
@@ -138,7 +330,7 @@ export function chatPanel({ name, send, close, view, onView }: ChatPanelOptions)
       class: 'mage',
       part: 'chat',
       onkeydown: (e: KeyboardEvent) => {
-        if (e.key !== 'Escape') return;
+        if (e.key !== 'Escape' || e.isComposing) return;
         e.preventDefault();
         e.stopPropagation();
         close();
@@ -146,46 +338,60 @@ export function chatPanel({ name, send, close, view, onView }: ChatPanelOptions)
     },
     h('button', { class: 'backdrop', type: 'button', tabindex: '-1', 'aria-label': 'Close chat', onclick: close }),
     sheet,
+    stack,
   );
+  for (const entry of entries) paint(entry);
+  sync();
   show();
+  react('wave', 1500);
 
   return {
     element,
     focus: () => input.focus(),
-    /** Changes between the docked window and the dialog without losing the conversation. */
+    /** Asks something on the visitor's behalf, such as the words they searched for. */
+    ask: (text: string) => ask(text.slice(0, MAX_CHAT_CHARS)),
+    /** Changes between the compact view and the dialog without losing the conversation or the draft. */
     setView(next: ChatView) {
       if (next === current) return;
       current = next;
       show();
     },
     /**
-     * Docked only: rests the window above the buddy, or below it when there is no room above, and as a
-     * sheet along the bottom on a narrow screen. Anchored at its edge, so it grows away from the buddy.
+     * Compact view only: rests the bubbles above the pet, or below it when there is no room above, on the
+     * side the pet is on, with the composer where the dock was. Draws the bubbles again if that side changed.
      */
     place(anchor: DOMRect) {
       if (current !== 'docked') return;
       const { clientWidth: width, clientHeight: height } = document.documentElement;
-      if (width < NARROW) {
-        const edge = `${MARGIN}px`;
-        return frame({
-          left: edge,
-          right: edge,
-          bottom: edge,
-          width: 'auto',
-          maxHeight: `${Math.round(height * 0.6)}px`,
-        });
+      const right = anchor.left + anchor.width / 2 >= width / 2;
+      const up = anchor.top >= TOP_ROOM;
+      const room = right ? anchor.right - MARGIN : width - anchor.left - MARGIN;
+      const wide = room >= NARROWEST ? Math.min(WIDTH, room) : Math.min(WIDTH, width - MARGIN * 2);
+      const side =
+        room >= NARROWEST
+          ? right
+            ? { right: `${width - anchor.right}px` }
+            : { left: `${anchor.left}px` }
+          : { left: `${MARGIN}px` };
+      const petWidth = anchor.width || 72;
+      if (right !== geometry.right || up !== geometry.up || petWidth !== geometry.petWidth) {
+        geometry = { up, right, petWidth };
+        for (const e of entries) paint(e, true);
       }
-      const right = `${Math.min(Math.max(width - anchor.right, MARGIN), width - WIDTH - MARGIN)}px`;
-      const above = anchor.top - GAP - MARGIN;
-      const below = height - anchor.bottom - GAP - MARGIN;
-      if (above >= MIN_ROOM) return frame({ right, bottom: `${height - anchor.top + GAP}px`, maxHeight: `${above}px` });
-      if (below >= MIN_ROOM) return frame({ right, top: `${anchor.bottom + GAP}px`, maxHeight: `${below}px` });
-      frame({ right, bottom: `${MARGIN}px`, maxHeight: `${height - MARGIN * 2}px` });
+      stack.classList.toggle('below', !up);
+      stack.classList.toggle('left', !right);
+      frame({
+        ...side,
+        width: `${wide}px`,
+        composer: `${height - anchor.bottom}px`,
+        ...(up ? { bottom: `${height - anchor.top}px` } : { top: `${anchor.bottom + 12}px` }),
+      });
     },
     /** Stops a reply that is still arriving. Nothing is written to the window after this. */
     destroy() {
       closed = true;
       request?.abort();
+      for (const { bubble } of bubbles.values()) bubble?.stop();
     },
   };
 }

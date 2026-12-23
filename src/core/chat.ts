@@ -13,6 +13,21 @@ const CHAT_TIMEOUT_MS = 60_000;
 // one answer at a time, so a visitor cannot start a pile of requests
 const one = queue(1);
 
+const MAX_GREETING = 140;
+const MAX_SUGGESTIONS = 4;
+const MAX_SUGGESTION = 40;
+
+/** What the page wrote for the first words of the chat: a greeting and a few short questions. */
+export function chatTexts(greeting: string | null, suggestions: string | null) {
+  const hello = greeting?.trim().slice(0, MAX_GREETING);
+  const asks = (suggestions ?? '')
+    .split('|')
+    .map((s) => s.trim().slice(0, MAX_SUGGESTION))
+    .filter(Boolean)
+    .slice(0, MAX_SUGGESTIONS);
+  return { ...(hello ? { greeting: hello } : {}), suggestions: asks };
+}
+
 /** The newest messages the endpoint will accept, each cut short. Only the visitor and the pet can speak. */
 export function trimMessages(messages: ChatMessage[]): ChatMessage[] {
   return messages

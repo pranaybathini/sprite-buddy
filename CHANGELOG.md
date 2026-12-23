@@ -17,6 +17,18 @@
   starting view. On a narrow screen it becomes a sheet along the bottom.
 - New `chat` feature name and a "Chat" switch in the settings menu and the lab (the lab shows it when it has
   a `chat-url` too). Visitors can switch chat off; sites can leave it out of `features`.
+- The chat now speaks in the buddy's own speech bubbles. A reply is a bubble with its tail on the buddy, the
+  visitor's words are small pills, older ones quieten and shrink, and a thought bubble shows while an answer is
+  on its way. A compact composer takes the dock's place, the send button turns into Stop while an answer is
+  coming, and a failed answer offers Try again. The pet waves when the chat opens, waits while thinking, jumps
+  for an answer and looks sorry when one fails. The expanded dialog is still there and keeps the conversation
+  and anything half typed.
+- New `chat-greeting` and `chat-suggestions` attributes (`chatGreeting` and `chatSuggestions` in React): what the
+  buddy says first, and up to four short questions (separated by `|`) shown as buttons under it.
+- When chat is on, the search ends with an "Ask <name> about <what you typed>" row. Choosing it opens the chat
+  and asks "Tell me about <query>". Nothing is sent to the chat service until that row is chosen.
+- Speech bubbles can now be drawn with a steady outline, no tail, a chosen shape and without a dismiss button.
+  The existing wobbling bubbles are unchanged.
 - With a bundler the chat code is its own chunk, fetched the first time a visitor opens the chat, so a site
   without chat does not download it. The single `browser.js` file for a script tag has to stay one file and
   grows by about 7 KB (2.3 KB gzipped). If you copied it into your site with `init`, delete the copy and run

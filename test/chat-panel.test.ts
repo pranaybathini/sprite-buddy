@@ -11,12 +11,16 @@ const open = (send: SendChat, close = () => {}, extra: Partial<Parameters<typeof
   const panel = chatPanel({ name: 'Blip', send, close, view: 'dialog', onView: () => {}, ...extra });
   document.body.append(panel.element);
   const input = panel.element.querySelector('input')!;
+  const sendButton = () => panel.element.querySelector<HTMLButtonElement>('button.send')!;
   const say = (text: string) => {
     input.value = text;
-    panel.element.querySelector<HTMLButtonElement>('button.send')!.click();
+    input.dispatchEvent(new Event('input'));
+    sendButton().click();
   };
-  const entries = () => [...panel.element.querySelectorAll('[role="log"] .msg')];
-  return { panel, input, say, entries };
+  // the expanded view's lines, without the greeting
+  const entries = () => [...panel.element.querySelectorAll('.sheet .log .msg:not(:first-child)')];
+  const pieces = () => [...panel.element.querySelectorAll('.stack .bubble, .stack .pill')];
+  return { panel, input, say, entries, pieces, send: sendButton };
 };
 
 describe('chat panel', () => {
@@ -55,19 +59,32 @@ describe('chat panel', () => {
     await vi.waitFor(() => expect(entries()).toHaveLength(2));
     expect(entries()[1].textContent).toBe(hostile);
     expect(panel.element.querySelector('img, script')).toBeNull();
+    expect(panel.element.querySelector('.stack .bubble.fresh .words')!.textContent).toBe(hostile);
   });
 
   it('shows a fixed message when the reply fails, and lets the visitor try again', async () => {
-    const { input, say, entries } = open(() => Promise.reject(new Error('upstream key sk-secret rejected')));
+    let calls = 0;
+    const { say, entries, send } = open(async (_m, onText) => {
+      if (++calls === 1) throw new Error('upstream key sk-secret rejected');
+      onText('fine now');
+    });
     say('hi');
-    await vi.waitFor(() => expect(input.disabled).toBe(false));
-    expect(entries()[1].textContent).toBe("Sorry, I couldn't answer that. Try again.");
+    await vi.waitFor(() => expect(entries()[1].textContent).toContain("Sorry, I couldn't answer that."));
     expect(document.body.textContent).not.toContain('sk-secret');
+    expect(send().getAttribute('aria-label')).toBe('Send');
+    const retry = [...document.querySelectorAll<HTMLButtonElement>('.chip')].find(
+      (b) => b.textContent === 'Try again',
+    )!;
+    retry.click();
+    await vi.waitFor(() => expect(entries().map((e) => e.textContent)).toEqual(['hi', 'fine now']));
+    expect(calls).toBe(2);
   });
 
-  it('sends nothing for an empty message', () => {
+  it('sends nothing for an empty message, and the button says so', () => {
     const send = vi.fn(async () => {});
-    open(send).say('   ');
+    const { say, send: button } = open(send);
+    expect(button().disabled).toBe(true);
+    say('   ');
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -89,11 +106,157 @@ describe('chat panel', () => {
     expect(entries().map((e) => e.textContent)).toEqual(['hi', '']);
   });
 
-  it('closes on Escape', () => {
+  it('stops an answer on request, keeps what was said, and drops an empty reply', async () => {
+    let write!: (text: string) => void;
+    const { say, send, entries, pieces } = open(
+      (_m, onText, signal) =>
+        new Promise<void>((_, reject) => {
+          write = onText;
+          signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        }),
+    );
+    say('one');
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Stop'));
+    send().click();
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    expect(entries().map((e) => e.textContent)).toEqual(['one']);
+    expect(pieces().some((p) => p.classList.contains('thinking'))).toBe(false);
+    say('two');
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Stop'));
+    write('part');
+    send().click();
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    expect(entries().map((e) => e.textContent)).toEqual(['one', 'two', 'part']);
+  });
+
+  it('closes on Escape, but not while an input method is composing', () => {
     const close = vi.fn();
     const { input } = open(async () => {}, close);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }));
+    expect(close).not.toHaveBeenCalled();
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the conversation as speech bubbles', () => {
+  it('greets first, and never sends the greeting to the model', async () => {
+    const seen: ChatMessage[][] = [];
+    const { panel, say, entries } = open(async (m, onText) => {
+      seen.push(m);
+      onText('ok');
+    });
+    expect(panel.element.querySelector('.stack .bubble .words')!.textContent).toBe(
+      "Hi, I'm Blip. What would you like to know?",
+    );
+    say('hi');
+    await vi.waitFor(() => expect(entries()).toHaveLength(2));
+    expect(seen[0]).toEqual([{ role: 'user', content: 'hi' }]);
+  });
+
+  it('uses the greeting the page chose', () => {
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { greeting: 'Hey! What are you looking for?' },
+    );
+    expect(panel.element.querySelector('.stack .words')!.textContent).toBe('Hey! What are you looking for?');
+  });
+
+  it('offers suggestions under the greeting, sends one when tapped, and then takes them away', async () => {
+    const seen: ChatMessage[][] = [];
+    const { panel } = open(
+      async (m, onText) => {
+        seen.push(m);
+        onText('ok');
+      },
+      () => {},
+      { suggestions: ['Explore projects', 'Find an article'] },
+    );
+    const chips = [...panel.element.querySelectorAll<HTMLButtonElement>('.stack .chip')];
+    expect(chips.map((c) => c.textContent)).toEqual(['Explore projects', 'Find an article']);
+    chips[0].click();
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]).toEqual([{ role: 'user', content: 'Explore projects' }]);
+    expect(panel.element.querySelector('.chip')).toBeNull();
+  });
+
+  it('shows a thinking bubble until the first words come, with a tail only on the newest reply', async () => {
+    let write!: (text: string) => void;
+    const { panel, say } = open(
+      (_m, onText) =>
+        new Promise<void>(() => {
+          write = onText;
+        }),
+    );
+    say('hi');
+    await vi.waitFor(() => expect(panel.element.querySelector('.stack .bubble.thinking')).toBeTruthy());
+    expect(panel.element.querySelector('.stack .pill')!.textContent).toBe('hi');
+    write('Hello');
+    await vi.waitFor(() => expect(panel.element.querySelector('.stack .bubble.thinking')).toBeNull());
+    expect(panel.element.querySelectorAll('.stack .bubble.fresh')).toHaveLength(1);
+    expect(panel.element.querySelector('.stack .bubble.fresh .words')!.textContent).toBe('Hello');
+  });
+
+  it('keeps the last few pieces in view, quieter the older they are', async () => {
+    const { panel, say, send } = open(async (_m, onText) => onText('ok'));
+    for (const word of ['a', 'b', 'c']) {
+      say(word);
+      await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    }
+    const shown = [...panel.element.querySelectorAll('.stack .bubble, .stack .pill')];
+    expect(shown).toHaveLength(3);
+    expect(shown[0].classList.contains('older')).toBe(true);
+    expect(shown.at(-1)!.classList.contains('fresh')).toBe(true);
+    // nothing is lost: the expanded view still has every line
+    expect(panel.element.querySelectorAll('.sheet .log .msg')).toHaveLength(7);
+  });
+
+  it('asks on the visitor behalf, such as with the words they searched for', async () => {
+    const seen: ChatMessage[][] = [];
+    const { panel, entries } = open(async (m, onText) => {
+      seen.push(m);
+      onText('ok');
+    });
+    void panel.ask('Tell me about StillTab');
+    await vi.waitFor(() => expect(entries()).toHaveLength(2));
+    expect(seen[0]).toEqual([{ role: 'user', content: 'Tell me about StillTab' }]);
+  });
+
+  it('lets the pet react: waves, waits, celebrates, and is sorry when it fails', async () => {
+    const react = vi.fn<(state: string, ms?: number) => void>();
+    const ok = open(
+      async (_m, onText) => onText('ok'),
+      () => {},
+      { react },
+    );
+    expect(react).toHaveBeenCalledWith('wave', 1500);
+    ok.say('hi');
+    await vi.waitFor(() => expect(react).toHaveBeenCalledWith('jump'));
+    expect(react.mock.calls.map(([state]) => state)).toEqual(['wave', 'waiting', 'jump']);
+    const bad = vi.fn<(state: string, ms?: number) => void>();
+    const failing = open(
+      () => Promise.reject(new Error('x')),
+      () => {},
+      { react: bad },
+    );
+    failing.say('hi');
+    await vi.waitFor(() => expect(bad).toHaveBeenCalledWith('failed', 2200));
+  });
+
+  it('keeps what the visitor was typing when the view changes', () => {
+    const { panel, input } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    input.value = 'half a thought';
+    input.dispatchEvent(new Event('input'));
+    panel.setView('dialog');
+    expect(panel.element.querySelector('input')!.value).toBe('half a thought');
+    expect(panel.element.querySelector('input')).toBe(input);
+    panel.setView('docked');
+    expect(panel.element.querySelector('input')!.value).toBe('half a thought');
   });
 });
 
@@ -103,7 +266,8 @@ describe('chat views', () => {
     Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true });
     Object.defineProperty(document.documentElement, 'clientHeight', { value: height, configurable: true });
   };
-  const anchor = (top: number, bottom: number, left = 900, right = 980) => ({ top, bottom, left, right }) as DOMRect;
+  const anchor = (top: number, bottom: number, left = 900, right = 980) =>
+    ({ top, bottom, left, right, width: right - left }) as DOMRect;
 
   it('is a modal dialog over a backdrop in the dialog view', () => {
     const { panel } = open(
@@ -115,7 +279,7 @@ describe('chat views', () => {
     expect(sheet(panel.element).getAttribute('aria-modal')).toBe('true');
   });
 
-  it('is not modal when docked, so the page stays usable', () => {
+  it('is not modal when compact, so the page stays usable', () => {
     const { panel } = open(
       async () => {},
       () => {},
@@ -133,7 +297,7 @@ describe('chat views', () => {
       { view: 'docked', onView },
     );
     const button = docked.panel.element.querySelector<HTMLButtonElement>('button.view')!;
-    expect(button.getAttribute('aria-label')).toBe('Open as a dialog');
+    expect(button.getAttribute('aria-label')).toBe('Expand the conversation');
     button.click();
     expect(onView).toHaveBeenLastCalledWith('dialog');
     const dialog = open(
@@ -142,7 +306,7 @@ describe('chat views', () => {
       { view: 'dialog', onView },
     );
     const back = dialog.panel.element.querySelector<HTMLButtonElement>('button.view')!;
-    expect(back.getAttribute('aria-label')).toBe('Dock next to the buddy');
+    expect(back.getAttribute('aria-label')).toBe('Shrink the conversation');
     back.click();
     expect(onView).toHaveBeenLastCalledWith('docked');
   });
@@ -155,16 +319,15 @@ describe('chat views', () => {
     );
     say('hi');
     await vi.waitFor(() => expect(entries()).toHaveLength(2));
-    const log = panel.element.querySelector('[role="log"]');
     panel.setView('dialog');
     expect(panel.element.classList.contains('docked')).toBe(false);
     expect(sheet(panel.element).getAttribute('aria-modal')).toBe('true');
-    expect(panel.element.querySelector('button.view')!.getAttribute('aria-label')).toBe('Dock next to the buddy');
-    expect(panel.element.querySelector('[role="log"]')).toBe(log);
+    expect(panel.element.querySelector('button.view')!.getAttribute('aria-label')).toBe('Shrink the conversation');
     expect(entries().map((e) => e.textContent)).toEqual(['hi', 'ok']);
+    expect(sheet(panel.element).contains(panel.element.querySelector('form'))).toBe(true);
   });
 
-  it('rests above the buddy and grows upward when there is room', () => {
+  it('rests above the buddy, on its side, with the composer where the dock was', () => {
     viewport(1000, 680);
     const { panel } = open(
       async () => {},
@@ -172,32 +335,61 @@ describe('chat views', () => {
       { view: 'docked' },
     );
     panel.place(anchor(560, 660));
-    const style = sheet(panel.element).style;
-    expect([style.bottom, style.right, style.top, style.maxHeight]).toEqual(['132px', '20px', '', '540px']);
+    const stack = panel.element.querySelector<HTMLElement>('.stack')!;
+    const composer = panel.element.querySelector<HTMLElement>('.composer')!;
+    expect([stack.style.bottom, stack.style.right, stack.style.top, stack.style.width]).toEqual([
+      '120px',
+      '20px',
+      '',
+      '328px',
+    ]);
+    expect([composer.style.bottom, composer.style.right, composer.style.width]).toEqual(['20px', '20px', '328px']);
+    expect(stack.classList.contains('left')).toBe(false);
   });
 
-  it('goes below the buddy when it is near the top of the page', () => {
+  it('puts the bubbles on the left when the buddy is on the left, and below when it is near the top', () => {
     viewport(1000, 680);
     const { panel } = open(
       async () => {},
       () => {},
       { view: 'docked' },
     );
-    panel.place(anchor(20, 120));
-    const style = sheet(panel.element).style;
-    expect([style.top, style.bottom, style.maxHeight]).toEqual(['132px', '', '540px']);
+    panel.place(anchor(20, 120, 20, 100));
+    const stack = panel.element.querySelector<HTMLElement>('.stack')!;
+    expect([stack.style.top, stack.style.bottom, stack.style.left, stack.style.right]).toEqual([
+      '132px',
+      '',
+      '20px',
+      '',
+    ]);
+    expect(stack.classList.contains('left')).toBe(true);
+    expect(stack.classList.contains('below')).toBe(true);
   });
 
-  it('becomes a sheet along the bottom on a narrow screen', () => {
-    viewport(400, 680);
+  it('is never wider than the room beside the buddy', () => {
+    viewport(320, 568);
     const { panel } = open(
       async () => {},
       () => {},
       { view: 'docked' },
     );
-    panel.place(anchor(560, 660, 300, 380));
-    const style = sheet(panel.element).style;
-    expect([style.left, style.right, style.bottom]).toEqual(['8px', '8px', '8px']);
+    panel.place(anchor(460, 560, 230, 310));
+    expect(panel.element.querySelector<HTMLElement>('.stack')!.style.width).toBe('302px');
+  });
+
+  it('draws the bubbles again when the buddy moves to the other side', () => {
+    viewport(1000, 680);
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    panel.place(anchor(560, 660));
+    const before = panel.element.querySelector('.stack .bubble');
+    panel.place(anchor(560, 660));
+    expect(panel.element.querySelector('.stack .bubble')).toBe(before);
+    panel.place(anchor(560, 660, 20, 100));
+    expect(panel.element.querySelector('.stack .bubble')).not.toBe(before);
   });
 
   it('ignores placement in the dialog view', () => {
@@ -208,6 +400,6 @@ describe('chat views', () => {
       { view: 'dialog' },
     );
     panel.place(anchor(560, 660));
-    expect(sheet(panel.element).style.bottom).toBe('');
+    expect(panel.element.querySelector<HTMLElement>('.stack')!.style.bottom).toBe('');
   });
 });
