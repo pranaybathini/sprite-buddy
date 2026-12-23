@@ -65,6 +65,11 @@ export const ICONS = {
     ],
     ['circle', { cx: '12', cy: '12', r: '3' }],
   ],
+  copy: [
+    ['rect', { width: '14', height: '14', x: '8', y: '8', rx: '2', ry: '2' }],
+    ['path', { d: 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' }],
+  ],
+  chevronUp: [['path', { d: 'm18 15-6-6-6 6' }]],
   arrowUp: [
     ['path', { d: 'm5 12 7-7 7 7' }],
     ['path', { d: 'M12 19V5' }],

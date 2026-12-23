@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- A redesigned chat and search. The composer now sits beside the buddy, level with it, and the bubbles rest
+  right above its head with a curved tail that lands on it. Bubbles are as wide as their words, the buddy's
+  replies are drawn as Markdown (paragraphs, lists, code blocks with a copy button, bold, italic, links that can
+  only be `http` or `https`), and a thought bubble with three floating dots shows while an answer is coming.
+  Older messages are quieter and fold into an "earlier" button; asking something new folds them again. The
+  expand and close buttons live in the composer, suggestions are smaller and lighter, and the focus ring is
+  softer. The buddy waits while you type, works while it thinks, jumps for an answer and is sorry for an error.
+- The page search has its box at the top, compact rows with a highlighted match, no raw paths unless a result
+  has its own hint, a "Suggested" group before you type and a "Recent" group of what you searched for lately
+  (kept only in the visitor's browser, at most 5). The buddy looks through its magnifier while it is open, with
+  the panel tucked behind its head. "Ask <name> about …" sends a sentence as written and a topic as "Tell me
+  about …". Nothing in the buddy is specific to one character.
+- The function `sprite-buddy chat` writes now asks the model for short, plain answers with no emoji, acted-out
+  actions or filler. It is the owner's file, so it can be changed.
 - Chat: give `<sprite-buddy>` a `chat-url` (`chatUrl` in React) and a chat button joins the dock. The buddy
   sends the conversation to your endpoint and shows the streamed reply as plain text. Your API key stays on
   your server, and the package calls no model itself.

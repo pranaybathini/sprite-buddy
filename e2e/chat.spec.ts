@@ -101,7 +101,7 @@ async function settled(page: Parameters<typeof open>[0], selector: string) {
   return piece.boundingBox();
 }
 
-test('rests above the buddy, with the composer where the dock was, and leaves the page usable', async ({ page }) => {
+test('rests the bubbles above the buddy and the composer beside it, and leaves the page usable', async ({ page }) => {
   await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
   await openChat(page);
   await expect(buddy(page).locator('.mage')).toHaveClass(/docked/);
@@ -113,9 +113,12 @@ test('rests above the buddy, with the composer where the dock was, and leaves th
   expect(stack.x + stack.width).toBeLessThanOrEqual(view.width);
   // the tail reaches into the buddy's head, the rest is above it
   expect(stack.y + stack.height).toBeLessThanOrEqual(sprite.y + 40);
-  expect(composer.y).toBeGreaterThanOrEqual(sprite.y + sprite.height - 20);
-  expect(composer.y + composer.height).toBeLessThanOrEqual(view.height);
-  expect(composer.x + composer.width).toBeLessThanOrEqual(view.width);
+  // level with the buddy and next to it, not underneath
+  expect(composer.x + composer.width).toBeLessThanOrEqual(sprite.x + 2);
+  const middle = composer.y + composer.height / 2;
+  expect(middle).toBeGreaterThan(sprite.y);
+  expect(middle).toBeLessThan(sprite.y + sprite.height);
+  expect(composer.x).toBeGreaterThanOrEqual(0);
   // the dock steps aside for the composer
   await expect(buddy(page).locator('.dock')).toHaveCSS('opacity', '0');
   // nothing covers the page: a click in the middle reaches the page, not the buddy
@@ -142,7 +145,7 @@ test('keeps the conversation and the draft when switching to the dialog and back
   await say(page, 'hi');
   await expect(reply(page)).toHaveText('Hello');
   await buddy(page).locator('.composer input').fill('half a thought');
-  await buddy(page).locator('.stack .view').click();
+  await buddy(page).locator('.composer .view').click();
   await expect(buddy(page).locator('.mage')).not.toHaveClass(/docked/);
   await expect(buddy(page).locator('.mage .backdrop')).toBeVisible();
   await expect(buddy(page).locator('.sheet .msg')).toHaveText([/What would you like/, 'hi', 'Hello']);
@@ -198,7 +201,16 @@ test('opens the search next to the buddy, not as a blurred box in the middle', a
   const sheet = (await settled(page, '.mage[part="search"] .sheet'))!;
   const sprite = (await pet(page).boundingBox())!;
   const view = page.viewportSize()!;
-  expect(sheet.y + sheet.height).toBeLessThanOrEqual(sprite.y + 4);
+  // the panel tucks behind the buddy's head, which stays in front of it
+  expect(sheet.y + sheet.height).toBeGreaterThan(sprite.y + 20);
+  expect(sheet.y + sheet.height).toBeLessThanOrEqual(sprite.y + 50);
+  expect(
+    await buddy(page)
+      .locator('.buddy')
+      .evaluate((el) => getComputedStyle(el).zIndex),
+  ).toBe('2');
+  // the input is the first thing in the panel
+  expect(await buddy(page).locator('.mage[part="search"] .sheet > :first-child').getAttribute('class')).toBe('bar');
   expect(sheet.x).toBeGreaterThanOrEqual(0);
   expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.width);
   const backdrop = buddy(page).locator('.mage[part="search"] .backdrop');
@@ -207,3 +219,80 @@ test('opens the search next to the buddy, not as a blurred box in the middle', a
   await page.keyboard.press('Escape');
   await expect(buddy(page).locator('.mage[part="search"]')).toHaveCount(0);
 });
+
+test('keeps the search box clear of the dock when the buddy is near the top', async ({ page }) => {
+  await open(page, PAGE);
+  const box = (await pet(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(120, 120, { steps: 10 });
+  await page.mouse.up();
+  await buddy(page)
+    .locator('.buddy')
+    .evaluate((el) => el.dispatchEvent(new Event('pointerleave')));
+  await page.keyboard.press('Control+k');
+  await expect(buddy(page).locator('.dock')).toHaveCSS('opacity', '0');
+  const sheet = (await settled(page, '.mage[part="search"] .sheet'))!;
+  const sprite = (await pet(page).boundingBox())!;
+  expect(sheet.y).toBeGreaterThanOrEqual(sprite.y + sprite.height);
+});
+
+test('draws replies as Markdown with links that are safe to follow', async ({ page }) => {
+  await page.route('**/api/chat', (route) =>
+    route.fulfill({
+      contentType: 'text/plain',
+      body: 'Run **this**:\n\n```\nnpm i x\n```\n\nSee [the guide](https://example.com/g) or [bad](javascript:alert(1)).',
+    }),
+  );
+  await openChat(page);
+  await say(page, 'help');
+  const bubble = buddy(page).locator('.stack .bubble.fresh');
+  await expect(bubble.locator('strong')).toHaveText('this');
+  await expect(bubble.locator('pre code')).toHaveText('npm i x');
+  const link = bubble.locator('a');
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(bubble).toContainText('[bad](javascript:alert(1))');
+});
+
+test('stops animating for visitors who ask for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
+  await openChat(page);
+  await say(page, 'hi');
+  await expect(reply(page)).toHaveText('Hello');
+  const names = await buddy(page)
+    .locator('.stack .bubble, .composer, .chip')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+  expect(new Set(names)).toEqual(new Set(['none']));
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`keeps older messages readable in ${scheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
+    await openChat(page);
+    await say(page, 'one');
+    await expect(reply(page)).toHaveText('Hello');
+    await say(page, 'two');
+    await expect(reply(page)).toHaveText('Hello');
+    const ratios = await buddy(page)
+      .locator('.stack .pill.old, .stack .pill.older')
+      .evaluateAll((els) => {
+        const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        const lum = ([r, g, b]: number[]) =>
+          [r, g, b]
+            .map((v) => v / 255)
+            .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        return els.map((el) => {
+          const style = getComputedStyle(el);
+          const [a, b] = [lum(rgb(style.color)), lum(rgb(style.backgroundColor))].sort((x, y) => y - x);
+          return (a + 0.05) / (b + 0.05);
+        });
+      });
+    expect(ratios.length).toBeGreaterThan(0);
+    for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+}

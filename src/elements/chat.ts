@@ -3,6 +3,7 @@ import type { Settings } from '../core/settings';
 import type { PetState } from '../core/types';
 import { speechBubble } from './bubble';
 import { h, icon } from './dom';
+import { renderMarkdown } from './markdown';
 import { MARGIN, restBeside } from './rest';
 
 /** Sends the conversation and hands the reply to `onText` as it is written. */
@@ -29,7 +30,11 @@ export interface ChatPanelOptions {
 
 // room kept around the compact view, and how much of it is worth showing
 const WIDTH = 328;
+const COMPOSER = 304;
 const SHOWN = 3;
+/** Space between the pet and the composer beside it, and between the pet's head and the newest bubble. */
+const BESIDE = 8;
+const ABOVE = -8;
 
 /** Shown for any failure. What the endpoint said is never shown, because it is not ours to trust. */
 const FAILED = "Sorry, I couldn't answer that.";
@@ -71,6 +76,9 @@ export function chatPanel({
   /** What the visitor asked last, so a failed answer can be asked for again. */
   let lastAsked = '';
   let current = view;
+  /** Older messages are folded away until the visitor asks for them. */
+  let showAll = false;
+  let typedAt = 0;
   let geometry = { up: true, right: true, petWidth: 72 };
 
   const log = h('div', { class: 'log', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
@@ -81,7 +89,12 @@ export function chatPanel({
     placeholder: `Ask ${name}…`,
     autocomplete: 'off',
     maxlength: MAX_CHAT_CHARS,
-    oninput: () => sync(),
+    oninput: () => {
+      sync();
+      // the pet waits while the visitor writes, without restarting its animation on every key
+      if (!busy && Date.now() - typedAt > 1000) react('waiting', 1600);
+      typedAt = Date.now();
+    },
   });
   const submit = h(
     'button',
@@ -143,9 +156,14 @@ export function chatPanel({
     bubbles.delete(entry);
   }
 
+  /** What an entry says, drawn as text for the visitor and as Markdown for the pet. */
+  const content = (entry: Entry): Node[] =>
+    entry.mine ? [document.createTextNode(entry.text)] : renderMarkdown(entry.text);
+
   /** The expanded view's line for an entry. */
   function logLine(entry: Entry) {
-    const node = h('div', { class: entry.mine ? 'msg me' : 'msg' }, entry.text);
+    const node = h('div', { class: entry.mine ? 'msg me' : 'msg' });
+    node.append(...content(entry));
     if (entry === entries[0]) appendChips(node);
     if (entry.kind === 'failed' && entry === entries.at(-1)) node.append(retryButton());
     logNodes.set(entry, node);
@@ -156,15 +174,18 @@ export function chatPanel({
   function compactPiece(entry: Entry) {
     const latestReply = latest(entries, (e) => !e.mine) === entry;
     if (entry.mine) return { entry: h('div', { class: 'pill' }, entry.text) };
-    const bubble = speechBubble(entry.kind === 'thinking' ? '' : entry.text, {
+    const thinking = entry.kind === 'thinking';
+    const bubble = speechBubble(thinking ? '' : entry.text, {
       ...geometry,
-      variant: entry.kind === 'thinking' ? 'cloud' : 'round',
+      variant: thinking ? 'cloud' : 'round',
       tail: latestReply,
       clean: true,
+      format: renderMarkdown,
     });
+    if (thinking) bubble.setContent([h('span', { class: 'dots' }, h('i'), h('i'), h('i'))]);
     if (entry === entries[0]) appendChips(bubble.text);
     if (entry.kind === 'failed' && entry === entries.at(-1)) bubble.text.append(retryButton());
-    bubble.element.classList.toggle('thinking', entry.kind === 'thinking');
+    bubble.element.classList.toggle('thinking', thinking);
     // the chat is announced by its log, not by each bubble
     bubble.element.removeAttribute('role');
     return { entry: bubble.element, bubble };
@@ -190,7 +211,7 @@ export function chatPanel({
 
   /** Newest bubble prominent with a tail, older ones quieter and smaller, at most a few on screen. */
   function arrange() {
-    const visible = entries.slice(-SHOWN);
+    const visible = showAll ? entries : entries.slice(-SHOWN);
     const latestReply = latest(entries, (e) => !e.mine);
     const nodes: HTMLElement[] = [];
     for (const entry of entries) {
@@ -206,14 +227,27 @@ export function chatPanel({
         piece.bubble?.stop();
       }
     }
-    const next = [tools, ...nodes];
+    const hidden = entries.length - visible.length;
+    earlier.hidden = entries.length <= SHOWN;
+    earlier.setAttribute('aria-expanded', String(showAll));
+    earlier.replaceChildren(icon(showAll ? 'chevronUp' : 'clock', 14), showAll ? 'Hide earlier' : `${hidden} earlier`);
+    const next = [...(earlier.hidden ? [] : [earlier]), ...nodes];
     // only touch the page when what is shown changed: a node taken out and put back replays its entrance
     if (next.length !== stack.children.length || next.some((n, i) => n !== stack.children[i])) {
       stack.replaceChildren(...next);
     }
     if (!stack.classList.contains('below')) stack.scrollTop = stack.scrollHeight;
-    if (current === 'docked') for (const e of visible) bubbles.get(e)?.bubble?.redraw();
+    if (current === 'docked') for (const e of visible) bubbles.get(e)?.bubble?.start();
   }
+
+  const earlier = h('button', {
+    class: 'earlier',
+    type: 'button',
+    onclick: () => {
+      showAll = !showAll;
+      arrange();
+    },
+  });
 
   function scrollDown() {
     log.scrollTop = log.scrollHeight;
@@ -221,6 +255,8 @@ export function chatPanel({
 
   async function ask(text: string, { again = false } = {}) {
     if (busy || closed) return;
+    // a new question brings the conversation back to its newest few messages
+    showAll = false;
     for (const row of chips.splice(0)) row.remove();
     lastAsked = text;
     history.push({ role: 'user', content: text });
@@ -236,7 +272,7 @@ export function chatPanel({
     const sent = (request = new AbortController());
     busy = true;
     sync();
-    react('waiting', 120_000);
+    react('running', 120_000);
     const stick = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     try {
       await send(
@@ -247,7 +283,7 @@ export function chatPanel({
           const first = reply.kind === 'thinking';
           reply.text += chunk;
           reply.kind = 'say';
-          logNodes.get(reply)!.textContent = reply.text;
+          logNodes.get(reply)?.replaceChildren(...content(reply));
           paint(reply, first);
           if (follow) scrollDown();
         },
@@ -327,33 +363,27 @@ export function chatPanel({
     else sheet.setAttribute('aria-modal', 'true');
     form.className = docked ? 'composer' : 'bar';
     (docked ? element : sheet).append(form);
+    // beside the pet the controls live in the composer; in the dialog they are in its header
+    if (docked) form.insertBefore(tools, submit);
+    else tools.remove();
     for (const b of swapButtons) {
       b.setAttribute('aria-label', docked ? 'Expand the conversation' : 'Shrink the conversation');
       b.replaceChildren(icon(docked ? 'maximize2' : 'minimize2'));
     }
-    if (!docked) frame({});
+    if (!docked) frame({}, {});
     arrange();
     // the button that was pressed may have just been hidden, so keep the keyboard on the conversation
     if (hadFocus) input.focus();
   }
 
-  /** Puts the compact pieces at the given edges. */
-  function frame(
-    edges: Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'composer' | 'height', string>>,
-  ) {
-    const reset = { left: '', right: '', top: '', bottom: '', width: '' };
-    Object.assign(stack.style, reset, edges.top ? { top: edges.top } : { bottom: edges.bottom }, {
-      maxHeight: edges.height ?? '',
-      left: edges.left ?? '',
-      right: edges.right ?? '',
-      width: edges.width ?? '',
-    });
-    Object.assign(form.style, reset, {
-      bottom: edges.composer ?? '',
-      left: edges.left ?? '',
-      right: edges.right ?? '',
-      width: edges.width ?? '',
-    });
+  type Edges = Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'height', string>>;
+
+  /** Puts the bubbles and the composer at their edges. The composer sits beside the pet, the bubbles above it. */
+  function frame(bubbleEdges: Edges, composerEdges: Edges = {}) {
+    const reset = { left: '', right: '', top: '', bottom: '', width: '', maxHeight: '' };
+    const { height, ...edges } = bubbleEdges;
+    Object.assign(stack.style, reset, edges, { maxHeight: height ?? '' });
+    Object.assign(form.style, reset, composerEdges);
   }
 
   const element = h(
@@ -394,21 +424,32 @@ export function chatPanel({
      */
     place(anchor: DOMRect) {
       if (current !== 'docked') return;
-      const { height, right, up, wide, side } = restBeside(anchor, WIDTH);
+      const { width, height, right, up, wide } = restBeside(anchor, WIDTH);
       const petWidth = anchor.width || 72;
       if (right !== geometry.right || up !== geometry.up || petWidth !== geometry.petWidth) {
         geometry = { up, right, petWidth };
-        for (const e of entries.slice(-SHOWN)) paint(e, true);
+        for (const e of showAll ? entries : entries.slice(-SHOWN)) paint(e, true);
       }
       stack.classList.toggle('below', !up);
       stack.classList.toggle('left', !right);
-      frame({
-        ...side,
-        width: `${wide}px`,
-        composer: `${height - anchor.bottom}px`,
-        height: `${Math.max(120, (up ? anchor.top : height - anchor.bottom - 12) - MARGIN)}px`,
-        ...(up ? { bottom: `${height - anchor.top}px` } : { top: `${anchor.bottom + 12}px` }),
-      });
+      form.classList.toggle('left', !right);
+      // the composer takes the room beside the pet that has more of it
+      const room = right ? anchor.left - BESIDE - MARGIN : width - anchor.right - BESIDE - MARGIN;
+      const across = `${Math.max(160, Math.min(COMPOSER, room))}px`;
+      const middle = height - (anchor.top + anchor.height / 2) - 22;
+      frame(
+        {
+          ...(right ? { right: `${width - anchor.right}px` } : { left: `${anchor.left}px` }),
+          width: `${wide}px`,
+          height: `${Math.max(120, (up ? anchor.top : height - anchor.bottom) - MARGIN - ABOVE)}px`,
+          ...(up ? { bottom: `${height - anchor.top + ABOVE}px` } : { top: `${anchor.bottom + ABOVE}px` }),
+        },
+        {
+          ...(right ? { right: `${width - anchor.left + BESIDE}px` } : { left: `${anchor.right + BESIDE}px` }),
+          width: across,
+          bottom: `${middle}px`,
+        },
+      );
     },
     /** Stops a reply that is still arriving. Nothing is written to the window after this. */
     destroy() {

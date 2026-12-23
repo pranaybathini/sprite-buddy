@@ -283,6 +283,29 @@ describe('chat on the buddy', () => {
     expect($(el, '.mage[part="chat"]')).toBeTruthy();
   });
 
+  it.each([
+    ['how do I install it', 'how do I install it'],
+    ['does it work?', 'does it work?'],
+    ['pricing', 'Tell me about pricing'],
+    ['dark mode', 'Tell me about dark mode'],
+  ])('carries "%s" to the chat as "%s"', async (typed, sent) => {
+    stubChat();
+    const el = await openSearch('chat-url="/api/chat"');
+    search(el, typed);
+    $(el, '.result.ask').click();
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    expect(JSON.parse(calls[0].body as string)).toEqual({ messages: [{ role: 'user', content: sent }] });
+  });
+
+  it('keeps the pet reviewing, not sorry, when nothing matches but it can be asked', async () => {
+    stubChat();
+    const el = await openSearch('chat-url="/api/chat"');
+    const play = vi.spyOn(el, 'play');
+    search(el, 'zzzz nothing matches this');
+    expect(play).toHaveBeenLastCalledWith('review', expect.any(Number));
+    expect(play).not.toHaveBeenCalledWith('failed', expect.any(Number));
+  });
+
   it('is still there when no page matches, and is then the active row', async () => {
     stubChat();
     const el = await openSearch('chat-url="/api/chat"');

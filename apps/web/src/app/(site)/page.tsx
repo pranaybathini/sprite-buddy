@@ -122,7 +122,7 @@ export default function Home() {
             <h2 className="mt-2 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] leading-[1.05] font-bold tracking-tight">Small enough to forget it is there.</h2>
           </div>
           <ul className="grid gap-5 leading-8 text-fg-muted">
-            <li><strong className="text-fg">No runtime dependencies.</strong> The one-file browser build is about 36 KB gzipped and works under a strict content security policy.</li>
+            <li><strong className="text-fg">No runtime dependencies.</strong> The one-file browser build is about 39 KB gzipped and works under a strict content security policy.</li>
             <li><strong className="text-fg">Private by design.</strong> What a visitor chooses and any buddy they upload stay in their own browser because there is no server.</li>
             <li><strong className="text-fg">Kind to motion.</strong> It respects reduced motion and every control works from the keyboard.</li>
             <li><strong className="text-fg">Works in other projects.</strong> It is also the guide character in <a href={site.atlasUrl} target="_blank" rel="noopener noreferrer" className="link text-fg">Journey Atlas</a>, a scroll story on a 3D globe.</li>

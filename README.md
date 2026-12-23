@@ -17,7 +17,7 @@ The live site with docs and a demo is at [spritebuddy.pranaybathini.com](https:/
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
 - **Works with Codex pets**: drop in a pet made for [Codex](#pet-format) (spritesheet versions 1 and 2) and it runs on your site, no conversion needed
-- No runtime dependencies, about 36 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
+- No runtime dependencies, about 39 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
 - Private by design: visitor choices and uploaded pets stay in their browser
 
 ## Quick start

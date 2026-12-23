@@ -8,7 +8,7 @@ import { h, icon } from './dom';
 const VARIANTS = ['round', 'oval', 'banner', 'dashed', 'burst', 'cloud', 'jag'] as const;
 export type BubbleVariant = (typeof VARIANTS)[number];
 type Variant = BubbleVariant;
-type Tail = 'curve' | 'zig' | 'dots';
+type Tail = 'curve' | 'zig' | 'dots' | 'swoosh';
 
 const TAIL: Record<Variant, Tail> = {
   round: 'curve',
@@ -107,6 +107,17 @@ function edgeY(variant: Variant, w: number, h: number, x: number, up: boolean) {
 }
 
 function tailShape(kind: Tail) {
+  // one curved stroke from the bubble's edge to a point over the pet; the fill hides the outline under its base
+  if (kind === 'swoosh')
+    return svg(
+      'g',
+      {},
+      svg('path', {
+        class: 'fill',
+        d: 'M -27 -2 L 4 -2 L 4 -1 C 4 9 3 19 1 29 C -3 25 -6 18 -9 11 C -13 5 -19 1 -27 -1 Z',
+      }),
+      svg('path', { class: 'ink', d: 'M -27 -1 C -19 1 -13 5 -9 11 C -6 18 -3 25 1 29 C 3 19 4 9 4 -1' }),
+    );
   if (kind === 'dots')
     return svg(
       'g',
@@ -179,12 +190,20 @@ function draw(canvas: SVGSVGElement, w: number, h: number, look: Look) {
   const low = CENTERED.has(variant) ? w * 0.22 : 28;
   const tailX = Math.max(low, Math.min(w - low, right ? w - petWidth / 2 : petWidth / 2));
   const y = edgeY(variant, w, h, tailX, up);
+  // a steady outline gets the curved tail whose tip lands on the middle of the pet
+  const swoosh = clean && TAIL[variant] === 'curve';
   const flip = `${right ? 'translate(24 0) scale(-1 1)' : ''} ${up ? '' : 'translate(0 32) scale(1 -1)'}`.trim();
-  const tail = svg(
-    'g',
-    { transform: `translate(${fixed(tailX - (right ? 13 : 11))} ${fixed(up ? y - 2 : y - 30)})` },
-    svg('g', { transform: flip }, tailShape(TAIL[variant])),
-  );
+  const tail = swoosh
+    ? svg(
+        'g',
+        { transform: `translate(${fixed(tailX)} ${fixed(y)}) scale(${right ? 1 : -1} ${up ? 1 : -1})` },
+        tailShape('swoosh'),
+      )
+    : svg(
+        'g',
+        { transform: `translate(${fixed(tailX - (right ? 13 : 11))} ${fixed(up ? y - 2 : y - 30)})` },
+        svg('g', { transform: flip }, tailShape(TAIL[variant])),
+      );
   canvas.setAttribute('viewBox', `0 0 ${w} ${h}`);
   canvas.replaceChildren(
     svg(
@@ -213,12 +232,14 @@ export interface BubbleOptions {
   tail?: boolean;
   /** A steady outline for a conversation, not the wobbling ink of a passing remark. */
   clean?: boolean;
+  /** Turns the text into content, for instance to draw Markdown. Left out, the text is shown as it is. */
+  format?: (text: string) => Node[];
 }
 
 /** A speech bubble holding `message` as text. `stop` ends the watching of its size. */
 export function speechBubble(
   message: string,
-  { up, right, petWidth, onClose, variant, tail = true, clean = false }: BubbleOptions,
+  { up, right, petWidth, onClose, variant, tail = true, clean = false, format }: BubbleOptions,
 ) {
   const look: Look = {
     variant: variant ?? randomVariant(),
@@ -230,7 +251,10 @@ export function speechBubble(
     clean,
   };
   const canvas = svg('svg', { 'aria-hidden': 'true', width: 0, height: 0 }) as SVGSVGElement;
-  const words = h('span', { class: 'words' }, message);
+  const words = h('span', { class: 'words' });
+  const setContent = (content: (Node | string)[]) => words.replaceChildren(...content);
+  const setText = (next: string) => setContent(format ? format(next) : [next]);
+  setText(message);
   const text = h('div', { class: 'text' }, words);
   text.style.padding = PADDING[look.variant];
   const frame = h(
@@ -257,14 +281,20 @@ export function speechBubble(
   };
   const watcher = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(redraw);
   watcher?.observe(frame);
+  const start = () => {
+    watcher?.observe(frame);
+    redraw();
+  };
   return {
     element,
     /** Where extra content such as buttons goes, under the words. */
     text,
-    setText: (next: string) => {
-      words.textContent = next;
-    },
+    setText,
+    /** Shows ready-made content, such as the dots of a bubble that is still thinking. */
+    setContent,
     stop: () => watcher?.disconnect(),
+    /** Watches the size again after `stop`, for a bubble that is shown once more. */
+    start,
     redraw,
   };
 }

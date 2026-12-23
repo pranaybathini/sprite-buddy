@@ -1,8 +1,12 @@
 import type { SearchEntry } from '../core/own-search';
+import { recentSearches, rememberSearch } from '../core/recent';
 import { h, icon } from './dom';
 import type { SitePage } from './pages';
 import { restBeside } from './rest';
-import { MOD_LABEL } from './shortcuts';
+
+// how far the panel tucks behind the pet's head, and its gap when it opens below the pet
+const PEEK = 40;
+const GAP = 8;
 
 /**
  * The pages found on the site, then the site's own index, then the visitor's entries. A later layer
@@ -45,15 +49,42 @@ export interface PaletteOptions {
   close: () => void;
   /** Adds a last row that carries the query on to the chat. */
   ask?: AskOptions;
+  /** Called as the visitor types, so the pet can react. `true` when something matches. */
+  onResults?: (found: boolean, typed: boolean) => void;
 }
 
+type Choice = { kind: 'page'; entry: SearchEntry } | { kind: 'recent'; text: string } | { kind: 'ask'; query: string };
+
+/** What the pet is asked for words typed in the search: a sentence as written, a topic as "Tell me about". */
+export function questionFor(query: string): string {
+  const text = query.trim();
+  const sentence = text.endsWith('?') || text.split(/\s+/).length >= 3;
+  return sentence ? text : `Tell me about ${text}`;
+}
+
+/** How many pages are offered before anything is typed. */
+const SUGGESTED = 5;
+
+/** `text` with the first place `query` appears marked, compared without regard to case. */
+function marked(text: string, query: string): (Node | string)[] {
+  const needle = query.trim().toLowerCase();
+  const lower = text.toLowerCase();
+  const at = needle && lower.length === text.length ? lower.indexOf(needle) : -1;
+  if (at < 0) return [text];
+  return [text.slice(0, at), h('mark', {}, text.slice(at, at + needle.length)), text.slice(at + needle.length)];
+}
+
+/** A secondary line is shown only when it says more than the address already does. */
+const detail = (entry: SearchEntry) =>
+  entry.hint && entry.hint !== entry.path && !entry.hint.startsWith('/') ? entry.hint : '';
+
 /**
- * The page search: a box over a list of pages that opens from the buddy's dock or with Ctrl or Cmd and K.
+ * The page search: a box over a short list of pages that opens from the buddy's dock or with Ctrl or Cmd and K.
  * Everything shown is text, and a result can only lead to a path on this site.
  */
-export function searchPalette({ go, close, ask }: PaletteOptions) {
+export function searchPalette({ go, close, ask, onResults }: PaletteOptions) {
   let entries: SearchEntry[] = [];
-  let shown: SearchEntry[] = [];
+  let choices: Choice[] = [];
   let active = 0;
 
   const input = h('input', {
@@ -62,89 +93,119 @@ export function searchPalette({ go, close, ask }: PaletteOptions) {
     'aria-expanded': 'true',
     'aria-controls': 'sb-results',
     'aria-label': 'Search pages',
-    placeholder: 'Search pages…',
+    placeholder: ask ? `Search pages or ask ${ask.name}…` : 'Search pages…',
     autocomplete: 'off',
     spellcheck: 'false',
     maxlength: 100,
     oninput: () => {
       active = 0;
       render();
+      onResults?.(
+        choices.some((c) => c.kind === 'page'),
+        !!input.value.trim(),
+      );
     },
   });
-  const list = h('ul', { id: 'sb-results', role: 'listbox', 'aria-label': 'Pages' });
+  const list = h('ul', { id: 'sb-results', role: 'listbox', 'aria-label': 'Results' });
 
   /** The words typed, when there is a chat to carry them to. */
   const asking = () => (ask ? input.value.trim().slice(0, 100) : '');
-  const rows = () => shown.length + (asking() ? 1 : 0);
 
-  const choose = (entry?: SearchEntry) => {
-    if (active === shown.length && asking()) {
-      const query = asking();
-      close();
-      return ask?.run(query);
+  function choose(choice?: Choice) {
+    if (!choice) return;
+    if (choice.kind === 'recent') {
+      input.value = choice.text;
+      active = 0;
+      render();
+      input.focus();
+      return;
     }
-    if (!entry || !/^\/\S*$/.test(entry.path)) return;
+    if (choice.kind === 'ask') {
+      rememberSearch(choice.query);
+      close();
+      return ask?.run(choice.query);
+    }
+    if (!/^\/\S*$/.test(choice.entry.path)) return;
+    rememberSearch(input.value);
     close();
-    go(entry.path);
-  };
+    go(choice.entry.path);
+  }
 
   /** Marks a row as the active one without drawing the list again. */
   function highlight(i: number) {
     if (active === i) return;
     active = i;
-    for (const [j, li] of [...list.children].entries()) li.setAttribute('aria-selected', String(j === i));
+    for (const li of list.querySelectorAll('[role="option"]')) {
+      const on = li.id === `sb-option-${i}`;
+      li.setAttribute('aria-selected', String(on));
+      li.querySelector('.go')?.toggleAttribute('hidden', !on);
+    }
     input.setAttribute('aria-activedescendant', `sb-option-${i}`);
   }
 
   function move(by: number) {
-    if (!rows()) return;
-    active = (active + by + rows()) % rows();
-    render();
-    list.children[active]?.scrollIntoView?.({ block: 'nearest' });
+    if (!choices.length) return;
+    highlight((active + by + choices.length) % choices.length);
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }
 
-  function render() {
-    shown = rankEntries(entries, input.value).slice(0, 50);
-    active = Math.min(active, Math.max(0, rows() - 1));
-    list.replaceChildren(
-      ...(shown.length
-        ? shown.map((entry, i) =>
-            h(
-              'li',
-              {
-                id: `sb-option-${i}`,
-                role: 'option',
-                class: 'result',
-                'aria-selected': String(i === active),
-                onpointermove: () => highlight(i),
-                onclick: () => choose(entry),
-              },
-              icon(entry.path === '/' ? 'house' : 'fileText'),
-              h('span', { class: 'text' }, h('strong', {}, entry.title), h('small', {}, entry.hint)),
-              i === active ? icon('cornerDownLeft', 14) : null,
-            ),
-          )
-        : [h('li', { class: 'none' }, entries.length ? 'No page matches that.' : 'No pages found on this site yet.')]),
-      ...(asking()
-        ? [
-            h(
-              'li',
-              {
-                id: `sb-option-${shown.length}`,
-                role: 'option',
-                class: 'result ask',
-                'aria-selected': String(active === shown.length),
-                onpointermove: () => highlight(shown.length),
-                onclick: () => choose(),
-              },
-              icon('messageCircle'),
-              h('span', { class: 'text' }, h('strong', {}, `Ask ${ask?.name} about ${asking()}`)),
-              active === shown.length ? icon('cornerDownLeft', 14) : null,
-            ),
-          ]
-        : []),
+  function row(choice: Choice, i: number) {
+    const query = input.value;
+    const [glyph, title, note]: [Parameters<typeof icon>[0], (Node | string)[], string] =
+      choice.kind === 'recent'
+        ? ['clock', [choice.text], '']
+        : choice.kind === 'ask'
+          ? ['messageCircle', [`Ask ${ask?.name} about `, h('b', {}, choice.query)], '']
+          : [choice.entry.path === '/' ? 'house' : 'fileText', marked(choice.entry.title, query), detail(choice.entry)];
+    return h(
+      'li',
+      {
+        id: `sb-option-${i}`,
+        role: 'option',
+        class: `result ${choice.kind}`,
+        'aria-selected': String(i === active),
+        onpointermove: () => highlight(i),
+        onclick: () => choose(choice),
+      },
+      h('span', { class: 'glyph' }, icon(glyph, 14)),
+      h('span', { class: 'text' }, h('strong', {}, ...title), note ? h('small', {}, note) : null),
+      h('span', { class: 'go', hidden: i !== active }, icon('cornerDownLeft', 13)),
     );
-    if (rows()) input.setAttribute('aria-activedescendant', `sb-option-${active}`);
+  }
+
+  const heading = (text: string) => h('li', { class: 'group', role: 'presentation' }, text);
+
+  function render() {
+    const query = input.value.trim();
+    const pages = query ? rankEntries(entries, query).slice(0, 50) : entries.slice(0, SUGGESTED);
+    const recent = query ? [] : recentSearches();
+    choices = [
+      ...recent.map((text): Choice => ({ kind: 'recent', text })),
+      ...pages.map((entry): Choice => ({ kind: 'page', entry })),
+      ...(asking() ? [{ kind: 'ask', query: asking() } as Choice] : []),
+    ];
+    active = Math.min(active, Math.max(0, choices.length - 1));
+    const out: Node[] = [];
+    let index = 0;
+    const group = (label: string, kind: Choice['kind']) => {
+      const items = choices.filter((c) => c.kind === kind);
+      if (!items.length) return;
+      if (label) out.push(heading(label));
+      for (const choice of items) out.push(row(choice, index++));
+    };
+    group(recent.length ? 'Recent' : '', 'recent');
+    group(query || !pages.length ? '' : 'Suggested', 'page');
+    if (!pages.length)
+      out.push(
+        h(
+          'li',
+          { class: 'none', role: 'presentation' },
+          query ? `Nothing matches “${query}”.` : 'No pages found on this site yet.',
+        ),
+      );
+    group('', 'ask');
+    list.replaceChildren(...out);
+    if (choices.length) input.setAttribute('aria-activedescendant', `sb-option-${active}`);
     else input.removeAttribute('aria-activedescendant');
   }
 
@@ -156,9 +217,8 @@ export function searchPalette({ go, close, ask }: PaletteOptions) {
     h(
       'div',
       { class: 'hints' },
-      h('span', {}, h('kbd', {}, '↑'), h('kbd', {}, '↓'), ' to move'),
-      h('span', {}, h('kbd', {}, '↵'), ' to open'),
-      h('span', { class: 'grow' }, `${MOD_LABEL}K to toggle`),
+      h('span', {}, h('kbd', {}, '↑'), h('kbd', {}, '↓'), ' move'),
+      h('span', {}, h('kbd', {}, '↵'), ' open'),
     ),
   );
 
@@ -170,7 +230,7 @@ export function searchPalette({ go, close, ask }: PaletteOptions) {
       onkeydown: (e: KeyboardEvent) => {
         if (e.key === 'ArrowDown') move(1);
         else if (e.key === 'ArrowUp') move(-1);
-        else if (e.key === 'Enter') choose(shown[active]);
+        else if (e.key === 'Enter') choose(choices[active]);
         else if (e.key === 'Escape') close();
         else return;
         e.preventDefault();
@@ -189,12 +249,15 @@ export function searchPalette({ go, close, ask }: PaletteOptions) {
       render();
     },
     focus: () => input.focus(),
-    /** Rests the panel above the buddy, with the box nearest it, or below when the buddy is near the top. */
+    /** Rests the panel above the pet, tucked behind its head, or below it when the pet is near the top. */
     place(anchor: DOMRect) {
-      const { height, right, up, wide, side } = restBeside(anchor, 380);
+      const { height, right, up, wide, side } = restBeside(anchor, 372);
       Object.assign(sheet.style, { left: '', right: '', top: '', bottom: '', ...side, width: `${wide}px` });
-      Object.assign(sheet.style, up ? { bottom: `${height - anchor.top + 8}px` } : { top: `${anchor.bottom + 8}px` });
-      list.style.maxHeight = `${Math.max(120, Math.min(360, (up ? anchor.top : height - anchor.bottom) - 120))}px`;
+      Object.assign(
+        sheet.style,
+        up ? { bottom: `${height - anchor.top - PEEK}px` } : { top: `${anchor.bottom + GAP}px` },
+      );
+      list.style.maxHeight = `${Math.max(120, Math.min(320, (up ? anchor.top : height - anchor.bottom) - 120))}px`;
       sheet.classList.toggle('up', up);
       sheet.classList.toggle('left', !right);
     },

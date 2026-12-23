@@ -16,7 +16,7 @@ import { bindGestures } from './gestures';
 import { buildMenu, petPages, petPicker, placeBeside, PETS_PER_PAGE, safeHref } from './menu';
 import { listSettings } from '../core/extras';
 import { findPages } from './pages';
-import { mergeEntries, searchPalette } from './search';
+import { mergeEntries, questionFor, searchPalette } from './search';
 import { BuddyBase, MENU_FEATURES } from './shared';
 import { isSearchShortcut, MOD_LABEL, shortcutFor } from './shortcuts';
 import { Talker } from './talker';
@@ -420,9 +420,10 @@ export class SpriteBuddyElement extends BuddyBase {
     this.walker.stop();
     const palette = (this.palette = searchPalette({
       close: () => this.closeSearch(true),
-      ask: this.chatOn
-        ? { name: this.petName, run: (query) => void this.openChat(`Tell me about ${query}`) }
-        : undefined,
+      // the pet looks through its magnifier while the search is open, and is sorry when nothing matches
+      onResults: (found, typed) =>
+        typed && !found && !this.chatOn ? this.play('failed', 1400) : this.play('review', 120_000),
+      ask: this.chatOn ? { name: this.petName, run: (query) => void this.openChat(questionFor(query)) } : undefined,
       go: (path) => {
         const navigate = new CustomEvent('buddy-navigate', {
           detail: { path },
@@ -434,7 +435,9 @@ export class SpriteBuddyElement extends BuddyBase {
       },
     }));
     this.root.append(palette.element);
+    this.box.classList.add('searching');
     this.placeSearch();
+    this.play('review', 120_000);
     void this.fillSearch();
     palette.focus();
   }
@@ -482,12 +485,12 @@ export class SpriteBuddyElement extends BuddyBase {
     this.chatWindow?.setView(this.settings.chatView);
     // the compact chat takes the dock's place
     this.box.classList.toggle('chatting', !!this.chatWindow && this.settings.chatView === 'docked');
-    this.chatWindow?.place(this.box.getBoundingClientRect());
+    this.chatWindow?.place(this.button.getBoundingClientRect());
   }
 
   /** Keeps the open search next to the buddy. */
   private placeSearch() {
-    this.palette?.place(this.box.getBoundingClientRect());
+    this.palette?.place(this.button.getBoundingClientRect());
   }
 
   private closeChat(refocus = false) {
@@ -517,6 +520,8 @@ export class SpriteBuddyElement extends BuddyBase {
     if (!this.palette) return;
     this.palette.element.remove();
     this.palette = undefined;
+    this.box.classList.remove('searching');
+    this.play('idle');
     if (refocus) this.dock?.querySelector<HTMLElement>('[data-key="search"]')?.focus();
     this.walker.schedule();
   }
