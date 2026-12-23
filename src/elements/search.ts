@@ -1,6 +1,7 @@
 import type { SearchEntry } from '../core/own-search';
 import { h, icon } from './dom';
 import type { SitePage } from './pages';
+import { restBeside } from './rest';
 import { MOD_LABEL } from './shortcuts';
 
 /**
@@ -147,10 +148,24 @@ export function searchPalette({ go, close, ask }: PaletteOptions) {
     else input.removeAttribute('aria-activedescendant');
   }
 
+  const sheet = h(
+    'div',
+    { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search pages' },
+    h('div', { class: 'bar' }, icon('search'), input, h('kbd', {}, 'Esc')),
+    list,
+    h(
+      'div',
+      { class: 'hints' },
+      h('span', {}, h('kbd', {}, '↑'), h('kbd', {}, '↓'), ' to move'),
+      h('span', {}, h('kbd', {}, '↵'), ' to open'),
+      h('span', { class: 'grow' }, `${MOD_LABEL}K to toggle`),
+    ),
+  );
+
   const element = h(
     'div',
     {
-      class: 'mage',
+      class: 'mage floating',
       part: 'search',
       onkeydown: (e: KeyboardEvent) => {
         if (e.key === 'ArrowDown') move(1);
@@ -163,19 +178,7 @@ export function searchPalette({ go, close, ask }: PaletteOptions) {
       },
     },
     h('button', { class: 'backdrop', type: 'button', tabindex: '-1', 'aria-label': 'Close search', onclick: close }),
-    h(
-      'div',
-      { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search pages' },
-      h('div', { class: 'bar' }, icon('search'), input, h('kbd', {}, 'Esc')),
-      list,
-      h(
-        'div',
-        { class: 'hints' },
-        h('span', {}, h('kbd', {}, '↑'), h('kbd', {}, '↓'), ' to move'),
-        h('span', {}, h('kbd', {}, '↵'), ' to open'),
-        h('span', { class: 'grow' }, `${MOD_LABEL}K to toggle`),
-      ),
-    ),
+    sheet,
   );
   render();
 
@@ -186,5 +189,14 @@ export function searchPalette({ go, close, ask }: PaletteOptions) {
       render();
     },
     focus: () => input.focus(),
+    /** Rests the panel above the buddy, with the box nearest it, or below when the buddy is near the top. */
+    place(anchor: DOMRect) {
+      const { height, right, up, wide, side } = restBeside(anchor, 380);
+      Object.assign(sheet.style, { left: '', right: '', top: '', bottom: '', ...side, width: `${wide}px` });
+      Object.assign(sheet.style, up ? { bottom: `${height - anchor.top + 8}px` } : { top: `${anchor.bottom + 8}px` });
+      list.style.maxHeight = `${Math.max(120, Math.min(360, (up ? anchor.top : height - anchor.bottom) - 120))}px`;
+      sheet.classList.toggle('up', up);
+      sheet.classList.toggle('left', !right);
+    },
   };
 }

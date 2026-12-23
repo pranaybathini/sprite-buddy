@@ -7,11 +7,11 @@ order: 5
 
 Most small sites have no search box because adding one usually means running an index or paying for a service. Sprite Buddy ships a page search that needs neither, so a documentation site or a portfolio with a few dozen pages can have one for free.
 
-![The search dialog opened over a documentation page, listing matching pages](/img/search.webp)
+![The search opened over a documentation page, listing matching pages](/img/search.webp)
 
 ## It starts from your links
 
-With no setup at all the search reads the links on the page and offers them as results. If your page names a sitemap it uses that as well. Visitors open it with Ctrl and K (Cmd and K on a Mac) or with the magnifier on the small dock under the buddy, and choosing a result goes to that page.
+With no setup at all the search reads the links on the page and offers them as results. If your page names a sitemap it uses that as well. The search opens as a small panel right above the buddy, with the box nearest it, and it does not dim the page. Visitors open it with Ctrl and K (Cmd and K on a Mac) or with the magnifier on the small dock under the buddy, and choosing a result goes to that page.
 
 ## Better titles with a list you control
 

@@ -434,6 +434,7 @@ export class SpriteBuddyElement extends BuddyBase {
       },
     }));
     this.root.append(palette.element);
+    this.placeSearch();
     void this.fillSearch();
     palette.focus();
   }
@@ -484,6 +485,11 @@ export class SpriteBuddyElement extends BuddyBase {
     this.chatWindow?.place(this.box.getBoundingClientRect());
   }
 
+  /** Keeps the open search next to the buddy. */
+  private placeSearch() {
+    this.palette?.place(this.box.getBoundingClientRect());
+  }
+
   private closeChat(refocus = false) {
     const chat = this.chatWindow;
     if (!chat) return;
@@ -520,6 +526,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (this.isInline) {
       this.box.style.transform = '';
       this.position = { x: 0, y: 0 };
+      this.placeSearch();
       return this.placeChat();
     }
     const gap = parseFloat(getComputedStyle(this.box).right) || 0;
@@ -530,6 +537,7 @@ export class SpriteBuddyElement extends BuddyBase {
       y: clamp(y, view.clientHeight - this.box.offsetHeight - gap),
     };
     this.box.style.transform = `translate(${this.position.x}px, ${this.position.y}px)`;
+    this.placeSearch();
     this.placeChat();
   }
 

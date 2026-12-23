@@ -18,6 +18,14 @@ export const BUDDY_CSS = `${THEME}
 .mage{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:14vh 16px 0;pointer-events:auto}
 .mage .backdrop{position:absolute;inset:0;width:100%;background:rgb(15 23 42 / .4);backdrop-filter:blur(2px);cursor:default}
 .sheet{position:relative;width:min(36rem,100%);overflow:hidden;border:1px solid var(--_border);border-radius:16px;background:var(--_bg);box-shadow:0 24px 64px -16px rgb(15 23 42 / .35);animation:pop .18s cubic-bezier(.16,1,.3,1)}
+.mage.floating{display:block;padding:0}
+.floating .backdrop{background:transparent;backdrop-filter:none}
+.floating .sheet{position:fixed;display:flex;flex-direction:column;width:min(23.75rem,100%);box-shadow:0 18px 44px rgb(15 17 40 / .24),0 1px 2px rgb(15 17 40 / .14);transform-origin:right bottom}
+.floating .sheet.left{transform-origin:left bottom}
+.floating .sheet.up{flex-direction:column-reverse}
+.floating .sheet.up .bar{border-top:1px solid var(--_border);border-bottom:0}
+.floating .sheet.up .bar:focus-within{box-shadow:inset 0 2px 0 var(--_accent)}
+.floating .hints{display:none}
 .bar{display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--_border);color:var(--_muted)}
 .bar:focus-within{box-shadow:inset 0 -2px 0 var(--_accent)}
 .bar input{flex:1;min-width:0;height:56px;border:0;outline:0;background:transparent;font-size:15px;color:var(--_fg)}

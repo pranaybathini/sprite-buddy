@@ -25,6 +25,9 @@
   and anything half typed.
 - New `chat-greeting` and `chat-suggestions` attributes (`chatGreeting` and `chatSuggestions` in React): what the
   buddy says first, and up to four short questions (separated by `|`) shown as buttons under it.
+- The page search now opens as a small floating panel above the buddy, with the box nearest it and no dimmed
+  page, instead of a box in the middle of the screen. It follows the buddy when it is dragged and opens below
+  it when the buddy is near the top.
 - When chat is on, the search ends with an "Ask <name> about <what you typed>" row. Choosing it opens the chat
   and asks "Tell me about <query>". Nothing is sent to the chat service until that row is chosen.
 - Speech bubbles can now be drawn with a steady outline, no tail, a chosen shape and without a dismiss button.

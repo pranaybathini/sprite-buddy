@@ -188,3 +188,22 @@ test('fits a phone-sized screen with the composer in reach @mobile', async ({ pa
   expect(composer.y + composer.height).toBeLessThanOrEqual(view.height);
   expect(composer.height).toBeGreaterThanOrEqual(44);
 });
+
+test('opens the search next to the buddy, not as a blurred box in the middle', async ({ page }) => {
+  await open(page, PAGE);
+  await pet(page).hover();
+  await buddy(page).locator('.dock [data-key="search"]').click();
+  const input = buddy(page).locator('.mage[part="search"] input');
+  await expect(input).toBeFocused();
+  const sheet = (await settled(page, '.mage[part="search"] .sheet'))!;
+  const sprite = (await pet(page).boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(sheet.y + sheet.height).toBeLessThanOrEqual(sprite.y + 4);
+  expect(sheet.x).toBeGreaterThanOrEqual(0);
+  expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.width);
+  const backdrop = buddy(page).locator('.mage[part="search"] .backdrop');
+  await expect(backdrop).toHaveCSS('backdrop-filter', 'none');
+  await expect(backdrop).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.keyboard.press('Escape');
+  await expect(buddy(page).locator('.mage[part="search"]')).toHaveCount(0);
+});

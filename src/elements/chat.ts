@@ -3,6 +3,7 @@ import type { Settings } from '../core/settings';
 import type { PetState } from '../core/types';
 import { speechBubble } from './bubble';
 import { h, icon } from './dom';
+import { MARGIN, restBeside } from './rest';
 
 /** Sends the conversation and hands the reply to `onText` as it is written. */
 export type SendChat = (messages: ChatMessage[], onText: (text: string) => void, signal: AbortSignal) => Promise<void>;
@@ -27,11 +28,8 @@ export interface ChatPanelOptions {
 }
 
 // room kept around the compact view, and how much of it is worth showing
-const MARGIN = 8;
 const WIDTH = 328;
-const NARROWEST = 200;
 const SHOWN = 3;
-const TOP_ROOM = 150;
 
 /** Shown for any failure. What the endpoint said is never shown, because it is not ours to trust. */
 const FAILED = "Sorry, I couldn't answer that.";
@@ -396,17 +394,7 @@ export function chatPanel({
      */
     place(anchor: DOMRect) {
       if (current !== 'docked') return;
-      const { clientWidth: width, clientHeight: height } = document.documentElement;
-      const right = anchor.left + anchor.width / 2 >= width / 2;
-      const up = anchor.top >= TOP_ROOM;
-      const room = right ? anchor.right - MARGIN : width - anchor.left - MARGIN;
-      const wide = room >= NARROWEST ? Math.min(WIDTH, room) : Math.min(WIDTH, width - MARGIN * 2);
-      const side =
-        room >= NARROWEST
-          ? right
-            ? { right: `${width - anchor.right}px` }
-            : { left: `${anchor.left}px` }
-          : { left: `${MARGIN}px` };
+      const { height, right, up, wide, side } = restBeside(anchor, WIDTH);
       const petWidth = anchor.width || 72;
       if (right !== geometry.right || up !== geometry.up || petWidth !== geometry.petWidth) {
         geometry = { up, right, petWidth };
