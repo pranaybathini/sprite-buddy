@@ -267,7 +267,9 @@ npx sprite-buddy chat --provider ai-sdk     # any model, with the Vercel AI SDK 
 The command prints what is left to do: install that SDK in your project (`npm install openai`, for
 example), then set its API key, `CHAT_MODEL` (the model to use; Claude has a default) and
 `CHAT_ALLOWED_ORIGINS` (the sites allowed to chat, comma separated) in your host's environment settings.
-sprite-buddy itself depends on none of these SDKs. The part that talks to the model is one short `reply`
+For Gemini, `gemini-3.5-flash-lite` is a good start and has a free tier. On the free tier Google may use
+prompts and replies to improve its products, so visitors' messages could be used; a paid key does not do
+this. sprite-buddy itself depends on none of these SDKs. The part that talks to the model is one short `reply`
 function at the top of the file, so you can change provider later, or swap in any other SDK, by editing
 it: it only has to yield the answer piece by piece. The origin check, the size limits and the rate limit
 around it stay as they are. Edit `SYSTEM_PROMPT` in the file to give your buddy its personality. Turn on

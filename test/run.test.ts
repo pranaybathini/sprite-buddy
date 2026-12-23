@@ -133,6 +133,15 @@ describe('chat command', () => {
     expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toContain(marker);
   });
 
+  it('prints the Gemini model suggestion and the free tier warning only for google', async () => {
+    write('index.html', '<body></body>');
+    const google = await cli('chat', '--provider', 'google');
+    expect(google.text).toContain('gemini-3.5-flash-lite');
+    expect(google.text).toMatch(/free tier/i);
+    fs.rmSync(path.join(tmp, 'api'), { recursive: true });
+    expect((await cli('chat', '--provider', 'openai')).text).not.toMatch(/free tier/i);
+  });
+
   it('uses Anthropic when no provider is named, and names the other choices', async () => {
     write('index.html', '<body></body>');
     const { text } = await cli('chat');

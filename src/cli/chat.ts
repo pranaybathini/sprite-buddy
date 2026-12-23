@@ -19,7 +19,7 @@ function chatFile(project: Project) {
 }
 
 const nextSteps = (provider: ChatProvider) => {
-  const { install, env } = providerSetup(provider);
+  const { install, env, note } = providerSetup(provider);
   const others = CHAT_PROVIDERS.filter((p) => p !== provider).join(', ');
   return `
 Next:
@@ -36,7 +36,7 @@ Prefer another provider? Run again with --provider (${others}), or edit the repl
 it only has to yield the answer piece by piece.
 
 The rate limit inside the function is best effort. Also turn on your host's rate limiting
-(on Vercel: Firewall, then Rate Limiting), because anyone can call a public endpoint.`;
+(on Vercel: Firewall, then Rate Limiting), because anyone can call a public endpoint.${note ? `\n\n${note}` : ''}`;
 };
 
 const OTHER_HOSTS = (framework: string) => `There is no chat template for ${framework} yet. Any server can do the job:

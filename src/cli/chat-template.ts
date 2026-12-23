@@ -14,6 +14,8 @@ interface ProviderSpec {
   env: string[];
   /** One line for the top of the file. */
   about: string;
+  /** A warning worth reading before the owner picks this provider. */
+  note?: string;
 }
 
 const NEEDS_MODEL = `  const model = process.env.CHAT_MODEL;
@@ -61,7 +63,11 @@ ${NEEDS_MODEL}
   google: {
     install: '@google/genai',
     about: 'Gemini, through the Google GenAI SDK.',
-    env: ['GEMINI_API_KEY         your key', 'CHAT_MODEL             the model to use'],
+    env: [
+      'GEMINI_API_KEY         your key',
+      'CHAT_MODEL             the model to use, for example gemini-3.5-flash-lite (has a free tier)',
+    ],
+    note: "On Gemini's free tier Google may use prompts and replies to improve its products, so visitors' messages\ncould be used. A paid key does not do this.",
     imports: "import { GoogleGenAI } from '@google/genai';",
     reply: `async function* reply(messages: Message[]): AsyncGenerator<string> {
 ${NEEDS_MODEL}
@@ -94,8 +100,8 @@ ${NEEDS_MODEL}
 
 /** What the owner has to do after the file is written. */
 export function providerSetup(provider: ChatProvider) {
-  const { install, env } = PROVIDERS[provider];
-  return { install: `npm install ${install}`, env };
+  const { install, env, note } = PROVIDERS[provider];
+  return { install: `npm install ${install}`, env, note };
 }
 
 /** The file for `provider`. It holds no backticks or dollar braces of its own. */

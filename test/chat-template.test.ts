@@ -297,4 +297,12 @@ describe('the files themselves', () => {
     expect(providerSetup('google').install).toBe('npm install @google/genai');
     expect(providerSetup('ai-sdk').install).toBe('npm install ai');
   });
+
+  it('suggests a current Gemini model and warns that the free tier may train on prompts', () => {
+    const setup = providerSetup('google');
+    expect(setup.env.join('\n')).toContain('gemini-3.5-flash-lite');
+    expect(setup.note).toMatch(/free tier/i);
+    expect(setup.note).toMatch(/improve/i);
+    expect(providerSetup('anthropic').note).toBeUndefined();
+  });
 });
