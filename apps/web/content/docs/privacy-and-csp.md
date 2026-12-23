@@ -31,7 +31,7 @@ A function on your own site needs no change. The visitor's messages are not stor
 
 ## Size
 
-The one-file browser build is about 33 KB gzipped.
+The one-file browser build is about 36 KB gzipped.
 
 ## Clearing everything
 

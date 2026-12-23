@@ -30,6 +30,8 @@ import { SpriteBuddy, BuddyLab } from 'sprite-buddy/react';
 | `searchIndex` | `string` |
 | `chatUrl` | `string` |
 | `chatView` | `'docked' \| 'dialog'` |
+| `chatGreeting` | `string` |
+| `chatSuggestions` | `string` or a list of strings |
 | `labUrl` | `string` |
 | `hideOn` | `string` |
 | `inline` | `boolean` |

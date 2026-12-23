@@ -20,6 +20,8 @@ This page is a reference, so it is meant to be searched and not read from top to
 | `search-index` | URL of a JSON list of search results | none |
 | `features` | What to offer at all as a list of names | all |
 | `chat-url` | Address of your chat function. Without it there is no chat | none |
+| `chat-greeting` | What the buddy says first in the chat (up to 140 characters) | a short hello |
+| `chat-suggestions` | Up to four short questions separated by `\|`, shown as buttons | none |
 | `chat-view` | Where the chat starts: `docked` or `dialog` (a visitor's choice wins) | `docked` |
 | `lab-url` | Link to your settings page shown in the menu | none |
 | `hide-on` | Comma separated paths to stay away from such as `/checkout*` | none |

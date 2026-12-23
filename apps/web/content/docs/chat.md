@@ -44,9 +44,25 @@ The buddy sends `POST` with JSON `{"messages":[{"role":"user","content":"hi"}]}`
 
 The buddy sends at most 20 messages of 2,000 characters each, one request at a time, and gives up after 60 seconds. It reads at most 32 KB of reply and never sends cookies. The reply is shown as text, never as HTML.
 
-## Where the chat sits
+## How it looks
 
-`chat-view="docked"` is the default. The chat rests above the buddy and the page stays usable. On a narrow screen it becomes a sheet along the bottom. `chat-view="dialog"` opens it as a dialog with a backdrop. A button in the chat header switches between the two and the visitor's choice is remembered, so it wins over the attribute. The speech bubble hides while the chat is open.
+The default view is compact and is made of the buddy's own speech bubbles. When the chat opens the buddy waves, a bubble greets the visitor, and a pill-shaped box takes the place of the dock. Each answer is a bubble with its tail on the buddy. The visitor's words are small pills. Older bubbles quieten and shrink, and only the last few stay in view. While an answer is coming a thought bubble shows and the buddy waits, then it jumps when the answer arrives, or looks sorry when it fails. The send button turns into a Stop button during an answer, and a failed answer offers Try again.
+
+`chat-view="dialog"` starts in the expanded view instead: a dialog with a backdrop and the whole conversation to scroll. A button on the compact bubbles and one in the dialog header switch between the two. The conversation and anything the visitor was typing stay as they are, and the choice is remembered, so it wins over the attribute. The ordinary speech bubble hides while the chat is open.
+
+```html
+<sprite-buddy
+  chat-url="/api/chat"
+  chat-greeting="Hey! What are you looking for?"
+  chat-suggestions="Explore projects|Find an article|Ask a question"
+></sprite-buddy>
+```
+
+`chat-greeting` is what the buddy says first, up to 140 characters. It is shown but never sent to the model. `chat-suggestions` is up to four short questions of up to 40 characters, separated by `|`. They show as buttons under the greeting and tapping one sends it. They go away once the visitor has written something. In React use `chatGreeting` and `chatSuggestions` (a list works too).
+
+## From search to chat
+
+When chat is on, the page search ends with a row such as "Ask Blip about stilltab". Choosing it closes the search, opens the chat and asks "Tell me about stilltab". Nothing is sent to your function until the row is chosen.
 
 ## Visitors and features
 

@@ -52,7 +52,7 @@ I used `gemini-3.5-flash-lite`. Google lists it as free for input and output, an
 
 ## Where the chat sits
 
-By default the chat rests above the buddy and leaves the page usable, and a button in its header opens it as a dialog instead. The visitor's choice is remembered. On a phone it becomes a sheet along the bottom. When it opens, the buddy's speech bubble goes away. Set `chat-view="dialog"` if you want the dialog to be the starting view.
+The chat speaks in the buddy's own speech bubbles. The buddy waves, a bubble greets the visitor, and the answer comes back as a bubble with its tail on the buddy. You can give it a greeting and a few tap-to-ask suggestions with `chat-greeting` and `chat-suggestions`. A small button expands it into a dialog for longer conversations, and the visitor's choice is remembered. When chat is on, the page search also ends with a row like "Ask Blip about stilltab" that carries the question over.
 
 ## What the function protects
 

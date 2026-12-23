@@ -17,7 +17,7 @@ The live site with docs and a demo is at [spritebuddy.pranaybathini.com](https:/
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
 - **Works with Codex pets**: drop in a pet made for [Codex](#pet-format) (spritesheet versions 1 and 2) and it runs on your site, no conversion needed
-- No runtime dependencies, about 33 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
+- No runtime dependencies, about 36 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
 - Private by design: visitor choices and uploaded pets stay in their browser
 
 ## Quick start
@@ -276,10 +276,15 @@ around it stay as they are. Edit `SYSTEM_PROMPT` in the file to give your buddy 
 your host's rate limiting as well (on Vercel: Firewall, Rate Limiting): the function's own limit is best
 effort, because a public endpoint spends your money.
 
-The chat rests above the buddy by default, like a chat widget: the page stays usable behind it, and on a
-phone it becomes a sheet along the bottom. Speech bubbles stay quiet while it is open. A button in its
-header opens it as a dialog over the page instead, and the visitor's choice is remembered. A site can pick
+The chat speaks in the buddy's own speech bubbles. The buddy waves, a bubble greets the visitor, and each
+answer is a bubble with its tail on the buddy; the visitor's words are small pills, older ones quieten, and
+a pill-shaped box takes the dock's place. The page stays usable behind it and ordinary speech bubbles stay
+quiet while it is open. Send turns into Stop during an answer, and a failed answer offers Try again. A
+small button expands the conversation into a dialog, and the visitor's choice is remembered. A site can pick
 the starting view with `chat-view="dialog"` (`chatView="dialog"` in React); the visitor's own choice wins.
+`chat-greeting` sets the first words and `chat-suggestions="Projects|Writing"` adds up to four tap-to-ask
+buttons. When chat is on, the page search ends with an "Ask <name> about <query>" row that opens the chat
+with that question; nothing is sent until it is chosen.
 
 Any server can answer instead. The contract is small:
 
