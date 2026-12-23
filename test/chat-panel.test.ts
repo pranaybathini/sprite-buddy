@@ -260,6 +260,112 @@ describe('the conversation as speech bubbles', () => {
   });
 });
 
+describe('chat defects found in review', () => {
+  it('does not take the bubbles out and put them back while an answer streams', async () => {
+    let write!: (text: string) => void;
+    let finish!: () => void;
+    const { panel, say } = open(
+      (_m, onText) =>
+        new Promise<void>((resolve) => {
+          write = onText;
+          finish = resolve;
+        }),
+    );
+    say('hi');
+    await vi.waitFor(() => expect(write).toBeTruthy());
+    write('one');
+    const stack = panel.element.querySelector('.stack')!;
+    const before = [...stack.children];
+    const moved = vi.fn();
+    new MutationObserver(moved).observe(stack, { childList: true });
+    write(' two');
+    write(' three');
+    await Promise.resolve();
+    expect([...stack.children]).toEqual(before);
+    expect(moved).not.toHaveBeenCalled();
+    finish();
+  });
+
+  it('does not announce each bubble on its own, only through the log', () => {
+    const { panel } = open(async () => {});
+    expect(panel.element.querySelector('.stack .bubble')!.hasAttribute('role')).toBe(false);
+    expect(panel.element.querySelector('.stack')!.getAttribute('role')).toBe('log');
+  });
+
+  it('keeps going when Enter is pressed during an answer, and only the stop button stops it', async () => {
+    let signal!: AbortSignal;
+    const { panel, say, send, input } = open(
+      (_m, _t, s) =>
+        new Promise<void>(() => {
+          signal = s;
+        }),
+    );
+    say('hi');
+    await vi.waitFor(() => expect(signal).toBeTruthy());
+    input.value = 'and another thing';
+    panel.element.querySelector('form')!.requestSubmit();
+    expect(signal.aborted).toBe(false);
+    send().click();
+    expect(signal.aborted).toBe(true);
+  });
+
+  it('forgets a question that was stopped before any answer, so the next one is not sent twice', async () => {
+    const seen: ChatMessage[][] = [];
+    const { say, send } = open(async (m, onText, signal) => {
+      seen.push(m.map((x) => ({ ...x })));
+      if (seen.length === 1)
+        return new Promise<void>((_, reject) =>
+          signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))),
+        );
+      onText('ok');
+    });
+    say('first');
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Stop'));
+    send().click();
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    say('second');
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[1]).toEqual([{ role: 'user', content: 'second' }]);
+  });
+
+  it('offers Try again only on the latest failure, so it never asks the wrong question', async () => {
+    let calls = 0;
+    const { say, send, panel, entries } = open(async (_m, onText) => {
+      if (++calls === 1) throw new Error('x');
+      onText('answer two');
+    });
+    say('one');
+    await vi.waitFor(() => expect(panel.element.querySelector('.stack .chip')).toBeTruthy());
+    say('two');
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    await vi.waitFor(() => expect(entries().map((e) => e.textContent)).toContain('answer two'));
+    expect(panel.element.querySelectorAll('.chip')).toHaveLength(0);
+  });
+
+  it('keeps the keyboard in the conversation when the view changes', () => {
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    panel.element.querySelector<HTMLButtonElement>('.stack .view')!.focus();
+    panel.setView('dialog');
+    expect(document.activeElement).toBe(panel.element.querySelector('input'));
+  });
+
+  it('makes the bubbles scroll instead of running off the top of the screen', () => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: 1000, configurable: true });
+    Object.defineProperty(document.documentElement, 'clientHeight', { value: 680, configurable: true });
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    panel.place({ top: 200, bottom: 300, left: 900, right: 980, width: 80 } as DOMRect);
+    expect(panel.element.querySelector<HTMLElement>('.stack')!.style.maxHeight).toBe('192px');
+  });
+});
+
 describe('chat views', () => {
   const sheet = (el: HTMLElement) => el.querySelector<HTMLElement>('.sheet')!;
   const viewport = (width: number, height: number) => {

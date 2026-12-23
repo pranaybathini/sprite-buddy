@@ -85,7 +85,21 @@ export function chatPanel({
     maxlength: MAX_CHAT_CHARS,
     oninput: () => sync(),
   });
-  const submit = h('button', { class: 'iconbtn send', type: 'submit', 'aria-label': 'Send' }, icon('arrowUp'));
+  const submit = h(
+    'button',
+    {
+      class: 'iconbtn send',
+      type: 'submit',
+      'aria-label': 'Send',
+      onclick: (e: Event) => {
+        // while an answer is coming the button stops it; Enter in the box never does
+        if (!busy) return;
+        e.preventDefault();
+        request?.abort();
+      },
+    },
+    icon('arrowUp'),
+  );
 
   /** The send button is a stop button while an answer is on its way, and off while there is nothing to send. */
   function sync() {
@@ -103,6 +117,7 @@ export function chatPanel({
       { class: 'chips' },
       ...suggestions.map((text) => h('button', { class: 'chip', type: 'button', onclick: () => void ask(text) }, text)),
     );
+    chips.splice(0, chips.length, ...chips.filter((r) => r.isConnected));
     chips.push(row);
     return row;
   };
@@ -113,9 +128,10 @@ export function chatPanel({
   };
 
   const retry = () => {
-    if (!lastAsked || busy) return;
-    const failed = entries.pop();
-    if (failed) forget(failed);
+    const failed = entries.at(-1);
+    if (!lastAsked || busy || failed?.kind !== 'failed') return;
+    entries.pop();
+    forget(failed);
     void ask(lastAsked, { again: true });
   };
   const retryButton = () =>
@@ -133,7 +149,7 @@ export function chatPanel({
   function logLine(entry: Entry) {
     const node = h('div', { class: entry.mine ? 'msg me' : 'msg' }, entry.text);
     if (entry === entries[0]) appendChips(node);
-    if (entry.kind === 'failed') node.append(retryButton());
+    if (entry.kind === 'failed' && entry === entries.at(-1)) node.append(retryButton());
     logNodes.set(entry, node);
     return node;
   }
@@ -149,8 +165,10 @@ export function chatPanel({
       clean: true,
     });
     if (entry === entries[0]) appendChips(bubble.text);
-    if (entry.kind === 'failed') bubble.text.append(retryButton());
+    if (entry.kind === 'failed' && entry === entries.at(-1)) bubble.text.append(retryButton());
     bubble.element.classList.toggle('thinking', entry.kind === 'thinking');
+    // the chat is announced by its log, not by each bubble
+    bubble.element.removeAttribute('role');
     return { entry: bubble.element, bubble };
   }
 
@@ -185,9 +203,17 @@ export function chatPanel({
       piece.entry.classList.toggle('older', age >= 2 && entry !== latestReply);
       piece.entry.classList.toggle('fresh', entry === latestReply);
       if (visible.includes(entry)) nodes.push(piece.entry);
-      else piece.entry.remove();
+      else {
+        piece.entry.remove();
+        piece.bubble?.stop();
+      }
     }
-    stack.replaceChildren(tools, ...nodes);
+    const next = [tools, ...nodes];
+    // only touch the page when what is shown changed: a node taken out and put back replays its entrance
+    if (next.length !== stack.children.length || next.some((n, i) => n !== stack.children[i])) {
+      stack.replaceChildren(...next);
+    }
+    if (!stack.classList.contains('below')) stack.scrollTop = stack.scrollHeight;
     if (current === 'docked') for (const e of visible) bubbles.get(e)?.bubble?.redraw();
   }
 
@@ -239,6 +265,7 @@ export function chatPanel({
     if (sent.signal.aborted) {
       // stopped: keep what was said, drop an empty reply
       if (!closed && !reply.text) {
+        history.pop();
         entries.splice(entries.indexOf(reply), 1);
         forget(reply);
         arrange();
@@ -274,7 +301,7 @@ export function chatPanel({
       class: 'bar',
       onsubmit: (e: Event) => {
         e.preventDefault();
-        if (busy) return request?.abort();
+        if (busy) return;
         const text = input.value.trim();
         if (!text || closed) return;
         input.value = '';
@@ -295,6 +322,8 @@ export function chatPanel({
   /** Shows the view that is current. The conversation and the draft are not touched. */
   function show() {
     const docked = current === 'docked';
+    const root = element.getRootNode() as Document | ShadowRoot;
+    const hadFocus = element.contains(root.activeElement);
     element.className = docked ? 'mage docked' : 'mage';
     if (docked) sheet.removeAttribute('aria-modal');
     else sheet.setAttribute('aria-modal', 'true');
@@ -306,12 +335,17 @@ export function chatPanel({
     }
     if (!docked) frame({});
     arrange();
+    // the button that was pressed may have just been hidden, so keep the keyboard on the conversation
+    if (hadFocus) input.focus();
   }
 
   /** Puts the compact pieces at the given edges. */
-  function frame(edges: Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'composer', string>>) {
+  function frame(
+    edges: Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'composer' | 'height', string>>,
+  ) {
     const reset = { left: '', right: '', top: '', bottom: '', width: '' };
     Object.assign(stack.style, reset, edges.top ? { top: edges.top } : { bottom: edges.bottom }, {
+      maxHeight: edges.height ?? '',
       left: edges.left ?? '',
       right: edges.right ?? '',
       width: edges.width ?? '',
@@ -376,7 +410,7 @@ export function chatPanel({
       const petWidth = anchor.width || 72;
       if (right !== geometry.right || up !== geometry.up || petWidth !== geometry.petWidth) {
         geometry = { up, right, petWidth };
-        for (const e of entries) paint(e, true);
+        for (const e of entries.slice(-SHOWN)) paint(e, true);
       }
       stack.classList.toggle('below', !up);
       stack.classList.toggle('left', !right);
@@ -384,6 +418,7 @@ export function chatPanel({
         ...side,
         width: `${wide}px`,
         composer: `${height - anchor.bottom}px`,
+        height: `${Math.max(120, (up ? anchor.top : height - anchor.bottom - 12) - MARGIN)}px`,
         ...(up ? { bottom: `${height - anchor.top}px` } : { top: `${anchor.bottom + 12}px` }),
       });
     },

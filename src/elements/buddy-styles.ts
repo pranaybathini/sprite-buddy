@@ -45,7 +45,7 @@ export const BUDDY_CSS = `${THEME}
 .iconbtn:hover,.iconbtn:focus-visible{background:var(--_surface);color:var(--_fg)}
 .iconbtn:disabled{opacity:.5;cursor:default}
 .stack,.composer{display:none}
-.docked .stack{position:fixed;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-height:calc(100vh - 80px);pointer-events:none}
+.docked .stack{position:fixed;display:flex;flex-direction:column;align-items:flex-end;gap:8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;pointer-events:none}
 .docked .stack.left{align-items:flex-start}
 .docked .stack.below{flex-direction:column-reverse}
 .docked .stack>*{pointer-events:auto}
@@ -70,7 +70,6 @@ export const BUDDY_CSS = `${THEME}
 .bubble.thinking .words::after{content:"•••";letter-spacing:.25em;color:var(--_muted);animation:think 1.4s ease-in-out infinite}
 .pill{align-self:flex-end;max-width:85%;padding:8px 14px;border-radius:18px 18px 4px 18px;background:var(--_accent);color:var(--_on-accent);font-size:14px;line-height:1.4;overflow-wrap:anywhere;animation:chatin .18s cubic-bezier(.2,0,0,1);transition:opacity .3s}
 .stack.left .pill{align-self:flex-start;border-radius:18px 18px 18px 4px}
-.pill.old,.pill.older{background:color-mix(in srgb,var(--_accent) 55%,var(--_bg))}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid color-mix(in srgb,var(--_accent) 35%,var(--_border));border-radius:999px;background:color-mix(in srgb,var(--_accent) 10%,var(--_bg));color:var(--_accent);font-size:13px;font-weight:600;transition:background-color .12s,transform .1s}
 .chip:hover{background:color-mix(in srgb,var(--_accent) 18%,var(--_bg))}
