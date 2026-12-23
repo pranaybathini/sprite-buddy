@@ -102,10 +102,10 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
         <div className="sticker grid grid-cols-1 gap-8 bg-pop-soft p-8 sm:p-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
-            <p className="pixel text-sm text-pop">In progress · v2</p>
-            <h2 className="mt-2 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] leading-[1.05] font-bold tracking-tight">Next, your buddy becomes a chat agent.</h2>
-            <p className="mt-4 max-w-[52ch] text-lg leading-8 text-fg-muted">Version 2 is being built to connect the buddy to an AI agent, so a visitor can talk to it and get answers instead of only reading lines you wrote. It is not released yet. Version 1 stays free and unchanged.</p>
-            <Link href="/roadmap" className="btn btn-pop mt-6">What is planned for v2</Link>
+            <p className="pixel text-sm text-pop">New · next release</p>
+            <h2 className="mt-2 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] leading-[1.05] font-bold tracking-tight">Your buddy can now chat.</h2>
+            <p className="mt-4 max-w-[52ch] text-lg leading-8 text-fg-muted">Connect the buddy to a model of your choice, such as a free Gemini key, and a visitor can talk to it and get answers instead of only reading lines you wrote. It is optional, your key stays on your server, and it arrives with the next release.</p>
+            <Link href="/blog/chat-with-your-buddy-using-gemini" className="btn btn-pop mt-6">See how it works</Link>
           </div>
           <div className="grid justify-items-center" aria-hidden>
             <div className="sticker bob max-w-[16rem] bg-surface px-4 py-3 text-sm leading-6">Where do I change my invoice colour? I can look that up for you.</div>
@@ -122,7 +122,7 @@ export default function Home() {
             <h2 className="mt-2 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] leading-[1.05] font-bold tracking-tight">Small enough to forget it is there.</h2>
           </div>
           <ul className="grid gap-5 leading-8 text-fg-muted">
-            <li><strong className="text-fg">No runtime dependencies.</strong> The one-file browser build is about 30 KB gzipped and works under a strict content security policy.</li>
+            <li><strong className="text-fg">No runtime dependencies.</strong> The one-file browser build is about 33 KB gzipped and works under a strict content security policy.</li>
             <li><strong className="text-fg">Private by design.</strong> What a visitor chooses and any buddy they upload stay in their own browser because there is no server.</li>
             <li><strong className="text-fg">Kind to motion.</strong> It respects reduced motion and every control works from the keyboard.</li>
             <li><strong className="text-fg">Works in other projects.</strong> It is also the guide character in <a href={site.atlasUrl} target="_blank" rel="noopener noreferrer" className="link text-fg">Journey Atlas</a>, a scroll story on a 3D globe.</li>

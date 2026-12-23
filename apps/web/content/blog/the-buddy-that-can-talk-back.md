@@ -1,6 +1,6 @@
 ---
 title: The buddy that can talk back
-description: Version 2 is in progress. It is being built so the buddy can connect to an AI agent and hold a conversation.
+description: The buddy can now connect to an AI model and hold a conversation. This is the plan that became the chat.
 date: 2026-12-13
 order: 8
 cover: /img/v2-concept.webp
@@ -8,9 +8,11 @@ cover: /img/v2-concept.webp
 
 Today the buddy says lines that I wrote before you arrived. It is a bit like a shop assistant who can only read from a card. That works well for a friendly hello, and it falls short the moment someone asks a real question.
 
+> Update: this is built. Chat arrives in the next release and the how-to is in [Let visitors chat with your buddy, free with Gemini](/blog/chat-with-your-buddy-using-gemini). The rest of this post is the original plan, left as I wrote it.
+
 ## What is being built
 
-Version 2 is in progress and it is not released yet. The goal is to let you connect the buddy to an AI agent. A visitor would be able to ask the buddy something and get an answer, so the buddy becomes a chat window with a face.
+Version 2 was in progress when I wrote this. The goal is to let you connect the buddy to an AI agent. A visitor would be able to ask the buddy something and get an answer, so the buddy becomes a chat window with a face.
 
 ![A concept sketch of a buddy answering a question in a speech bubble](/img/v2-concept.webp)
 

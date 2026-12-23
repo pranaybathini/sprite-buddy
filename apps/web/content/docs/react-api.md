@@ -28,6 +28,8 @@ import { SpriteBuddy, BuddyLab } from 'sprite-buddy/react';
 | `features` | `string` or a list of feature names |
 | `sitemap` | `string` |
 | `searchIndex` | `string` |
+| `chatUrl` | `string` |
+| `chatView` | `'docked' \| 'dialog'` |
 | `labUrl` | `string` |
 | `hideOn` | `string` |
 | `inline` | `boolean` |

@@ -5,11 +5,11 @@ group: Reference
 order: 14
 ---
 
-Sprite Buddy has no server, which is the reason it can be private by default. Everything happens in the visitor's browser or on your own machine when you run the command line tool.
+Sprite Buddy has no server, which is the reason it can be private by default. Everything happens in the visitor's browser or on your own machine when you run the command line tool. The one exception is the optional [chat](/docs/chat): when a visitor uses it, the conversation goes to the function you run, and from there to your model provider.
 
 ## What is stored
 
-What a visitor chooses and any buddy they upload stay in their own browser storage. Nothing is sent anywhere and the package has no accounts. If you need either you can serve the files from your own backend and read the events the element emits.
+What a visitor chooses and any buddy they upload stay in their own browser storage. Nothing is sent anywhere unless you turn on the chat, and the package has no accounts. If you need either you can serve the files from your own backend and read the events the element emits.
 
 ## Content security policy
 
@@ -19,9 +19,19 @@ The package has no inline styles and no runtime dependencies, which means it wor
 Content-Security-Policy: default-src 'self'; img-src 'self' blob:
 ```
 
+## Chat
+
+The chat sends requests to the address in `chat-url`. If that is on another site, allow it:
+
+```text
+Content-Security-Policy: default-src 'self'; img-src 'self' blob:; connect-src 'self' https://your-function-host.example
+```
+
+A function on your own site needs no change. The visitor's messages are not stored by the package. If you use a free model tier, check whether the provider may use them to improve its products.
+
 ## Size
 
-The one-file browser build is about 30 KB gzipped.
+The one-file browser build is about 33 KB gzipped.
 
 ## Clearing everything
 

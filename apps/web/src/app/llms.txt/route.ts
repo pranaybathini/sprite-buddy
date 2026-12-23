@@ -14,7 +14,7 @@ export function GET() {
     `- [Playground](${site.url}/playground): change every option and copy the code`,
     `- [Examples](${site.url}/examples): six live examples`,
     `- [Settings page](${site.url}/lab): the page every visitor gets`,
-    `- [Roadmap](${site.url}/roadmap): what is in progress for version 2 (not released)`,
+    `- [Roadmap](${site.url}/roadmap): what is coming after the next release`,
     '',
     '## Docs',
     ...docs().map((d) => `- [${d.title}](${site.url}/docs/${d.slug}): ${d.description}`),

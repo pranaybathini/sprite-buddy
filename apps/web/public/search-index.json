@@ -9,6 +9,8 @@
     { "path": "/docs/speech-lines", "title": "Speech lines", "hint": "What the buddy says on each page" },
     { "path": "/docs/page-search", "title": "Page search", "hint": "Ctrl or Cmd and K" },
     { "path": "/docs/features-and-settings", "title": "Features and settings", "hint": "Choose what visitors get" },
+    { "path": "/docs/chat", "title": "Chat", "hint": "Let visitors talk to the buddy" },
+    { "path": "/blog/chat-with-your-buddy-using-gemini", "title": "Chat with your buddy, free with Gemini", "hint": "Add chat in four steps" },
     { "path": "/docs/theming", "title": "Theming", "hint": "CSS properties and parts" },
     { "path": "/docs/pet-format", "title": "Buddy format", "hint": "Codex pets and the sheet layout" },
     { "path": "/docs/privacy-and-csp", "title": "Privacy and CSP", "hint": "What stays in the browser" },

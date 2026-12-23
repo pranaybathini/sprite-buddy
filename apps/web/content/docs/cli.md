@@ -41,6 +41,14 @@ npx sprite-buddy inspect ~/.codex/pets/<name>
 
 Checks a buddy folder without copying it. This is the quickest way to find out why a buddy looks wrong.
 
+## chat
+
+```bash
+npx sprite-buddy chat --provider google
+```
+
+Writes the function that powers the [chat](/docs/chat): `api/chat.ts` for a plain or Vite site, `app/api/chat/route.ts` for the Next.js App Router. It never overwrites a file that exists, and prints what to install and which variables to set. `--provider` is `anthropic` (the default), `openai`, `google` or `ai-sdk`.
+
 ## Options
 
 | Option | What it does |
@@ -48,4 +56,5 @@ Checks a buddy folder without copying it. This is the quickest way to find out w
 | `--dir` | Where the buddies folder lives |
 | `--cwd` | Run as if you were in another folder |
 | `--force` | Replace a buddy that already exists |
+| `--provider` | Which model provider `chat` writes the function for |
 | `--dry-run` | Show what would happen and change nothing |

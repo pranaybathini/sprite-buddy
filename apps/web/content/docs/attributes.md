@@ -19,6 +19,8 @@ This page is a reference, so it is meant to be searched and not read from top to
 | `sitemap` | A sitemap whose pages feed the page search | none |
 | `search-index` | URL of a JSON list of search results | none |
 | `features` | What to offer at all as a list of names | all |
+| `chat-url` | Address of your chat function. Without it there is no chat | none |
+| `chat-view` | Where the chat starts: `docked` or `dialog` (a visitor's choice wins) | `docked` |
 | `lab-url` | Link to your settings page shown in the menu | none |
 | `hide-on` | Comma separated paths to stay away from such as `/checkout*` | none |
 | `inline` | Sit in the page flow instead of floating | off |
