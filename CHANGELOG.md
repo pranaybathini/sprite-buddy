@@ -16,6 +16,12 @@
   starting view. On a narrow screen it becomes a sheet along the bottom.
 - New `chat` feature name and a "Chat" switch in the settings menu and the lab (the lab shows it when it has
   a `chat-url` too). Visitors can switch chat off; sites can leave it out of `features`.
+- With a bundler the chat code is its own chunk, fetched the first time a visitor opens the chat, so a site
+  without chat does not download it. The single `browser.js` file for a script tag has to stay one file and
+  grows by about 7 KB (2.3 KB gzipped). If you copied it into your site with `init`, delete the copy and run
+  `init` again to get chat.
+- The `Settings` type has two new fields, `chat` and `chatView`. Code that builds a whole `Settings` object by
+  hand needs to add them.
 
 ## 0.1.1 (2026-11-29)
 

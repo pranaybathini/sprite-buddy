@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chatEndpoint, MAX_CHAT_CHARS, MAX_CHAT_MESSAGES, sendChat, trimMessages } from '../src/core/chat';
+import { chatEndpoint } from '../src/core/chat-endpoint';
+import { MAX_CHAT_CHARS, MAX_CHAT_MESSAGES, sendChat, trimMessages } from '../src/core/chat';
 
 afterEach(() => {
   vi.unstubAllGlobals();

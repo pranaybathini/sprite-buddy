@@ -1,5 +1,5 @@
 import { followPageScheme } from './scheme';
-import { chatEndpoint } from '../core/chat';
+import { chatEndpoint } from '../core/chat-endpoint';
 import { MAX_PETS } from '../core/custom';
 import { fetchLines, mergeLines } from '../core/lines';
 import { onOwnLines } from '../core/own-lines';

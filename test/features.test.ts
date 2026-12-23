@@ -84,6 +84,11 @@ describe('chat on the buddy', () => {
     $(el, '.mage .send').click();
   };
 
+  const openChat = async (el: HTMLElement) => {
+    tool(el).click();
+    await vi.waitFor(() => expect($(el, '.mage[part="chat"]')).toBeTruthy());
+  };
+
   it('has no chat button without a chat address, and never sends anything', async () => {
     stubChat();
     const el = await buddy();
@@ -104,8 +109,7 @@ describe('chat on the buddy', () => {
     stubChat();
     const el = await buddy('chat-url="/api/chat"');
     expect(tool(el).hidden).toBe(false);
-    tool(el).click();
-    expect($(el, '.mage[part="chat"]')).toBeTruthy();
+    await openChat(el);
     type(el, 'hello');
     await vi.waitFor(() => expect($(el, '.mage .msg:not(.me)').textContent).toBe('Hi there'));
     expect(calls[0].url).toBe('http://localhost:3000/api/chat');
@@ -116,11 +120,33 @@ describe('chat on the buddy', () => {
   it('stops a reply that is still arriving when the buddy leaves the page', async () => {
     stubChat(() => new Promise(() => {}));
     const el = await buddy('chat-url="/api/chat"');
-    tool(el).click();
+    await openChat(el);
     type(el, 'hello');
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     el.remove();
     expect(calls[0].signal?.aborted).toBe(true);
+  });
+
+  it('opens one window when the button is pressed twice while the code loads', async () => {
+    stubChat();
+    const el = await buddy('chat-url="/api/chat"');
+    tool(el).click();
+    tool(el).click();
+    await vi.waitFor(() => expect($(el, '.mage[part="chat"]')).toBeTruthy());
+    expect(all(el, '.mage[part="chat"]')).toHaveLength(1);
+  });
+
+  it('does not open after the buddy left the page or the chat was switched off while loading', async () => {
+    stubChat();
+    const gone = await buddy('chat-url="/api/chat"');
+    tool(gone).click();
+    gone.remove();
+    const off = await buddy('chat-url="/api/chat"');
+    tool(off).click();
+    saveSettings({ chat: false });
+    await new Promise((r) => setTimeout(r, 50));
+    expect($(gone, '.mage[part="chat"]')).toBeNull();
+    expect($(off, '.mage[part="chat"]')).toBeNull();
   });
 
   it('can be switched off by the visitor and by the site', async () => {
@@ -147,18 +173,18 @@ describe('chat on the buddy', () => {
   it('rests next to the buddy by default and as a dialog when the site asks', async () => {
     stubChat();
     const el = await buddy('chat-url="/api/chat"');
-    tool(el).click();
+    await openChat(el);
     expect($(el, '.mage[part="chat"]').classList.contains('docked')).toBe(true);
     document.body.innerHTML = '';
     const dialog = await buddy('chat-url="/api/chat" chat-view="dialog"');
-    tool(dialog).click();
+    await openChat(dialog);
     expect($(dialog, '.mage[part="chat"]').classList.contains('docked')).toBe(false);
   });
 
   it('lets the visitor change the view, keeps the conversation, and remembers the choice', async () => {
     stubChat();
     const el = await buddy('chat-url="/api/chat"');
-    tool(el).click();
+    await openChat(el);
     type(el, 'hello');
     await vi.waitFor(() => expect($(el, '.mage .msg:not(.me)').textContent).toBe('Hi there'));
     $(el, '.mage button.view').click();
@@ -167,7 +193,7 @@ describe('chat on the buddy', () => {
     expect(all(el, '.mage .msg').map((m) => m.textContent)).toEqual(['hello', 'Hi there']);
     document.body.innerHTML = '';
     const again = await buddy('chat-url="/api/chat"');
-    tool(again).click();
+    await openChat(again);
     expect($(again, '.mage[part="chat"]').classList.contains('docked')).toBe(false);
   });
 
@@ -175,7 +201,7 @@ describe('chat on the buddy', () => {
     stubChat();
     saveSettings({ chatView: 'docked' });
     const el = await buddy('chat-url="/api/chat" chat-view="dialog"');
-    tool(el).click();
+    await openChat(el);
     expect($(el, '.mage[part="chat"]').classList.contains('docked')).toBe(true);
   });
 
@@ -184,7 +210,7 @@ describe('chat on the buddy', () => {
     const el = await buddy('chat-url="/api/chat"');
     el.say('hello there');
     expect($(el, '.bubble')).toBeTruthy();
-    tool(el).click();
+    await openChat(el);
     expect($(el, '.bubble')).toBeNull();
     el.say('still here?');
     expect($(el, '.bubble')).toBeNull();
@@ -197,9 +223,8 @@ describe('chat on the buddy', () => {
     stubChat();
     const el = await buddy('chat-url="/api/chat"');
     openSettings(el);
-    tool(el).click();
+    await openChat(el);
     expect($(el, '.panel')).toBeNull();
-    expect($(el, '.mage[part="chat"]')).toBeTruthy();
     openSettings(el);
     expect($(el, '.mage[part="chat"]')).toBeNull();
   });

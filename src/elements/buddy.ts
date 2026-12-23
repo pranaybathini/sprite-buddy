@@ -1,6 +1,6 @@
 import { followPageScheme } from './scheme';
 import type { CatalogItem } from '../core/catalog';
-import { chatEndpoint, sendChat } from '../core/chat';
+import { chatEndpoint } from '../core/chat-endpoint';
 import { getOwnLines, onOwnLines } from '../core/own-lines';
 import { getSearchEntries, onSearchEntries } from '../core/own-search';
 import { lookDirection, matchPath } from '../core/paths';
@@ -8,10 +8,10 @@ import { PetPlayer } from '../core/player';
 import { onSettings, saveSettings, SIZES, type Settings } from '../core/settings';
 import { PET_STATES, ROWS_V2, type Pet, type PetState } from '../core/types';
 import { BUDDY_CSS } from './buddy-styles';
-import { chatPanel } from './chat';
 import { restoreFocus } from './controls';
 import { adoptStyles, h, icon, idle } from './dom';
 import type { IconName } from './icons';
+import type { chatPanel } from './chat';
 import { bindGestures } from './gestures';
 import { buildMenu, petPages, petPicker, placeBeside, PETS_PER_PAGE, safeHref } from './menu';
 import { listSettings } from '../core/extras';
@@ -431,12 +431,22 @@ export class SpriteBuddyElement extends BuddyBase {
 
   private toggleChat() {
     if (this.chatWindow) this.closeChat(true);
-    else this.openChat();
+    else void this.openChat();
   }
 
-  private openChat() {
+  /** The chat code loads the first time it is opened, so a site that never chats never fetches it. */
+  private async openChat() {
     const url = this.chatUrl;
     if (this.chatWindow || !url || !this.chatOn) return;
+    let code;
+    try {
+      code = await Promise.all([import('./chat'), import('../core/chat')]);
+    } catch {
+      return;
+    }
+    // the page may have moved on while the code loaded
+    if (this.chatWindow || !this.isConnected || !this.chatOn) return;
+    const [{ chatPanel }, { sendChat }] = code;
     this.closePanel();
     this.closeSearch();
     this.talker.hush();
