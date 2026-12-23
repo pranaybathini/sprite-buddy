@@ -1,0 +1,6 @@
+{
+  "/": ["Hello, I'm Luna. The moon says you're welcome here.", "Stay as long as you like."],
+  "/blog/*": ["A quiet read, how lovely. I'll keep watch.", "Take your time. The night is long."],
+  "*": ["I notice everything, you know.", "Poke me and my tail will swish."],
+  "idle": ["Counting stars, as usual.", "My settings are one click away."]
+}
