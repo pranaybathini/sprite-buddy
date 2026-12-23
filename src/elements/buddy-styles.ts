@@ -26,7 +26,7 @@ export const BUDDY_CSS = `${THEME}
 .buddy.searching{z-index:2}
 .mage.floating{display:block;padding:0;z-index:1}
 .floating .backdrop{background:transparent;backdrop-filter:none}
-.floating .sheet{position:fixed;width:min(23.25rem,100%);border-radius:14px;box-shadow:0 8px 28px rgb(15 17 40 / .14);transform-origin:right bottom;animation:rise .34s var(--_spring) both}
+.floating .sheet{position:fixed;width:min(23.25rem,100%);border:1.8px solid color-mix(in srgb,var(--_fg) 85%,transparent);border-radius:14px;box-shadow:0 6px 18px rgb(15 17 40 / .14);transform-origin:right bottom;animation:rise .34s var(--_spring) both}
 .floating .sheet.left{transform-origin:left bottom}
 .floating .bar{height:44px;gap:10px;padding:0 12px}
 .floating .bar input{height:100%;font-size:14px}
@@ -64,11 +64,10 @@ export const BUDDY_CSS = `${THEME}
 .stack .bubble.older{transform:scale(.96)}
 .stack .bubble.old .text,.stack .bubble.older .text{color:var(--_muted)}
 .stack .bubble.old .frame,.stack .bubble.older .frame{filter:none}
-.stack .bubble.old .paper,.stack .bubble.older .paper{stroke-opacity:.6}
+.stack .bubble.old .paper,.stack .bubble.older .paper,.stack .bubble.old .ink,.stack .bubble.older .ink{stroke-opacity:.45}
 .stack .bubble.wide{width:auto}
-.stack .bubble .text{padding:9px 13px!important;font-size:14px;line-height:1.5;text-wrap:pretty}
-.stack .bubble .paper,.stack .bubble .ink{stroke:var(--_border);stroke-opacity:1;stroke-width:1.2}
-.stack .bubble .fill{fill:var(--_bg)}
+.stack .bubble .text{font-size:14px;line-height:1.5;text-wrap:pretty}
+.stack .bubble.v-round .text{padding:10px 15px!important}
 .stack .bubble.thinking .text{padding:12px 17px!important}
 .dots{display:inline-flex;align-items:center;gap:4px;height:1em;vertical-align:middle}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--_muted);animation:float 1.1s ease-in-out infinite}
@@ -83,9 +82,9 @@ export const BUDDY_CSS = `${THEME}
 .text pre code,.msg pre code{display:block;padding:0;background:none;white-space:pre;overflow-x:auto;scrollbar-width:thin}
 .copy{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--_muted)}
 .copy:hover,.copy:focus-visible{background:var(--_bg);color:var(--_fg)}
-.pill{align-self:flex-end;flex:none;max-width:86%;padding:7px 12px;border-radius:16px 16px 5px 16px;background:var(--_accent);color:var(--_on-accent);font-size:14px;line-height:1.4;overflow-wrap:anywhere;animation:rise .34s var(--_spring) both}
+.pill{align-self:flex-end;flex:none;max-width:86%;padding:7px 13px;border:1.8px solid color-mix(in srgb,var(--_fg) 85%,transparent);border-radius:16px 16px 5px 16px;background:var(--_accent);color:var(--_on-accent);font-size:14px;line-height:1.4;overflow-wrap:anywhere;animation:rise .34s var(--_spring) both}
 .stack.left .pill{align-self:flex-start;border-radius:16px 16px 16px 5px}
-.pill.old,.pill.older{background:var(--_surface);color:var(--_muted)}
+.pill.old,.pill.older{border-color:var(--_border);background:var(--_surface);color:var(--_muted)}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:1px solid var(--_border);border-radius:999px;background:transparent;color:var(--_muted);font-size:12px;font-weight:550;animation:rise .34s var(--_spring) both;transition:background-color .12s,border-color .12s,color .12s}
 .chip:nth-child(2){animation-delay:40ms}
@@ -93,13 +92,14 @@ export const BUDDY_CSS = `${THEME}
 .chip:nth-child(n+4){animation-delay:120ms}
 .chip:hover,.chip:focus-visible{border-color:color-mix(in srgb,var(--_accent) 40%,var(--_border));background:color-mix(in srgb,var(--_accent) 6%,transparent);color:var(--_accent)}
 .chip:active{transform:scale(.97)}
-.docked .composer{position:fixed;display:flex;align-items:center;gap:2px;height:44px;padding:0 6px 0 15px;border:1px solid var(--_border);border-radius:999px;background:var(--_bg);box-shadow:0 6px 20px rgb(15 17 40 / .12);pointer-events:auto;transform-origin:right center;animation:rise .34s var(--_spring) both;transition:border-color .15s,box-shadow .15s}
+.docked .composer{position:fixed;display:flex;align-items:center;gap:2px;height:44px;padding:0 6px 0 15px;border:1.8px solid color-mix(in srgb,var(--_fg) 85%,transparent);border-radius:999px;background:var(--_bg);box-shadow:0 6px 20px rgb(15 17 40 / .12);pointer-events:auto;transform-origin:right center;animation:rise .34s var(--_spring) both;transition:border-color .15s,box-shadow .15s}
 .docked .composer.left{transform-origin:left center}
-.composer:focus-within{border-color:color-mix(in srgb,var(--_accent) 30%,var(--_border));box-shadow:0 6px 20px rgb(15 17 40 / .12),0 0 0 3px color-mix(in srgb,var(--_accent) 12%,transparent)}
+.composer:focus-within{border-color:var(--_fg);box-shadow:0 6px 20px rgb(15 17 40 / .12),0 0 0 3px color-mix(in srgb,var(--_accent) 12%,transparent)}
 .composer input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:0;font-size:14px}
 .composer input::placeholder{color:var(--_muted)}
-.composer .tools{display:flex;flex:none}
-.composer .iconbtn{width:28px;height:28px}
+.tools{position:absolute;top:-13px;right:-2px;z-index:2;display:flex;gap:4px}
+.tools .iconbtn{width:26px;height:26px;border:1.5px solid color-mix(in srgb,var(--_fg) 80%,transparent);background:var(--_bg);color:var(--_fg);box-shadow:0 2px 5px rgb(15 17 40 / .16)}
+.tools .iconbtn:hover,.tools .iconbtn:focus-visible{background:var(--_surface)}
 .composer .send{width:30px;height:30px;margin-left:2px;background:var(--_accent);color:var(--_on-accent)}
 .composer .send:hover:not(:disabled),.composer .send:focus-visible{background:var(--_accent);filter:brightness(1.1)}
 .composer .send:disabled{background:var(--_surface);color:var(--_muted);opacity:1}

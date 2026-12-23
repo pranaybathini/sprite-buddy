@@ -348,7 +348,7 @@ describe('chat defects found in review', () => {
       () => {},
       { view: 'docked' },
     );
-    panel.element.querySelector<HTMLButtonElement>('.composer .view')!.focus();
+    panel.element.querySelector<HTMLButtonElement>('.stack .tools .view')!.focus();
     panel.setView('dialog');
     expect(document.activeElement).toBe(panel.element.querySelector('input'));
   });
@@ -388,19 +388,76 @@ describe('chat conversation details', () => {
     await vi.waitFor(() => expect(panel.element.querySelectorAll('.stack .bubble.thinking .dots i')).toHaveLength(3));
   });
 
-  it('puts the expand and close buttons inside the composer, and in the header in the dialog', () => {
-    const { panel } = open(
-      async () => {},
+  it('puts the expand and close badges on the corner of the newest bubble, and in the header in the dialog', async () => {
+    const { panel, say, send } = open(
+      async (_m, onText) => onText('ok'),
       () => {},
       { view: 'docked' },
     );
-    const composer = panel.element.querySelector('.composer')!;
-    expect(composer.querySelector('.view')).toBeTruthy();
-    expect(composer.querySelector('[aria-label="Close chat"]')).toBeTruthy();
-    expect(panel.element.querySelector('.stack .tools, .stack .view')).toBeNull();
+    const tools = () => panel.element.querySelector('.tools')!;
+    expect(tools().parentElement!.parentElement!.classList.contains('fresh')).toBe(true);
+    expect(tools().querySelector('.view')).toBeTruthy();
+    expect(tools().querySelector('[aria-label="Close chat"]')).toBeTruthy();
+    expect(panel.element.querySelector('.composer .tools')).toBeNull();
+    // they move to the next bubble instead of staying behind on the old one
+    say('hi');
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    expect(panel.element.querySelectorAll('.tools')).toHaveLength(1);
+    expect(tools().parentElement!.parentElement!.textContent).toContain('ok');
     panel.setView('dialog');
     expect(panel.element.querySelector('.sheet .head .view')).toBeTruthy();
-    expect(panel.element.querySelector('form .tools')).toBeNull();
+    expect(panel.element.querySelector('.stack .tools')).toBeNull();
+  });
+
+  it("draws the pet's bubbles in the comic shape that suits the moment", async () => {
+    let reply = 'A plain answer.';
+    const { panel, say, send } = open(
+      async (_m, onText) => {
+        if (reply === 'fail') throw new Error('x');
+        onText(reply);
+      },
+      () => {},
+      { view: 'docked' },
+    );
+    const newest = () => panel.element.querySelector('.stack .bubble.fresh')!;
+    expect(newest().classList.contains('v-round')).toBe(true);
+    say('one');
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    expect(newest().classList.contains('v-round')).toBe(true);
+    reply = 'Yes, it does!';
+    say('two');
+    await vi.waitFor(() => expect(newest().classList.contains('v-burst')).toBe(true));
+    reply = 'fail';
+    say('three');
+    await vi.waitFor(() => expect(newest().classList.contains('v-jag')).toBe(true));
+    reply = 'A long answer that ends loudly, with far too many words to fit in a burst at all, really!';
+    panel.element.querySelector<HTMLButtonElement>('.stack .chip')!.click();
+    await vi.waitFor(() => expect(newest().classList.contains('v-round')).toBe(true));
+  });
+
+  it('picks the shape from the whole reply, even when it arrives in pieces', async () => {
+    const { panel, say } = open(
+      async (_m, onText) => {
+        onText('Yes, ');
+        await Promise.resolve();
+        onText('it does!');
+      },
+      () => {},
+      { view: 'docked' },
+    );
+    say('hi');
+    await vi.waitFor(() => expect(panel.element.querySelector('.stack .bubble.fresh.v-burst')).toBeTruthy());
+    expect(panel.element.querySelector('.stack .bubble.fresh .words')!.textContent).toBe('Yes, it does!');
+  });
+
+  it('draws a thought cloud while the answer has not started', async () => {
+    const { panel, say } = open(
+      () => new Promise<void>(() => {}),
+      () => {},
+      { view: 'docked' },
+    );
+    say('hi');
+    await vi.waitFor(() => expect(panel.element.querySelector('.stack .bubble.fresh.v-cloud')).toBeTruthy());
   });
 
   it('folds older messages away and brings them back on request', async () => {

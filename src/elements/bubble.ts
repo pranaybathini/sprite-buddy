@@ -8,7 +8,7 @@ import { h, icon } from './dom';
 const VARIANTS = ['round', 'oval', 'banner', 'dashed', 'burst', 'cloud', 'jag'] as const;
 export type BubbleVariant = (typeof VARIANTS)[number];
 type Variant = BubbleVariant;
-type Tail = 'curve' | 'zig' | 'dots' | 'swoosh';
+type Tail = 'curve' | 'zig' | 'dots';
 
 const TAIL: Record<Variant, Tail> = {
   round: 'curve',
@@ -107,17 +107,6 @@ function edgeY(variant: Variant, w: number, h: number, x: number, up: boolean) {
 }
 
 function tailShape(kind: Tail) {
-  // one curved stroke from the bubble's edge to a point over the pet; the fill hides the outline under its base
-  if (kind === 'swoosh')
-    return svg(
-      'g',
-      {},
-      svg('path', {
-        class: 'fill',
-        d: 'M -27 -2 L 4 -2 L 4 -1 C 4 9 3 19 1 29 C -3 25 -6 18 -9 11 C -13 5 -19 1 -27 -1 Z',
-      }),
-      svg('path', { class: 'ink', d: 'M -27 -1 C -19 1 -13 5 -9 11 C -6 18 -3 25 1 29 C 3 19 4 9 4 -1' }),
-    );
   if (kind === 'dots')
     return svg(
       'g',
@@ -179,31 +168,21 @@ interface Look {
   petWidth: number;
   /** Whether the tail is drawn. A bubble that is not the pet's latest word has none. */
   tail: boolean;
-  /** Draws the outline as it is, without the wobble. */
-  clean: boolean;
 }
 
 /** Draws the outline and tail into `canvas` for a bubble of the given size. */
 function draw(canvas: SVGSVGElement, w: number, h: number, look: Look) {
-  const { variant, seed, up, right, petWidth, tail: hasTail, clean } = look;
+  const { variant, seed, up, right, petWidth, tail: hasTail } = look;
   const filter = `sb-wobble-${++filterCount}`;
   const low = CENTERED.has(variant) ? w * 0.22 : 28;
   const tailX = Math.max(low, Math.min(w - low, right ? w - petWidth / 2 : petWidth / 2));
   const y = edgeY(variant, w, h, tailX, up);
-  // a steady outline gets the curved tail whose tip lands on the middle of the pet
-  const swoosh = clean && TAIL[variant] === 'curve';
   const flip = `${right ? 'translate(24 0) scale(-1 1)' : ''} ${up ? '' : 'translate(0 32) scale(1 -1)'}`.trim();
-  const tail = swoosh
-    ? svg(
-        'g',
-        { transform: `translate(${fixed(tailX)} ${fixed(y)}) scale(${right ? 1 : -1} ${up ? 1 : -1})` },
-        tailShape('swoosh'),
-      )
-    : svg(
-        'g',
-        { transform: `translate(${fixed(tailX - (right ? 13 : 11))} ${fixed(up ? y - 2 : y - 30)})` },
-        svg('g', { transform: flip }, tailShape(TAIL[variant])),
-      );
+  const tail = svg(
+    'g',
+    { transform: `translate(${fixed(tailX - (right ? 13 : 11))} ${fixed(up ? y - 2 : y - 30)})` },
+    svg('g', { transform: flip }, tailShape(TAIL[variant])),
+  );
   canvas.setAttribute('viewBox', `0 0 ${w} ${h}`);
   canvas.replaceChildren(
     svg(
@@ -216,7 +195,7 @@ function draw(canvas: SVGSVGElement, w: number, h: number, look: Look) {
         svg('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: 3 }),
       ),
     ),
-    svg('g', clean ? {} : { filter: `url(#${filter})` }, ...bodyShape(variant, w, h, seed), ...(hasTail ? [tail] : [])),
+    svg('g', { filter: `url(#${filter})` }, ...bodyShape(variant, w, h, seed), ...(hasTail ? [tail] : [])),
   );
 }
 
@@ -230,8 +209,6 @@ export interface BubbleOptions {
   variant?: BubbleVariant;
   /** Draws the tail towards the pet. Default true. */
   tail?: boolean;
-  /** A steady outline for a conversation, not the wobbling ink of a passing remark. */
-  clean?: boolean;
   /** Turns the text into content, for instance to draw Markdown. Left out, the text is shown as it is. */
   format?: (text: string) => Node[];
 }
@@ -239,7 +216,7 @@ export interface BubbleOptions {
 /** A speech bubble holding `message` as text. `stop` ends the watching of its size. */
 export function speechBubble(
   message: string,
-  { up, right, petWidth, onClose, variant, tail = true, clean = false, format }: BubbleOptions,
+  { up, right, petWidth, onClose, variant, tail = true, format }: BubbleOptions,
 ) {
   const look: Look = {
     variant: variant ?? randomVariant(),
@@ -248,7 +225,6 @@ export function speechBubble(
     right,
     petWidth,
     tail,
-    clean,
   };
   const canvas = svg('svg', { 'aria-hidden': 'true', width: 0, height: 0 }) as SVGSVGElement;
   const words = h('span', { class: 'words' });
@@ -265,6 +241,7 @@ export function speechBubble(
     onClose ? h('button', { type: 'button', 'aria-label': 'Dismiss message', onclick: onClose }, icon('x')) : null,
   );
   const element = h('div', { class: 'bubble', part: 'bubble', role: 'status' }, frame);
+  element.classList.add(`v-${look.variant}`);
   element.classList.toggle('left', !right);
   element.classList.toggle('below', !up);
   element.classList.toggle('wide', WIDE.has(look.variant));

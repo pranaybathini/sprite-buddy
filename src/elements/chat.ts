@@ -1,7 +1,7 @@
 import { MAX_CHAT_CHARS, type ChatMessage } from '../core/chat';
 import type { Settings } from '../core/settings';
 import type { PetState } from '../core/types';
-import { speechBubble } from './bubble';
+import { speechBubble, type BubbleVariant } from './bubble';
 import { h, icon } from './dom';
 import { renderMarkdown } from './markdown';
 import { MARGIN, restBeside } from './rest';
@@ -32,12 +32,21 @@ export interface ChatPanelOptions {
 const WIDTH = 328;
 const COMPOSER = 304;
 const SHOWN = 3;
+/** A reply this short that ends with an exclamation mark is drawn as a burst. */
+const SHORT = 48;
 /** Space between the pet and the composer beside it, and between the pet's head and the newest bubble. */
 const BESIDE = 8;
 const ABOVE = -8;
 
 /** Shown for any failure. What the endpoint said is never shown, because it is not ours to trust. */
 const FAILED = "Sorry, I couldn't answer that.";
+
+/** The comic bubble that suits what the pet is saying: a thought cloud, a jagged oops, a burst, or a plain one. */
+function moodOf(entry: Entry): BubbleVariant {
+  if (entry.kind === 'thinking') return 'cloud';
+  if (entry.kind === 'failed') return 'jag';
+  return entry.text.length <= SHORT && entry.text.endsWith('!') ? 'burst' : 'round';
+}
 
 /** The last item that matches, searching from the end. */
 function latest<T>(items: T[], matches: (item: T) => boolean): T | undefined {
@@ -49,6 +58,8 @@ interface Entry {
   text: string;
   /** `thinking` is a reply that has not started, `failed` one that could not be given. */
   kind: 'say' | 'thinking' | 'failed';
+  /** The comic shape its bubble was drawn in. */
+  shape?: BubbleVariant;
 }
 
 /**
@@ -175,11 +186,11 @@ export function chatPanel({
     const latestReply = latest(entries, (e) => !e.mine) === entry;
     if (entry.mine) return { entry: h('div', { class: 'pill' }, entry.text) };
     const thinking = entry.kind === 'thinking';
+    entry.shape = moodOf(entry);
     const bubble = speechBubble(thinking ? '' : entry.text, {
       ...geometry,
-      variant: thinking ? 'cloud' : 'round',
+      variant: entry.shape,
       tail: latestReply,
-      clean: true,
       format: renderMarkdown,
     });
     if (thinking) bubble.setContent([h('span', { class: 'dots' }, h('i'), h('i'), h('i'))]);
@@ -227,6 +238,11 @@ export function chatPanel({
         piece.bubble?.stop();
       }
     }
+    // the expand and close badges sit on the corner of the pet's newest bubble, like a speech bubble's dismiss
+    const home =
+      latestReply && visible.includes(latestReply) ? bubbles.get(latestReply)?.entry.firstElementChild : null;
+    if (current === 'docked' && home) home.append(tools);
+    else tools.remove();
     const hidden = entries.length - visible.length;
     earlier.hidden = entries.length <= SHOWN;
     earlier.setAttribute('aria-expanded', String(showAll));
@@ -291,6 +307,8 @@ export function chatPanel({
       );
       if (reply.text) {
         history.push({ role: 'assistant', content: reply.text });
+        // the shape depends on the whole reply, which was not known when its first words arrived
+        if (!sent.signal.aborted && moodOf(reply) !== reply.shape) paint(reply, true);
         react('jump');
       } else fail(reply);
     } catch {
@@ -363,9 +381,7 @@ export function chatPanel({
     else sheet.setAttribute('aria-modal', 'true');
     form.className = docked ? 'composer' : 'bar';
     (docked ? element : sheet).append(form);
-    // beside the pet the controls live in the composer; in the dialog they are in its header
-    if (docked) form.insertBefore(tools, submit);
-    else tools.remove();
+
     for (const b of swapButtons) {
       b.setAttribute('aria-label', docked ? 'Expand the conversation' : 'Shrink the conversation');
       b.replaceChildren(icon(docked ? 'maximize2' : 'minimize2'));

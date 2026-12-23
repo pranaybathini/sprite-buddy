@@ -145,7 +145,7 @@ test('keeps the conversation and the draft when switching to the dialog and back
   await say(page, 'hi');
   await expect(reply(page)).toHaveText('Hello');
   await buddy(page).locator('.composer input').fill('half a thought');
-  await buddy(page).locator('.composer .view').click();
+  await buddy(page).locator('.stack .tools .view').click();
   await expect(buddy(page).locator('.mage')).not.toHaveClass(/docked/);
   await expect(buddy(page).locator('.mage .backdrop')).toBeVisible();
   await expect(buddy(page).locator('.sheet .msg')).toHaveText([/What would you like/, 'hi', 'Hello']);
@@ -296,3 +296,17 @@ for (const scheme of ['light', 'dark'] as const) {
     for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+test('closes the chat and the search with Escape after clicking somewhere else on the page', async ({ page }) => {
+  await open(page, PAGE);
+  await pet(page).hover();
+  await buddy(page).locator('.dock [data-key="chat"]').click();
+  await expect(buddy(page).locator('.mage[part="chat"]')).toBeVisible();
+  await page.mouse.click(300, 300);
+  await page.keyboard.press('Escape');
+  await expect(buddy(page).locator('.mage[part="chat"]')).toHaveCount(0);
+  await page.keyboard.press('Control+k');
+  await expect(buddy(page).locator('.mage[part="search"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(buddy(page).locator('.mage[part="search"]')).toHaveCount(0);
+});

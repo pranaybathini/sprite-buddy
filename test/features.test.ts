@@ -306,6 +306,35 @@ describe('chat on the buddy', () => {
     expect(play).not.toHaveBeenCalledWith('failed', expect.any(Number));
   });
 
+  it('closes the chat with Escape wherever the focus is, because the docked chat leaves the page usable', async () => {
+    stubChat();
+    const el = await openSearch('chat-url="/api/chat"');
+    const press = (target: EventTarget, init: KeyboardEventInit = {}) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, ...init }));
+    press(searchBox(el));
+    $(el, '.dock [data-key="chat"]').click();
+    await vi.waitFor(() => expect($(el, '.mage[part="chat"]')).toBeTruthy());
+    // focus is on the page, not in the chat
+    (document.activeElement as HTMLElement | null)?.blur();
+    press(document.body, { isComposing: true });
+    expect($(el, '.mage[part="chat"]')).toBeTruthy();
+    press(document.body, { cancelable: true });
+    expect($(el, '.mage[part="chat"]')).toBeNull();
+    // a page that handled the key itself keeps the chat open
+    $(el, '.dock [data-key="chat"]').click();
+    await vi.waitFor(() => expect($(el, '.mage[part="chat"]')).toBeTruthy());
+    document.body.addEventListener('keydown', (e) => e.preventDefault(), { once: true });
+    press(document.body, { cancelable: true });
+    expect($(el, '.mage[part="chat"]')).toBeTruthy();
+  });
+
+  it('closes the search with Escape even after the focus has moved off it', async () => {
+    const el = await openSearch('');
+    (document.activeElement as HTMLElement | null)?.blur();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect($(el, '.mage[part="search"]')).toBeNull();
+  });
+
   it('is still there when no page matches, and is then the active row', async () => {
     stubChat();
     const el = await openSearch('chat-url="/api/chat"');

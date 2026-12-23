@@ -121,6 +121,7 @@ export class SpriteBuddyElement extends BuddyBase {
     window.addEventListener('pointerdown', (e) => !e.composedPath().includes(this) && this.closePanel(), { signal });
     // listened for on the window: Safari does not focus a button that is clicked
     window.addEventListener('keydown', (e) => e.key === 'Escape' && this.closePanel(true), { signal });
+    window.addEventListener('keydown', (e) => this.escape(e), { signal });
     window.addEventListener('keydown', (e) => this.shortcut(e), { signal });
     document.addEventListener('visibilitychange', () => this.schedule(), { signal });
     signal.addEventListener(
@@ -491,6 +492,13 @@ export class SpriteBuddyElement extends BuddyBase {
   /** Keeps the open search next to the buddy. */
   private placeSearch() {
     this.palette?.place(this.button.getBoundingClientRect());
+  }
+
+  /** Escape closes the open chat or search wherever the focus is, unless the page already used the key. */
+  private escape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+    if (this.chatWindow) this.closeChat(true);
+    else if (this.palette) this.closeSearch(true);
   }
 
   private closeChat(refocus = false) {
