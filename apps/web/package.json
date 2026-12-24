@@ -19,7 +19,7 @@
     "react-markdown": "^10.1.0",
     "rehype-highlight": "^7.0.2",
     "remark-gfm": "^4.0.1",
-    "sprite-buddy": "file:vendor/sprite-buddy-0.2.0.tgz"
+    "sprite-buddy": "^0.2.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
