@@ -133,7 +133,7 @@ export const BUDDY_CSS = `${THEME}
 .log{display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:min(50vh,360px);padding:16px;overflow-y:auto}
 .msg{align-self:flex-start;max-width:85%;padding:8px 12px;border-radius:12px;background:var(--_surface);color:var(--_fg);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .msg.me{white-space:pre-wrap}
-.msg.me{align-self:flex-end;background:var(--_accent);color:var(--_bg)}
+.msg.me{align-self:flex-end;background:var(--_accent);color:var(--_on-accent)}
 .msg:empty::before{content:"…"}
 .mage.docked{display:block;padding:0;pointer-events:none;direction:ltr}
 .docked .backdrop,.docked .sheet{display:none}

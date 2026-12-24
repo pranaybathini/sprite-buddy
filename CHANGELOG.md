@@ -22,6 +22,7 @@
   after a look at the expanded chat.
 - On a right-to-left page the bubbles stay at the buddy, and each message reads in the direction of its own
   language.
+- Your own words in the expanded chat use `--buddy-on-accent`, so they stay readable on a light accent colour.
 - Escape now closes the chat and the search wherever the focus is. Before, it only worked while the cursor was
   in the box, so it did nothing after a click on the page.
 - The page search has its box at the top, compact rows with a highlighted match, no raw paths unless a result

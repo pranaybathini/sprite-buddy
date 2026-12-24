@@ -85,6 +85,27 @@ test('shows markup in a reply as text', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
 });
 
+/** How far apart two CSS colours are, by the WCAG formula. Small text needs 4.5. */
+function contrast(one: string, two: string) {
+  const [light, dark] = [one, two]
+    .map((color) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255))
+    .map((rgb) => rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)))
+    .map(([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b)
+    .sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** The colours of the first match: its words, and the paper or background they are on. */
+const colours = (page: Parameters<typeof open>[0], selector: string) =>
+  buddy(page)
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const paper = el.querySelector('.paper');
+      const words = getComputedStyle(el.querySelector('.text') ?? el);
+      return [words.color, paper ? getComputedStyle(paper).fill : words.backgroundColor] as const;
+    });
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`is readable in ${scheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -93,23 +114,32 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(buddy(page)).toHaveAttribute('data-scheme', scheme);
     await say(page, 'hi');
     await expect(reply(page)).toHaveText('Hello');
-    const pill = await buddy(page)
-      .locator('.stack .pill')
-      .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
-    expect(pill[0]).not.toBe(pill[1]);
-    const bubble = await buddy(page)
-      .locator('.stack .bubble.fresh')
-      .evaluate((el) => [
-        getComputedStyle(el.querySelector('.text')!).color,
-        getComputedStyle(el.querySelector('.paper')!).fill,
-      ]);
-    expect(bubble[0]).not.toBe(bubble[1]);
+    for (const words of ['.stack .pill', '.stack .bubble.fresh', '.stack .bubble.old, .stack .bubble.older'])
+      expect(contrast(...(await colours(page, words))), words).toBeGreaterThanOrEqual(4.5);
     // an older bubble is quieter but stays opaque, so the page never shows through the words
     await settled(page, '.stack .bubble.old, .stack .bubble.older');
     const old = buddy(page).locator('.stack .bubble.old, .stack .bubble.older').first();
     expect(await old.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    await buddy(page).locator('.utility .tools .view').click();
+    for (const words of ['.log .msg', '.log .msg.me'])
+      expect(contrast(...(await colours(page, words))), words).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+test("keeps the visitor's words readable on an accent colour that needs dark text", async ({ page }) => {
+  await page.addInitScript(() =>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.cssText = '--buddy-accent: #ffd400; --buddy-on-accent: #111111';
+    }),
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
+  await openChat(page);
+  await say(page, 'hi');
+  await expect(reply(page)).toHaveText('Hello');
+  await buddy(page).locator('.utility .tools .view').click();
+  expect(contrast(...(await colours(page, '.log .msg.me')))).toBeGreaterThanOrEqual(4.5);
+});
 
 /** The box of a piece of the chat once its entrance animation has finished. */
 async function settled(page: Parameters<typeof open>[0], selector: string) {
@@ -297,21 +327,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(reply(page)).toHaveText('Hello');
     await say(page, 'two');
     await expect(reply(page)).toHaveText('Hello');
-    const ratios = await buddy(page)
-      .locator('.stack .pill.old, .stack .pill.older')
-      .evaluateAll((els) => {
-        const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-        const lum = ([r, g, b]: number[]) =>
-          [r, g, b]
-            .map((v) => v / 255)
-            .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-        return els.map((el) => {
-          const style = getComputedStyle(el);
-          const [a, b] = [lum(rgb(style.color)), lum(rgb(style.backgroundColor))].sort((x, y) => y - x);
-          return (a + 0.05) / (b + 0.05);
-        });
-      });
+    const pills = buddy(page).locator('.stack .pill.old, .stack .pill.older');
+    const ratios = (
+      await pills.evaluateAll((els) =>
+        els.map((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor] as const),
+      )
+    ).map((pair) => contrast(...pair));
     expect(ratios.length).toBeGreaterThan(0);
     for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
