@@ -167,6 +167,15 @@ describe('chat command', () => {
     expect(fs.existsSync(path.join(tmp, 'app/api/chat/route.ts'))).toBe(true);
   });
 
+  it('says which Vercel setting lets a visitor who leaves stop the model, for the file it wrote', async () => {
+    const setting = (file: string) => `{ "functions": { "${file}": { "supportsCancellation": true } } }`;
+    write('index.html', '<body></body>');
+    expect((await cli('chat')).text).toContain(setting('api/chat.ts'));
+    write('package.json', JSON.stringify({ dependencies: { next: '15.0.0' } }));
+    write('src/app/layout.tsx', 'export default function L() { return null }');
+    expect((await cli('chat')).text).toContain(setting('src/app/api/chat/route.ts'));
+  });
+
   it('never replaces a file that is already there', async () => {
     write('index.html', '<body></body>');
     write('api/chat.ts', 'mine');

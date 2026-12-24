@@ -272,7 +272,9 @@ For Gemini, `gemini-3.5-flash-lite` is a good start and has a free tier. On the 
 prompts and replies to improve its products, so visitors' messages could be used; a paid key does not do
 this. sprite-buddy itself depends on none of these SDKs. The part that talks to the model is one short `reply`
 function at the top of the file, so you can change provider later, or swap in any other SDK, by editing
-it: it only has to yield the answer piece by piece. The origin check, the size limits and the rate limit
+it: it only has to yield the answer piece by piece, and hand the SDK the `signal` that stops it when the
+visitor leaves or after 60 seconds. On Vercel that signal needs a line in `vercel.json`, which the command
+prints. The origin check, the size limits and the rate limit
 around it stay as they are. Edit `SYSTEM_PROMPT` in the file to give your buddy its personality. Turn on
 your host's rate limiting as well (on Vercel: Firewall, Rate Limiting): the function's own limit is best
 effort, because a public endpoint spends your money.

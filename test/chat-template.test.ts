@@ -259,6 +259,68 @@ describe.each(CHAT_PROVIDERS)('the generated chat function for %s', (provider) =
     expect(console.error).toHaveBeenCalled();
   });
 
+  describe('ends the call to the model', () => {
+    /** A request whose visitor can leave, the way a host reports it. */
+    const visit = () => {
+      const visitor = new AbortController();
+      return { leave: () => visitor.abort(), request: new Request(ask(hi), { signal: visitor.signal }) };
+    };
+
+    it('when the visitor leaves while the answer is being written', async () => {
+      fake().hang = true;
+      const { POST } = await load(provider);
+      const { request, leave } = visit();
+      const reader = (await POST(request)).body!.getReader();
+      await reader.read();
+      leave();
+      await vi.waitFor(() => expect(fake().closed).toBe(1));
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('when the visitor leaves before the model has said anything', async () => {
+      Object.assign(fake(), { pieces: [], hang: true });
+      const { POST } = await load(provider);
+      const { request, leave } = visit();
+      const answer = POST(request);
+      await vi.waitFor(() => expect(fake().calls).toHaveLength(1));
+      leave();
+      expect((await answer).status).toBe(502);
+      expect(fake().closed).toBe(1);
+      // a visitor who left is not a problem the owner has to look into
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('when the host only stops reading the reply', async () => {
+      fake().hang = true;
+      const { POST } = await load(provider);
+      const reader = (await POST(ask(hi))).body!.getReader();
+      await reader.read();
+      await reader.cancel();
+      await vi.waitFor(() => expect(fake().closed).toBe(1));
+    });
+
+    it('after a minute, and tells the owner', async () => {
+      Object.assign(fake(), { pieces: [], hang: true });
+      const clock = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal);
+      const { POST } = await load(provider);
+      const answer = POST(ask(hi));
+      await vi.waitFor(() => expect(fake().calls).toHaveLength(1));
+      clock.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+      expect((await answer).status).toBe(502);
+      expect(fake().closed).toBe(1);
+      expect(timeout).toHaveBeenCalledWith(60_000);
+      expect(console.error).toHaveBeenCalled();
+    });
+  });
+
+  it('asks a failing provider at most twice for one question', async () => {
+    fake().fail = 'overloaded';
+    const { POST } = await load(provider);
+    await POST(ask(hi));
+    expect(fake().calls.length).toBeLessThanOrEqual(2);
+  });
+
   it('answers 429 once one visitor sends more than 20 requests in a minute', async () => {
     const { POST } = await load(provider);
     for (let i = 0; i < 20; i++) expect((await POST(ask(hi))).status).toBe(200);

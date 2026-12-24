@@ -30,9 +30,10 @@
   for the Next.js app router. `--provider` picks the SDK it uses: `anthropic` (default), `openai`, `google`
   or `ai-sdk`. You install that SDK and set your own key and model; sprite-buddy depends on none of them.
   The function checks the `Origin`, caps message and reply sizes, ignores any system prompt sent by the
-  page and rate limits per visitor on a best effort basis. For other hosts or SDKs the README describes
-  the few lines the endpoint has to speak. For Gemini it suggests `gemini-3.5-flash-lite` and warns that the
-  free tier may train on prompts.
+  page and rate limits per visitor on a best effort basis. It ends the call to the model when the visitor
+  leaves or after 60 seconds; on Vercel that needs a line in `vercel.json`, which the command prints. For
+  other hosts or SDKs the README describes the few lines the endpoint has to speak. For Gemini it suggests
+  `gemini-3.5-flash-lite` and warns that the free tier may train on prompts.
 - The chat rests above the buddy by default and leaves the page usable. A button in its header opens it as
   a dialog instead, and the visitor's choice is remembered; `chat-view="docked"` or `"dialog"` sets the
   starting view. On a narrow screen it becomes a sheet along the bottom.

@@ -18,7 +18,7 @@ function chatFile(project: Project) {
   }
 }
 
-const nextSteps = (provider: ChatProvider) => {
+const nextSteps = (provider: ChatProvider, file: string) => {
   const { install, env, note } = providerSetup(provider);
   const others = CHAT_PROVIDERS.filter((p) => p !== provider).join(', ');
   return `
@@ -31,6 +31,8 @@ ${env.map((line) => `       ${line}`).join('\n')}
   3. Add chat-url="/api/chat" to <sprite-buddy> (chatUrl="/api/chat" in React).
   4. If the page has a strict Content-Security-Policy and the function is on another site, allow it:
        connect-src https://your-function-host.example
+  5. On Vercel, add this to vercel.json. Without it a visitor who leaves does not stop the model:
+       { "functions": { "${file}": { "supportsCancellation": true } } }
 
 Prefer another provider? Run again with --provider (${others}), or edit the reply function in the file:
 it only has to yield the answer piece by piece.
@@ -71,5 +73,5 @@ export function runChat(project: Project, opts: { provider?: string; dryRun?: bo
     }
     log(dryRun ? `  Would create  ${shown}` : `  created  ${shown}`);
   }
-  log(nextSteps(provider));
+  log(nextSteps(provider, shown));
 }

@@ -27,14 +27,13 @@ const PROVIDERS: Record<ChatProvider, ProviderSpec> = {
     about: 'Claude, through the Anthropic SDK.',
     env: ['ANTHROPIC_API_KEY      your key', 'CHAT_MODEL             optional, the model to use'],
     imports: "import Anthropic from '@anthropic-ai/sdk';",
-    reply: `async function* reply(messages: Message[]): AsyncGenerator<string> {
-  const client = new Anthropic(); // reads ANTHROPIC_API_KEY
-  const stream = client.messages.stream({
-    model: process.env.CHAT_MODEL || 'claude-haiku-5-5',
-    max_tokens: MAX_TOKENS,
-    system: SYSTEM_PROMPT,
-    messages,
-  });
+    reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
+  const client = new Anthropic({ maxRetries: 1 }); // reads ANTHROPIC_API_KEY
+  const model = process.env.CHAT_MODEL || 'claude-haiku-5-5';
+  const stream = client.messages.stream(
+    { model, max_tokens: MAX_TOKENS, system: SYSTEM_PROMPT, messages },
+    { signal },
+  );
   for await (const event of stream) {
     if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') yield event.delta.text;
   }
@@ -45,15 +44,18 @@ const PROVIDERS: Record<ChatProvider, ProviderSpec> = {
     about: 'OpenAI, through the OpenAI SDK. Set OPENAI_BASE_URL to use a service with a compatible API.',
     env: ['OPENAI_API_KEY         your key', 'CHAT_MODEL             the model to use'],
     imports: "import OpenAI from 'openai';",
-    reply: `async function* reply(messages: Message[]): AsyncGenerator<string> {
+    reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
 ${NEEDS_MODEL}
-  const client = new OpenAI(); // reads OPENAI_API_KEY
-  const stream = await client.chat.completions.create({
-    model,
-    stream: true,
-    max_completion_tokens: MAX_TOKENS,
-    messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-  });
+  const client = new OpenAI({ maxRetries: 1 }); // reads OPENAI_API_KEY
+  const stream = await client.chat.completions.create(
+    {
+      model,
+      stream: true,
+      max_completion_tokens: MAX_TOKENS,
+      messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+    },
+    { signal },
+  );
   for await (const chunk of stream) {
     const text = chunk.choices[0]?.delta?.content;
     if (text) yield text;
@@ -69,13 +71,13 @@ ${NEEDS_MODEL}
     ],
     note: "On Gemini's free tier Google may use prompts and replies to improve its products, so visitors' messages\ncould be used. A paid key does not do this.",
     imports: "import { GoogleGenAI } from '@google/genai';",
-    reply: `async function* reply(messages: Message[]): AsyncGenerator<string> {
+    reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
 ${NEEDS_MODEL}
   const client = new GoogleGenAI({}); // reads GEMINI_API_KEY
   const stream = await client.models.generateContentStream({
     model,
     contents: messages.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
-    config: { systemInstruction: SYSTEM_PROMPT, maxOutputTokens: MAX_TOKENS },
+    config: { systemInstruction: SYSTEM_PROMPT, maxOutputTokens: MAX_TOKENS, abortSignal: signal },
   });
   for await (const chunk of stream) {
     if (chunk.text) yield chunk.text;
@@ -90,9 +92,16 @@ ${NEEDS_MODEL}
       'AI_GATEWAY_API_KEY     your gateway key (not needed when deployed on Vercel)',
     ],
     imports: "import { streamText } from 'ai';",
-    reply: `async function* reply(messages: Message[]): AsyncGenerator<string> {
+    reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
 ${NEEDS_MODEL}
-  const result = streamText({ model, system: SYSTEM_PROMPT, messages, maxOutputTokens: MAX_TOKENS });
+  const result = streamText({
+    model,
+    system: SYSTEM_PROMPT,
+    messages,
+    maxOutputTokens: MAX_TOKENS,
+    maxRetries: 1,
+    abortSignal: signal,
+  });
   for await (const text of result.textStream) yield text;
 }`,
   },
@@ -122,6 +131,7 @@ const SYSTEM_PROMPT =
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 2000;
 const MAX_TOKENS = 500;
+const MAX_MS = 60_000; // the longest one answer may take
 // Requests one visitor may send in a minute. Servers that run many copies of this file each count
 // separately, so also turn on your host's rate limiting (on Vercel: Firewall, Rate Limiting).
 const LIMIT_PER_MINUTE = 20;
@@ -131,6 +141,7 @@ const recent = new Map<string, number[]>();
 type Message = { role: 'user' | 'assistant'; content: string };
 
 // Swap this function for any other model or SDK: it only has to yield the answer piece by piece.
+// Hand it the signal, so the model stops (and stops costing you) when the visitor leaves.
 ${reply}
 
 function allowed(origin: string) {
@@ -170,8 +181,13 @@ function conversation(body: unknown): Message[] {
   return clean.slice(-MAX_MESSAGES);
 }
 
+/** Tells the owner why there is no answer. A visitor who left is not a problem, a model that is too slow is. */
+function report(what: string, error: unknown, signal: AbortSignal) {
+  if (!signal.aborted || signal.reason?.name === 'TimeoutError') console.error(what, error);
+}
+
 /** The first piece of the answer, then the rest as plain text. */
-function textStream(first: string, rest: AsyncGenerator<string>) {
+function textStream(first: string, rest: AsyncGenerator<string>, signal: AbortSignal, stop: () => void) {
   const encoder = new TextEncoder();
   return new ReadableStream<Uint8Array>({
     start: (controller) => void controller.enqueue(encoder.encode(first)),
@@ -181,11 +197,11 @@ function textStream(first: string, rest: AsyncGenerator<string>) {
         if (next.done) controller.close();
         else controller.enqueue(encoder.encode(next.value));
       } catch (error) {
-        console.error('Chat reply stopped:', error);
+        report('Chat reply stopped:', error, signal);
         controller.close();
       }
     },
-    cancel: () => void rest.return(undefined),
+    cancel: stop,
   });
 }
 
@@ -204,17 +220,20 @@ export async function POST(request: Request): Promise<Response> {
   const messages = conversation(await request.json().catch(() => null));
   if (messages.at(-1)?.role !== 'user') return new Response('Bad request', { status: 400, headers });
 
+  // ends the call to the model when the visitor leaves, the host stops reading or time is up
+  const unread = new AbortController();
+  const signal = AbortSignal.any([request.signal, unread.signal, AbortSignal.timeout(MAX_MS)]);
   try {
-    const answer = reply(messages);
+    const answer = reply(messages, signal);
     // wait for the first words, so a wrong key, a wrong model or an empty answer is a clean error
     let first = await answer.next();
     while (!first.done && !first.value.trim()) first = await answer.next();
-    if (first.done) throw new Error('The model gave an empty answer.');
-    return new Response(textStream(first.value, answer), {
+    if (first.done) throw signal.reason ?? new Error('The model gave an empty answer.');
+    return new Response(textStream(first.value, answer, signal, () => unread.abort()), {
       headers: { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
     });
   } catch (error) {
-    console.error('Chat service failed:', error);
+    report('Chat service failed:', error, signal);
     return new Response('The chat service failed', { status: 502, headers });
   }
 }
