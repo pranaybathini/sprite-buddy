@@ -56,12 +56,24 @@ describe('chatEndpoint', () => {
     expect(chatEndpoint('http://localhost:3000/api/chat', page)).toBe('http://localhost:3000/api/chat');
   });
 
-  it.each([null, '', 'javascript:alert(1)', 'data:text/plain,hi', 'http://b.test/x', '//evil.test/x'])(
-    'refuses %s',
-    (raw) => {
-      expect(chatEndpoint(raw, page)).toBeNull();
-    },
-  );
+  it('accepts a path on a plain http site, such as one opened from a phone while developing', () => {
+    expect(chatEndpoint('/api/chat', 'http://192.168.1.5:3000')).toBe('http://192.168.1.5:3000/api/chat');
+    expect(chatEndpoint('http://b.test/x', 'http://192.168.1.5:3000')).toBeNull();
+  });
+
+  it.each([
+    null,
+    '',
+    'javascript:alert(1)',
+    'data:text/plain,hi',
+    'http://b.test/x',
+    '//evil.test/x',
+    '/\\evil.test/x',
+    ' //evil.test/x',
+    '/\t/evil.test/x',
+  ])('refuses %s', (raw) => {
+    expect(chatEndpoint(raw, page)).toBeNull();
+  });
 });
 
 describe('sendChat', () => {
