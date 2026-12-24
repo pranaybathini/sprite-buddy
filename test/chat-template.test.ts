@@ -14,6 +14,9 @@ interface Fake {
   fail: string | null;
   /** Throws after the pieces have been sent. */
   failAfter: boolean;
+  /** Says nothing more once the pieces have been sent, and never ends by itself. */
+  hang: boolean;
+  /** Calls to the provider that have ended. */
   closed: number;
 }
 const fake = (): Fake => (globalThis as unknown as { __chat: Fake }).__chat;
@@ -22,37 +25,56 @@ let dir: string;
 let loads = 0;
 const ORIGIN = 'https://a.test';
 
-/** Stand-ins for the SDKs, shaped like the real ones. The generated files are also type-checked against the real SDKs. */
+/**
+ * Stand-ins for the SDKs, shaped like the real ones and measured against them: only the abort signal ends a call
+ * (leaving the loop does not, in the Google and AI SDKs), each package has its own number of retries, and the AI SDK
+ * logs a failure and ends its text instead of throwing. The generated files are also type-checked against the real SDKs.
+ */
 const SDKS: Record<ChatProvider, { name: string; code: string }> = {
   anthropic: {
     name: '@anthropic-ai/sdk',
-    code: `export default class Anthropic { messages = { stream: (args) => run('anthropic', args, (text) => ({ type: 'content_block_delta', delta: { type: 'text_delta', text } })) } }`,
+    code: `export default class Anthropic {
+      constructor({ maxRetries = 2 } = {}) { this.maxRetries = maxRetries; }
+      messages = { stream: (args, { signal } = {}) => run('anthropic', args, { signal, retries: this.maxRetries }, (text) => ({ type: 'content_block_delta', delta: { type: 'text_delta', text } })) };
+    }`,
   },
   openai: {
     name: 'openai',
-    code: `export default class OpenAI { chat = { completions: { create: async (args) => run('openai', args, (content) => ({ choices: [{ delta: { content } }] })) } } }`,
+    code: `export default class OpenAI {
+      constructor({ maxRetries = 2 } = {}) { this.maxRetries = maxRetries; }
+      chat = { completions: { create: async (args, { signal } = {}) => run('openai', args, { signal, retries: this.maxRetries }, (content) => ({ choices: [{ delta: { content } }] })) } };
+    }`,
   },
   google: {
     name: '@google/genai',
-    code: `export class GoogleGenAI { models = { generateContentStream: async (args) => run('google', args, (text) => ({ text })) } }`,
+    code: `export class GoogleGenAI { models = { generateContentStream: async (args) => run('google', args, { signal: args.config.abortSignal, retries: 0 }, (text) => ({ text })) } }`,
   },
   'ai-sdk': {
     name: 'ai',
-    code: `export function streamText(args) { return { textStream: run('ai-sdk', args, (text) => text) } }`,
+    code: `export function streamText({ abortSignal, maxRetries = 2, ...args }) {
+      return { textStream: quiet(run('ai-sdk', args, { signal: abortSignal, retries: maxRetries }, (text) => text)) };
+    }
+    async function* quiet(text) {
+      try { yield* text; } catch (error) { if (error.name !== 'AbortError') console.error(error); }
+    }`,
   },
 };
 const RUNNER = `
-function run(provider, args, shape) {
+function run(provider, args, { signal, retries }, shape) {
   const state = globalThis.__chat;
+  const gone = new Promise((_, reject) =>
+    signal?.addEventListener('abort', () => { state.closed++; reject(signal.reason); }),
+  );
+  gone.catch(() => {});
   state.calls.push({ provider, args });
   return (async function* () {
-    try {
-      if (state.fail) throw new Error(state.fail);
-      for (const piece of state.pieces) yield shape(piece);
-      if (state.failAfter) throw new Error('stream broke');
-    } finally {
-      state.closed++;
+    if (state.fail) {
+      for (let i = 0; i < retries; i++) state.calls.push({ provider, args });
+      throw new Error(state.fail);
     }
+    for (const piece of state.pieces) yield shape(piece);
+    if (state.failAfter) throw new Error('stream broke');
+    if (state.hang) await gone;
   })();
 }
 `;
@@ -137,6 +159,7 @@ beforeEach(() => {
     pieces: ['Hel', 'lo'],
     fail: null,
     failAfter: false,
+    hang: false,
     closed: 0,
   };
   vi.stubEnv('CHAT_ALLOWED_ORIGINS', `${ORIGIN}, https://b.test`);
@@ -226,14 +249,14 @@ describe.each(CHAT_PROVIDERS)('the generated chat function for %s', (provider) =
     expect(console.error).toHaveBeenCalled();
   });
 
-  it('stops asking the model when the visitor goes away', async () => {
-    fake().pieces = ['a', 'b', 'c', 'd'];
+  it.each([
+    ['nothing', []],
+    ['only blank text', ['', ' \n']],
+  ])('answers 502 and tells the owner when the model says %s', async (_, pieces) => {
+    fake().pieces = pieces;
     const { POST } = await load(provider);
-    const res = await POST(ask(hi));
-    const reader = res.body!.getReader();
-    await reader.read();
-    await reader.cancel();
-    await vi.waitFor(() => expect(fake().closed).toBe(1));
+    expect((await POST(ask(hi))).status).toBe(502);
+    expect(console.error).toHaveBeenCalled();
   });
 
   it('answers 429 once one visitor sends more than 20 requests in a minute', async () => {

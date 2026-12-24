@@ -206,10 +206,11 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const answer = reply(messages);
-    // wait for the first words, so a wrong key or model is a clean error and not an empty answer
-    const first = await answer.next();
-    const body = first.done ? '' : first.value;
-    return new Response(first.done ? body : textStream(body, answer), {
+    // wait for the first words, so a wrong key, a wrong model or an empty answer is a clean error
+    let first = await answer.next();
+    while (!first.done && !first.value.trim()) first = await answer.next();
+    if (first.done) throw new Error('The model gave an empty answer.');
+    return new Response(textStream(first.value, answer), {
       headers: { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
     });
   } catch (error) {
