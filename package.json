@@ -1,7 +1,7 @@
 {
   "name": "sprite-buddy",
-  "version": "0.1.1",
-  "description": "Put an animated sprite buddy on any website, with a settings page for visitors. Web components, React wrappers and an npx setup command. Plays Codex pet spritesheets.",
+  "version": "0.2.0",
+  "description": "An animated sprite buddy for any website that chats, finds pages and talks. Bring your own AI model or write the answers. Web components, React wrappers and an npx setup command. Plays Codex pets.",
   "license": "MIT",
   "author": "Pranay Kumar Bathini",
   "repository": {
@@ -25,6 +25,9 @@
     "pet",
     "companion",
     "mascot",
+    "chat",
+    "chatbot",
+    "chat-widget",
     "spritesheet",
     "codex",
     "codex-pet",
@@ -38,7 +41,7 @@
   "files": [
     "dist",
     "assets",
-    "docs",
+    "docs/ARCHITECTURE.md",
     "CHANGELOG.md",
     "SECURITY.md",
     "CONTRIBUTING.md"
@@ -112,7 +115,7 @@
     "eslint-config-prettier": "^10.1.9",
     "fake-indexeddb": "^6.0.0",
     "globals": "^17.14.0",
-    "jsdom": "^26.0.0",
+    "jsdom": "^27.4.0",
     "prettier": "^3.10.1",
     "publint": "^0.3.0",
     "react": "^19.0.0",

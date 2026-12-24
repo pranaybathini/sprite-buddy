@@ -6,7 +6,7 @@ order: 7
 cover: /img/spritesheet-explained.webp
 ---
 
-The two sample buddies that come with Sprite Buddy are fine, but the real fun starts when the buddy is yours. Maybe it is a dumpling or a robot or your actual cat. This is how to go from nothing to a buddy that waves.
+Sprite Buddy comes with two sample buddies, and you can replace them with your own. Maybe it is a dumpling or a robot or your actual cat. This is how to go from nothing to a buddy that waves.
 
 ## The only rule is the grid
 

@@ -19,6 +19,7 @@ export function setDefaultPets(url: string) {
 /** Every part a site can switch off with the `features` attribute. */
 export const FEATURES = [
   'search',
+  'chat',
   'talk',
   'pets',
   'upload',
@@ -39,6 +40,7 @@ export const MENU_FEATURES: readonly FeatureName[] = [
   'look',
   'talk',
   'search',
+  'chat',
   'corner',
   'hide',
 ];
@@ -47,6 +49,7 @@ export const MENU_FEATURES: readonly FeatureName[] = [
 const OWNS: Partial<Record<FeatureName, (keyof Settings)[]>> = {
   talk: ['talk'],
   search: ['search'],
+  chat: ['chat', 'chatView'],
   pets: ['pet'],
   size: ['size'],
   wander: ['wander'],
@@ -62,7 +65,9 @@ export class BuddyBase extends Base {
 
   protected get siteDefaults(): Partial<Settings> {
     const size = this.getAttribute('size')?.toUpperCase();
+    const chatView = this.getAttribute('chat-view');
     return {
+      ...(chatView === 'docked' || chatView === 'dialog' ? { chatView } : {}),
       ...(size === 'S' || size === 'M' || size === 'L' ? { size } : {}),
       ...(this.hasAttribute('wander') ? { wander: true } : {}),
     };

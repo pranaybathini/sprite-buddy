@@ -3,12 +3,8 @@
  * Every frame is one small SVG built from a pose, so a new animation is a new function from time
  * to pose, and a new character is a colour set plus its ears, crown and tail (see make-sample-pet.mjs).
  */
-import sharp from 'sharp';
-import fs from 'node:fs';
+import { FRAME_HEIGHT as FH, FRAME_WIDTH as FW, writePet } from './pet-sheet.mjs';
 
-const FW = 192;
-const FH = 208;
-const COLS = 8;
 const TAU = Math.PI * 2;
 const EYE = '#0b1f24';
 
@@ -272,46 +268,12 @@ const LOOKS = Array.from({ length: 16 }, (_, i) => {
 
 /** Draws a character's sheet and pet.json into `assets/<id>/`. */
 export async function drawPet(character) {
-  const layers = [];
-  LOOKS.forEach((pose, i) =>
-    layers.push({
-      input: Buffer.from(frame(pose, false, character)),
-      left: (i % COLS) * FW,
-      top: (STATES.length + Math.floor(i / COLS)) * FH,
-    }),
+  const looks = LOOKS.map((pose) => frame(pose, false, character));
+  const rows = STATES.map(([, n, flip, motion]) =>
+    Array.from({ length: n }, (_, c) => frame(motion(c / n, c), flip, character)),
   );
-  STATES.forEach(([, n, flip, motion], row) => {
-    for (let c = 0; c < n; c++)
-      layers.push({ input: Buffer.from(frame(motion(c / n, c), flip, character)), left: c * FW, top: row * FH });
+  await writePet(character, [...rows, looks.slice(0, 8), looks.slice(8)], new URL('../assets/', import.meta.url), {
+    quality: 90,
+    alphaQuality: 100,
   });
-
-  const out = new URL(`../assets/${character.id}/`, import.meta.url);
-  fs.mkdirSync(out, { recursive: true });
-  await sharp({
-    create: {
-      width: COLS * FW,
-      height: (STATES.length + 2) * FH,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite(layers)
-    .webp({ quality: 90, alphaQuality: 100 })
-    .toFile(new URL('spritesheet.webp', out).pathname);
-  fs.writeFileSync(
-    new URL('pet.json', out),
-    JSON.stringify(
-      {
-        id: character.id,
-        displayName: character.displayName,
-        description: character.description,
-        spriteVersionNumber: 2,
-        spritesheetPath: 'spritesheet.webp',
-        frameCounts: STATES.map(([, n]) => n),
-      },
-      null,
-      2,
-    ) + '\n',
-  );
-  console.log(`wrote assets/${character.id}`);
 }

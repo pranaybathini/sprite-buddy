@@ -134,7 +134,9 @@ describe('<sprite-buddy>', () => {
   it('has no member named like an attribute, so frameworks set attributes', () => {
     for (const tag of ['sprite-buddy', 'buddy-lab']) {
       const el = document.createElement(tag);
-      for (const name of ['pets', 'pet', 'size', 'wander', 'lines', 'labUrl', 'hideOn', 'inline', 'theme']) {
+      const attributes = ['pets', 'pet', 'size', 'wander', 'lines', 'labUrl', 'hideOn', 'inline', 'theme'];
+      const labels = ['searchLabel', 'chatLabel', 'settingsLabel', 'labLabel'];
+      for (const name of [...attributes, ...labels]) {
         el.setAttribute(name, 'x');
         expect(name in el, `${tag}.${name}`).toBe(false);
       }
@@ -186,6 +188,85 @@ describe('<sprite-buddy>', () => {
     document.body.append(el);
     await vi.waitFor(() => expect($(el, '[part="sprite"]').style.width).toBe('136px'));
     expect(shadow(el).querySelectorAll('.buddy')).toHaveLength(1);
+  });
+});
+
+describe('the dock buttons', () => {
+  const KEYS = ['search', 'chat', 'settings', 'lab'];
+  const ready = async (attrs = '', icons = '') => {
+    const el = mount(`<sprite-buddy lab-url="/lab" chat-url="/api/chat" ${attrs}>${icons}</sprite-buddy>`);
+    await vi.waitFor(() => expect($(el, '.dock')).toBeTruthy());
+    return el;
+  };
+  const button = (el: Element, key: string) => $(el, `.dock [data-key="${key}"]`);
+  /** What the tooltip shows and what a screen reader says. */
+  const words = (el: Element, key: string) => [button(el, key).dataset.tip, button(el, key).ariaLabel];
+
+  it('can each be styled as a part, together or alone', async () => {
+    const el = await ready();
+    for (const key of KEYS) expect(button(el, key).getAttribute('part')).toBe(`tool tool-${key}`);
+    expect(shadow(el).querySelectorAll('[part~="tool"]')).toHaveLength(4);
+  });
+
+  it("show the site's own icon in place of the default one", async () => {
+    const el = await ready('', '<svg slot="icon-chat"></svg>');
+    const slot = (key: string) => button(el, key).querySelector('slot')!;
+    for (const key of KEYS) {
+      expect(slot(key).name).toBe(`icon-${key}`);
+      expect(slot(key).querySelector('svg')).toBeTruthy();
+    }
+    expect(el.querySelector('svg')!.assignedSlot).toBe(slot('chat'));
+    expect(words(el, 'chat')).toEqual(['Chat', 'Chat']);
+  });
+
+  it('keep their own words when the site sets none', async () => {
+    const el = await ready('chat-label="" settings-label="   "');
+    expect(words(el, 'search')).toEqual(['Search (Ctrl K)', 'Search (Ctrl K)']);
+    expect(words(el, 'chat')).toEqual(['Chat', 'Chat']);
+    expect(words(el, 'settings')).toEqual(['Settings', 'Settings']);
+    expect(words(el, 'lab')).toEqual(['Pet Lab', 'Pet Lab, all settings']);
+  });
+
+  it("use the site's words, and search keeps its keyboard hint", async () => {
+    const el = await ready('search-label="Find" chat-label=" Ask us " settings-label="Options" lab-label="Pets"');
+    expect(words(el, 'search')).toEqual(['Find (Ctrl K)', 'Find (Ctrl K)']);
+    expect(words(el, 'chat')).toEqual(['Ask us', 'Ask us']);
+    expect(words(el, 'settings')).toEqual(['Options', 'Options']);
+    expect(words(el, 'lab')).toEqual(['Pets', 'Pets']);
+  });
+
+  it('follow a label that changes, without closing what is open', async () => {
+    const el = await ready();
+    button(el, 'search').click();
+    expect($(el, '[role="dialog"]')).toBeTruthy();
+    el.setAttribute('chat-label', 'Ask us');
+    expect(words(el, 'chat')).toEqual(['Ask us', 'Ask us']);
+    expect($(el, '[role="dialog"]')).toBeTruthy();
+    el.removeAttribute('chat-label');
+    expect(words(el, 'chat')).toEqual(['Chat', 'Chat']);
+    el.remove();
+    el.setAttribute('lab-label', 'Pets');
+    document.body.append(el);
+    await vi.waitFor(() => expect(words(el, 'lab')).toEqual(['Pets', 'Pets']));
+  });
+
+  it('show hostile words as one short line of plain text', async () => {
+    const el = await ready();
+    el.setAttribute('chat-label', ' <img src=x>\n\tAsk\u0000\u001b\u0085 us ');
+    expect(words(el, 'chat')).toEqual(['<img src=x> Ask us', '<img src=x> Ask us']);
+    expect(shadow(el).querySelector('img')).toBeNull();
+    // cut between whole characters, never through the middle of an emoji
+    el.setAttribute('chat-label', '\u{1f43e}'.repeat(500));
+    expect(words(el, 'chat')[0]).toBe('\u{1f43e}'.repeat(40));
+    el.setAttribute('chat-label', '\u0007');
+    expect(words(el, 'chat')).toEqual(['Chat', 'Chat']);
+  });
+
+  it('are not there when the buddy sits in the page, and nor are the icons', async () => {
+    const el = mount('<sprite-buddy inline chat-label="Ask us"><svg slot="icon-chat"></svg></sprite-buddy>');
+    await vi.waitFor(() => expect($(el, '.pet')).toBeTruthy());
+    expect($(el, '.dock')).toBeNull();
+    expect(el.querySelector('svg')!.assignedSlot).toBeNull();
   });
 });
 

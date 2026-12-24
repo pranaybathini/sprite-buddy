@@ -153,6 +153,23 @@ describe('settings', () => {
     expect(getSettings().size).toBe('M');
   });
 
+  it('turns chat on by default and keeps only a true or false choice for it', () => {
+    expect(getSettings().chat).toBe(true);
+    saveSettings({ chat: false });
+    expect(getSettings().chat).toBe(false);
+    saveSettings({ chat: 'no' as never });
+    expect(getSettings().chat).toBe(false);
+  });
+
+  it('shows chat docked by default and keeps only one of the two known views', () => {
+    expect(getSettings().chatView).toBe('docked');
+    saveSettings({ chatView: 'dialog' });
+    expect(getSettings().chatView).toBe('dialog');
+    saveSettings({ chatView: 'fullscreen' as never });
+    expect(getSettings().chatView).toBe('dialog');
+    expect(getSettings({ chatView: 'dialog' }).chatView).toBe('dialog');
+  });
+
   it('still remembers choices when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');

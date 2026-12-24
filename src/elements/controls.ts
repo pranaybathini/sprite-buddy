@@ -54,3 +54,17 @@ export function restoreFocus(container: ParentNode, key: string | undefined) {
   target?.focus();
   return !!target;
 }
+
+/**
+ * Moves the keyboard to the next control in `container` and round again at its ends, so Tab stays in an
+ * open dialog. It does every step itself, because Safari skips buttons unless the visitor changed a setting.
+ */
+export function keepTabInside(container: HTMLElement, event: KeyboardEvent) {
+  const stops = [...container.querySelectorAll<HTMLElement>('a[href],button,input,[tabindex="0"]')].filter(
+    (el) => !el.matches(':disabled'),
+  );
+  const at = stops.indexOf((container.getRootNode() as ShadowRoot).activeElement as HTMLElement);
+  const next = event.shiftKey ? (at > 0 ? at - 1 : stops.length - 1) : (at + 1) % stops.length;
+  event.preventDefault();
+  stops[next]?.focus();
+}

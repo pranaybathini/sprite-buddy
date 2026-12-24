@@ -5,6 +5,18 @@
 export type IconNode = [tag: string, attrs: Record<string, string>];
 
 export const ICONS = {
+  maximize2: [
+    ['path', { d: 'M15 3h6v6' }],
+    ['path', { d: 'm21 3-7 7' }],
+    ['path', { d: 'm3 21 7-7' }],
+    ['path', { d: 'M9 21H3v-6' }],
+  ],
+  minimize2: [
+    ['path', { d: 'm14 10 7-7' }],
+    ['path', { d: 'M20 10h-6V4' }],
+    ['path', { d: 'm3 21 7-7' }],
+    ['path', { d: 'M4 14h6v6' }],
+  ],
   search: [
     ['circle', { cx: '11', cy: '11', r: '8' }],
     ['path', { d: 'm21 21-4.3-4.3' }],
@@ -52,6 +64,20 @@ export const ICONS = {
       { d: 'M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0' },
     ],
     ['circle', { cx: '12', cy: '12', r: '3' }],
+  ],
+  copy: [
+    ['rect', { width: '14', height: '14', x: '8', y: '8', rx: '2', ry: '2' }],
+    ['path', { d: 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' }],
+  ],
+  chevronUp: [['path', { d: 'm18 15-6-6-6 6' }]],
+  arrowUp: [
+    ['path', { d: 'm5 12 7-7 7 7' }],
+    ['path', { d: 'M12 19V5' }],
+  ],
+  square: [['rect', { width: '12', height: '12', x: '6', y: '6', rx: '2' }]],
+  rotateCcw: [
+    ['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
+    ['path', { d: 'M3 3v5h5' }],
   ],
   messageCircle: [['path', { d: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z' }]],
   footprints: [

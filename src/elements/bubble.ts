@@ -3,10 +3,11 @@ import { h, icon } from './dom';
 /**
  * The speech bubble: a hand-drawn comic outline in one of seven styles, with a tail that points at the
  * pet. The outline is SVG drawn at the bubble's real size, so it fits any amount of text, and a small
- * filter wobbles the ink. It is made of SVG elements and constructed styles only, so strict CSP is fine.
+ * filter wobbles the ink where there are pixels to spare. It is made of SVG elements and constructed styles only, so strict CSP is fine.
  */
 const VARIANTS = ['round', 'oval', 'banner', 'dashed', 'burst', 'cloud', 'jag'] as const;
-type Variant = (typeof VARIANTS)[number];
+export type BubbleVariant = (typeof VARIANTS)[number];
+type Variant = BubbleVariant;
 type Tail = 'curve' | 'zig' | 'dots';
 
 const TAIL: Record<Variant, Tail> = {
@@ -165,11 +166,13 @@ interface Look {
   right: boolean;
   /** Width of the pet the tail points at the middle of. */
   petWidth: number;
+  /** Whether the tail is drawn. A bubble that is not the pet's latest word has none. */
+  tail: boolean;
 }
 
 /** Draws the outline and tail into `canvas` for a bubble of the given size. */
 function draw(canvas: SVGSVGElement, w: number, h: number, look: Look) {
-  const { variant, seed, up, right, petWidth } = look;
+  const { variant, seed, up, right, petWidth, tail: hasTail } = look;
   const filter = `sb-wobble-${++filterCount}`;
   const low = CENTERED.has(variant) ? w * 0.22 : 28;
   const tailX = Math.max(low, Math.min(w - low, right ? w - petWidth / 2 : petWidth / 2));
@@ -192,7 +195,7 @@ function draw(canvas: SVGSVGElement, w: number, h: number, look: Look) {
         svg('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: 3 }),
       ),
     ),
-    svg('g', { filter: `url(#${filter})` }, ...bodyShape(variant, w, h, seed), tail),
+    svg('g', { filter: `url(#${filter})` }, ...bodyShape(variant, w, h, seed), ...(hasTail ? [tail] : [])),
   );
 }
 
@@ -200,23 +203,45 @@ export interface BubbleOptions {
   up: boolean;
   right: boolean;
   petWidth: number;
-  onClose: () => void;
+  /** Adds a dismiss button. A bubble that stays until the conversation ends leaves it out. */
+  onClose?: () => void;
+  /** One of the seven outlines. A random one that differs from the last when left out. */
+  variant?: BubbleVariant;
+  /** Draws the tail towards the pet. Default true. */
+  tail?: boolean;
+  /** Turns the text into content, for instance to draw Markdown. Left out, the text is shown as it is. */
+  format?: (text: string) => Node[];
 }
 
 /** A speech bubble holding `message` as text. `stop` ends the watching of its size. */
-export function speechBubble(message: string, { up, right, petWidth, onClose }: BubbleOptions) {
-  const look: Look = { variant: randomVariant(), seed: Math.floor(Math.random() * 1e6), up, right, petWidth };
+export function speechBubble(
+  message: string,
+  { up, right, petWidth, onClose, variant, tail = true, format }: BubbleOptions,
+) {
+  const look: Look = {
+    variant: variant ?? randomVariant(),
+    seed: Math.floor(Math.random() * 1e6),
+    up,
+    right,
+    petWidth,
+    tail,
+  };
   const canvas = svg('svg', { 'aria-hidden': 'true', width: 0, height: 0 }) as SVGSVGElement;
-  const text = h('div', { class: 'text' }, message);
+  const words = h('span', { class: 'words' });
+  const setContent = (content: (Node | string)[]) => words.replaceChildren(...content);
+  const setText = (next: string) => setContent(format ? format(next) : [next]);
+  setText(message);
+  const text = h('div', { class: 'text', dir: 'auto' }, words);
   text.style.padding = PADDING[look.variant];
   const frame = h(
     'div',
     { class: 'frame' },
     canvas,
     text,
-    h('button', { type: 'button', 'aria-label': 'Dismiss message', onclick: onClose }, icon('x')),
+    onClose ? h('button', { type: 'button', 'aria-label': 'Dismiss message', onclick: onClose }, icon('x')) : null,
   );
   const element = h('div', { class: 'bubble', part: 'bubble', role: 'status' }, frame);
+  element.classList.add(`v-${look.variant}`);
   element.classList.toggle('left', !right);
   element.classList.toggle('below', !up);
   element.classList.toggle('wide', WIDE.has(look.variant));
@@ -233,5 +258,20 @@ export function speechBubble(message: string, { up, right, petWidth, onClose }: 
   };
   const watcher = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(redraw);
   watcher?.observe(frame);
-  return { element, stop: () => watcher?.disconnect(), redraw };
+  const start = () => {
+    watcher?.observe(frame);
+    redraw();
+  };
+  return {
+    element,
+    /** Where extra content such as buttons goes, under the words. */
+    text,
+    setText,
+    /** Shows ready-made content, such as the dots of a bubble that is still thinking. */
+    setContent,
+    stop: () => watcher?.disconnect(),
+    /** Watches the size again after `stop`, for a bubble that is shown once more. */
+    start,
+    redraw,
+  };
 }

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { animations, box, buddy, expect, open, openMenu, pet, test } from './helpers';
 
 test('loads, animates and sits in the bottom right corner @mobile', async ({ page }) => {
@@ -97,15 +98,21 @@ test('draws a comic outline around a line, in a new style each time', async ({ p
   // styles are random, so draw until three different ones have appeared instead of betting on six draws
   for (let i = 0; i < 40 && seen.size < 3; i++) {
     await buddy(page).evaluate((el: HTMLElement & { say(text: string): void }, n) => el.say(`Line number ${n}`), i);
-    const shape = buddy(page).locator('.bubble .frame > svg g[filter] > :first-child');
-    await expect(shape).toBeVisible();
-    const box = await buddy(page).locator('.bubble .frame').boundingBox();
-    const outline = await buddy(page).locator('.bubble .frame > svg').boundingBox();
-    expect(outline!.width).toBeGreaterThan(100);
-    expect(Math.abs(outline!.height - box!.height)).toBeLessThan(2);
-    seen.add(
-      `${await shape.evaluate((el) => el.tagName)}${await buddy(page).locator('.bubble').getAttribute('class')}`,
-    );
+    await expect(buddy(page).locator('.bubble .frame > svg g[filter] > :first-child')).toBeVisible();
+    // read in one go: the page's own first line may replace this bubble at any moment
+    const drawn = await buddy(page).evaluate((el) => {
+      const bubble = el.shadowRoot!.querySelector('.bubble')!;
+      const outline = bubble.querySelector('.frame > svg')!;
+      return {
+        frame: bubble.querySelector('.frame')!.getBoundingClientRect().height,
+        width: outline.getBoundingClientRect().width,
+        height: outline.getBoundingClientRect().height,
+        style: `${outline.querySelector('g[filter] > :first-child')!.tagName}${bubble.className}`,
+      };
+    });
+    expect(drawn.width).toBeGreaterThan(100);
+    expect(Math.abs(drawn.height - drawn.frame)).toBeLessThan(2);
+    seen.add(drawn.style);
   }
   expect(seen.size).toBeGreaterThan(2);
 });
@@ -235,3 +242,133 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(pet(page)).toBeHidden();
   });
 }
+
+const BUTTONS = '/e2e/fixtures/buttons.html';
+const tool = (page: Page, key: string) => buddy(page).locator(`.dock [data-key="${key}"]`);
+const centre = (at: { x: number; y: number; width: number; height: number }) =>
+  [at.x + at.width / 2, at.y + at.height / 2] as const;
+
+/** Where a button's tooltip is drawn. It is a pseudo-element, so its place is worked out from its styles. */
+const tooltip = (page: Page, key: string) =>
+  tool(page, key).evaluate((el) => {
+    const style = getComputedStyle(el, '::after');
+    const left = el.getBoundingClientRect().left + parseFloat(style.left) + new DOMMatrix(style.transform).e;
+    return { left, right: left + parseFloat(style.width), text: style.content };
+  });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`lets the page style the dock buttons, in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await open(page, BUTTONS);
+    await expect(tool(page, 'chat')).toHaveCSS('background-color', 'rgb(15, 118, 110)');
+    await expect(tool(page, 'chat')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await tool(page, 'chat').hover();
+    await expect(tool(page, 'chat')).toHaveCSS('background-color', 'rgb(17, 94, 89)');
+    // the keyboard, because a click alone does not show a focus ring
+    await pet(page).focus();
+    await page.keyboard.press('Tab');
+    await tool(page, 'chat').focus();
+    await expect(tool(page, 'chat')).toHaveCSS('outline-color', 'rgb(200, 0, 0)');
+    // the shared part reaches every button, and the others keep the colours of the scheme
+    for (const key of ['search', 'chat', 'settings', 'lab'])
+      await expect(tool(page, key)).toHaveCSS('border-top-left-radius', '8px');
+    await expect(tool(page, 'search')).toHaveCSS(
+      'color',
+      scheme === 'light' ? 'rgb(85, 88, 115)' : 'rgb(174, 178, 208)',
+    );
+  });
+
+  test(`shows the page's own icons inside the dock buttons, in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await open(page, BUTTONS);
+    for (const [key, icon] of [
+      ['chat', 'svg[slot="icon-chat"]'],
+      ['settings', 'img[slot="icon-settings"]'],
+    ]) {
+      const button = (await tool(page, key).boundingBox())!;
+      const drawn = (await page.locator(icon).boundingBox())!;
+      expect(drawn.width).toBe(16);
+      expect(drawn.height).toBeLessThanOrEqual(16);
+      expect(button).toMatchObject({ width: 30, height: 30 });
+      for (const i of [0, 1]) expect(centre(drawn)[i]).toBeCloseTo(centre(button)[i], 0);
+    }
+    await expect(page.locator('svg[slot="icon-chat"]')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(tool(page, 'search').locator('svg')).toBeVisible();
+    // the picture's own text does not replace the button's name
+    await expect(buddy(page).getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+  });
+}
+
+test("opens the chat from a click on the page's own icon, even when it is a link @mobile", async ({ page }) => {
+  await open(page, BUTTONS);
+  const message = buddy(page).getByRole('textbox', { name: 'Your message' });
+  const icon = page.locator('[slot="icon-chat"]');
+  await pet(page).hover();
+  await page.mouse.click(...centre((await icon.boundingBox())!));
+  await expect(message).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(message).toHaveCount(0);
+
+  await buddy(page).evaluate((el) => {
+    const link = Object.assign(document.createElement('a'), { href: '/demo/', slot: 'icon-chat', textContent: 'go' });
+    el.querySelector('[slot="icon-chat"]')!.replaceWith(link);
+  });
+  await page.mouse.click(...centre((await icon.boundingBox())!));
+  await expect(message).toBeVisible();
+  expect(page.url()).toContain(BUTTONS);
+});
+
+test('never stops the keyboard inside an icon and lets the page size it', async ({ page, browserName }) => {
+  await open(page, BUTTONS);
+  await buddy(page).evaluate((el) => {
+    const link = Object.assign(document.createElement('a'), { href: '/demo/', slot: 'icon-search', textContent: 'go' });
+    el.append(link);
+  });
+  await page.addStyleTag({ content: '[slot="icon-chat"] { width: 22px; height: 22px }' });
+  expect(await page.locator('[slot="icon-chat"]').boundingBox()).toMatchObject({ width: 22, height: 22 });
+  await tool(page, 'search').focus();
+  // Safari only tabs to buttons with Option held, unless the visitor changed a system setting
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(tool(page, 'chat')).toBeFocused();
+});
+
+test('keeps the icons out of the page when there is no dock', async ({ page }) => {
+  await open(page, BUTTONS);
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const before = await height();
+  await expect(page.locator('[slot="icon-chat"]')).toBeVisible();
+  await buddy(page).evaluate((el: HTMLElement & { hide(): void }) => el.hide());
+  await expect(page.locator('[slot="icon-chat"]')).toBeHidden();
+  expect(await height()).toBe(before);
+  await buddy(page).evaluate((el: HTMLElement & { show(): void }) => el.show());
+  await expect(page.locator('[slot="icon-chat"]')).toBeVisible();
+  await buddy(page).evaluate((el) => el.setAttribute('inline', ''));
+  await expect(page.locator('[slot="icon-chat"]')).toBeHidden();
+});
+
+test("keeps the page's own words on the screen, at either edge", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, BUTTONS);
+  const width = page.viewportSize()!.width;
+  await tool(page, 'lab').hover();
+  const right = await tooltip(page, 'lab');
+  expect(right.text).toBe('"Meet all of our pets"');
+  expect(right.right).toBeLessThanOrEqual(width);
+  // it only moves as far as it has to
+  expect(right.right).toBeGreaterThan(width - 20);
+
+  await pet(page).focus();
+  for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await tool(page, 'search').hover();
+  await expect.poll(async () => (await tooltip(page, 'search')).left).toBeGreaterThanOrEqual(0);
+  expect((await tooltip(page, 'search')).left).toBeLessThan(20);
+});
+
+test('keeps the default words on the screen too', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await pet(page).focus();
+  for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await tool(page, 'search').hover();
+  await expect.poll(async () => (await tooltip(page, 'search')).left).toBeGreaterThanOrEqual(0);
+});

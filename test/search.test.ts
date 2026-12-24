@@ -7,7 +7,7 @@ import { cleanEntries, getSearchEntries, MAX_ENTRIES, setSearchEntries } from '.
 import { getSettings, resetSettings, saveSettings } from '../src/core/settings';
 import { fetchSearchIndex, forgetSearchIndex, MAX_INDEX_ENTRIES } from '../src/core/search-index';
 import { forgetPages } from '../src/elements/pages';
-import { mergeEntries, rankEntries } from '../src/elements/search';
+import { mergeEntries, rankEntries, searchPalette } from '../src/elements/search';
 import { COUNTS, serve } from './helpers';
 
 const files = {
@@ -94,7 +94,39 @@ describe('ranking and merging', () => {
   });
 });
 
+describe('where the search opens', () => {
+  const placed = (width: number, height: number, left: number, top: number) => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true });
+    Object.defineProperty(document.documentElement, 'clientHeight', { value: height, configurable: true });
+    const palette = searchPalette({ go: () => {}, close: () => {} });
+    palette.place({ left, top, right: left + 104, bottom: top + 113, width: 104, height: 113 } as DOMRect);
+    const { style } = palette.element.querySelector<HTMLElement>('.sheet')!;
+    const list = palette.element.querySelector<HTMLElement>('ul')!.style.maxHeight;
+    return { top: style.top, bottom: style.bottom, list, front: palette.element.classList.contains('front') };
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    Reflect.deleteProperty(document.documentElement, 'clientHeight');
+  });
+
+  it('rests above the buddy, or below it near the top', () => {
+    expect(placed(1000, 700, 880, 530)).toEqual({ top: '', bottom: '144px', list: '320px', front: false });
+    expect(placed(1000, 700, 880, 16)).toEqual({ top: '137px', bottom: '', list: '320px', front: false });
+  });
+
+  it('goes below when the results would not fit above', () => {
+    expect(placed(1000, 700, 880, 160)).toEqual({ top: '281px', bottom: '', list: '307px', front: false });
+  });
+
+  it('opens at the top in front of the buddy when the window is too short for either', () => {
+    expect(placed(640, 300, 508, 127)).toEqual({ top: '8px', bottom: '', list: '202px', front: true });
+    expect(placed(640, 300, 508, 0)).toEqual({ top: '8px', bottom: '', list: '202px', front: true });
+  });
+});
+
 describe('the dock and the page search on the buddy', () => {
+  beforeEach(() => localStorage.clear());
+
   const ready = async (attrs = '') => {
     document.body.innerHTML = `<a href="/pricing">Plans</a><a href="/blog">Blog</a><sprite-buddy ${attrs}></sprite-buddy>`;
     const el = document.querySelector('sprite-buddy') as SpriteBuddyElement;
@@ -111,7 +143,8 @@ describe('the dock and the page search on the buddy', () => {
 
   it('has search and settings buttons, and a paw that only appears with a lab to link to', async () => {
     const el = await ready();
-    expect(all(el, '.dock button').map((b) => b.dataset.key)).toEqual(['search', 'settings']);
+    expect(all(el, '.dock button').map((b) => b.dataset.key)).toEqual(['search', 'chat', 'settings']);
+    expect($<HTMLElement>(el, '.dock [data-key="chat"]').hidden).toBe(true);
     expect($<HTMLElement>(el, '.dock [data-key="lab"]').hidden).toBe(true);
     expect($(el, '[data-key="search"]').dataset.tip).toMatch(/^Search \(/);
     $(el, '[data-key="settings"]').click();
@@ -149,8 +182,10 @@ describe('the dock and the page search on the buddy', () => {
     const handled = vi.fn((e: Event) => e.preventDefault());
     el.addEventListener('buddy-navigate', handled);
     press({ metaKey: true, code: 'KeyK' });
-    await vi.waitFor(() => expect(all(el, '.mage .result').length).toBe(3));
-    all(el, '.mage .result')[2].click();
+    await vi.waitFor(() => expect(all(el, '.mage .result.page').length).toBe(3));
+    // what was searched for is offered again, above the pages
+    expect(all(el, '.mage .result.recent').map((r) => r.textContent)).toEqual(['plan']);
+    all(el, '.mage .result.page')[2].click();
     expect(handled).toHaveBeenCalledOnce();
     expect(assign).toHaveBeenCalledTimes(1);
   });
@@ -171,12 +206,66 @@ describe('the dock and the page search on the buddy', () => {
     key('ArrowDown');
     expect(selected()).toBe(0);
     type(el, 'zzz');
-    expect($(el, '.mage .none').textContent).toContain('No page matches');
+    expect($(el, '.mage .none').textContent).toBe('Nothing matches “zzz”.');
     key('Escape');
     expect($(el, '.mage')).toBeNull();
     press({ ctrlKey: true, code: 'KeyK' });
     $(el, '.mage .backdrop').click();
     expect($(el, '.mage')).toBeNull();
+  });
+
+  it('puts the box on top, hides raw paths, marks what matched and offers pages before anything is typed', async () => {
+    setSearchEntries([{ path: '/writing', title: 'Writing', hint: 'my posts' }]);
+    const el = await ready();
+    $(el, '[data-key="search"]').click();
+    await vi.waitFor(() => expect(all(el, '.mage .result').length).toBe(4));
+    const sheet = $(el, '.mage .sheet');
+    expect(sheet.firstElementChild!.classList.contains('bar')).toBe(true);
+    expect($(el, '.mage .group').textContent).toBe('Suggested');
+    // a path that only repeats the address is not shown; a hint that says more is
+    expect(all(el, '.mage .result small').map((n) => n.textContent)).toEqual(['my posts']);
+    type(el, 'WRIT');
+    expect($(el, '.mage .result mark').textContent).toBe('Writ');
+    expect($(el, '.mage .result strong').textContent).toBe('Writing');
+  });
+
+  it('fills the box from a recent search instead of leaving, and can be cleared by typing', async () => {
+    const el = await ready();
+    press({ ctrlKey: true, code: 'KeyK' });
+    await vi.waitFor(() => expect(all(el, '.mage .result').length).toBe(3));
+    type(el, 'plan');
+    $(el, '.mage').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+    press({ ctrlKey: true, code: 'KeyK' });
+    await vi.waitFor(() => expect(all(el, '.mage .result.page').length).toBe(3));
+    expect($(el, '.mage .group').textContent).toBe('Recent');
+    $(el, '.mage .result.recent').click();
+    expect($<HTMLInputElement>(el, '.mage input').value).toBe('plan');
+    expect(all(el, '.mage .result strong').map((s) => s.textContent)).toEqual(['Plans']);
+    expect($(el, '.mage')).toBeTruthy();
+  });
+
+  it('offers a page once: not again under Suggested when a recent search is the same words', async () => {
+    const el = await ready();
+    localStorage.setItem('sprite-buddy:recent-searches', JSON.stringify(['plans', 'blog', 'something else']));
+    $(el, '[data-key="search"]').click();
+    await vi.waitFor(() => expect(all(el, '.mage .result.page').length).toBeGreaterThan(0));
+    expect(all(el, '.mage .result.recent')).toHaveLength(3);
+    expect(all(el, '.mage .result.page').map((n) => n.textContent)).toEqual(['Home']);
+  });
+
+  it('the pet looks through its magnifier while the search is open, and is sorry when nothing matches', async () => {
+    const el = await ready();
+    const play = vi.spyOn(el, 'play');
+    $(el, '[data-key="search"]').click();
+    await vi.waitFor(() => expect(all(el, '.mage .result').length).toBe(3));
+    expect(play).toHaveBeenCalledWith('review', expect.any(Number));
+    type(el, 'zzz');
+    expect(play).toHaveBeenLastCalledWith('failed', expect.any(Number));
+    type(el, 'plan');
+    expect(play).toHaveBeenLastCalledWith('review', expect.any(Number));
+    $(el, '.mage').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect(play).toHaveBeenLastCalledWith('idle');
+    expect($(el, '.buddy').classList.contains('searching')).toBe(false);
   });
 
   it('shows the visitor’s own results, and the shortcut and button obey the Page search setting', async () => {

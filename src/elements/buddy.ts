@@ -1,5 +1,6 @@
 import { followPageScheme } from './scheme';
 import type { CatalogItem } from '../core/catalog';
+import { chatEndpoint } from '../core/chat-endpoint';
 import { getOwnLines, onOwnLines } from '../core/own-lines';
 import { getSearchEntries, onSearchEntries } from '../core/own-search';
 import { lookDirection, matchPath } from '../core/paths';
@@ -8,15 +9,16 @@ import { onSettings, saveSettings, SIZES, type Settings } from '../core/settings
 import { PET_STATES, ROWS_V2, type Pet, type PetState } from '../core/types';
 import { BUDDY_CSS } from './buddy-styles';
 import { restoreFocus } from './controls';
-import { adoptStyles, h, icon, idle } from './dom';
-import type { IconName } from './icons';
+import { dockTool, labelTool, TOOL_NAMES } from './dock';
+import { adoptStyles, h, idle } from './dom';
+import type { chatPanel } from './chat';
 import { bindGestures } from './gestures';
 import { buildMenu, petPages, petPicker, placeBeside, PETS_PER_PAGE, safeHref } from './menu';
 import { listSettings } from '../core/extras';
 import { findPages } from './pages';
-import { mergeEntries, searchPalette } from './search';
+import { mergeEntries, questionFor, searchPalette } from './search';
 import { BuddyBase, MENU_FEATURES } from './shared';
-import { isSearchShortcut, MOD_LABEL, shortcutFor } from './shortcuts';
+import { isForPage, isSearchShortcut, shortcutFor } from './shortcuts';
 import { Talker } from './talker';
 import { Walker } from './walker';
 
@@ -25,13 +27,29 @@ import { Walker } from './walker';
  * the arrow keys, hidden and customised by the visitor. `inline` places it in the page flow.
  *
  * Attributes: pets, pet, size (S M L), wander, lines, lab-url, hide-on, inline, features, sitemap,
- * search-index, theme.
+ * search-index, chat-url, theme, and search-label, chat-label, settings-label, lab-label for the dock.
+ * Slots: icon-search, icon-chat, icon-settings, icon-lab, each holding the icon of one dock button.
  * Events: buddy-click, buddy-change, buddy-error, buddy-navigate (cancelable, from the page search).
  *
  * Members must not share a name with an attribute: React and Vue would assign them as properties.
  */
 export class SpriteBuddyElement extends BuddyBase {
-  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines', 'lab-url', 'hide-on', 'inline', 'features'];
+  static observedAttributes = [
+    'pets',
+    'pet',
+    'size',
+    'wander',
+    'lines',
+    'lab-url',
+    'hide-on',
+    'inline',
+    'features',
+    'chat-url',
+    'chat-view',
+    'chat-greeting',
+    'chat-suggestions',
+    ...TOOL_NAMES.map((name) => `${name}-label`),
+  ];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
   private box = h('div', { class: 'buddy', part: 'buddy' });
@@ -42,6 +60,7 @@ export class SpriteBuddyElement extends BuddyBase {
   /** The page of the pet picker that is showing. */
   private page = 0;
   private palette?: ReturnType<typeof searchPalette>;
+  private chatWindow?: ReturnType<typeof chatPanel>;
   private back?: HTMLButtonElement;
   private player?: PetPlayer;
   private current?: Pet;
@@ -60,6 +79,7 @@ export class SpriteBuddyElement extends BuddyBase {
       !!this.gestures?.dragging ||
       !!this.panel ||
       !!this.palette ||
+      !!this.chatWindow ||
       this.talker.showing ||
       document.hidden ||
       this.player?.state !== 'idle' ||
@@ -74,7 +94,7 @@ export class SpriteBuddyElement extends BuddyBase {
 
   private talker = new Talker({
     anchor: () => this.box,
-    canShow: () => !!this.current && !this.settings.away && !this.panel && !this.palette,
+    canShow: () => !!this.current && !this.settings.away && !this.panel && !this.palette && !this.chatWindow,
     canChat: () =>
       !!this.current &&
       this.feature('talk') &&
@@ -82,7 +102,8 @@ export class SpriteBuddyElement extends BuddyBase {
       !document.hidden &&
       !this.gestures?.dragging &&
       !this.panel &&
-      !this.palette,
+      !this.palette &&
+      !this.chatWindow,
     spoke: () => {
       if (!this.walker.walking) this.play('wave', 1500);
     },
@@ -102,6 +123,7 @@ export class SpriteBuddyElement extends BuddyBase {
     window.addEventListener('pointerdown', (e) => !e.composedPath().includes(this) && this.closePanel(), { signal });
     // listened for on the window: Safari does not focus a button that is clicked
     window.addEventListener('keydown', (e) => e.key === 'Escape' && this.closePanel(true), { signal });
+    window.addEventListener('keydown', (e) => this.escape(e), { signal });
     window.addEventListener('keydown', (e) => this.shortcut(e), { signal });
     document.addEventListener('visibilitychange', () => this.schedule(), { signal });
     signal.addEventListener(
@@ -138,6 +160,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (!this.live || before === after) return;
     if (name === 'pets') this.watchCatalog(() => this.render(true));
     else if (name === 'lines') void this.loadLines();
+    else if (name.endsWith('-label')) this.syncLabels();
     else if (name === 'features') {
       void this.loadLines();
       if (this.chosen) void this.loadPetLines(this.chosen);
@@ -165,6 +188,7 @@ export class SpriteBuddyElement extends BuddyBase {
   /** Hides the pet. The visitor can bring it back from the tab at the edge of the screen. */
   hide() {
     this.closePanel();
+    this.closeChat();
     saveSettings({ away: true });
   }
 
@@ -198,6 +222,20 @@ export class SpriteBuddyElement extends BuddyBase {
   /** Search is offered by the site and not switched off by the visitor. */
   private get searchOn() {
     return this.feature('search') && this.settings.search;
+  }
+
+  private get petName() {
+    return this.chosen?.name ?? this.current?.name ?? 'your buddy';
+  }
+
+  /** The chat address, only when it is safe to send a conversation there. */
+  private get chatUrl() {
+    return chatEndpoint(this.getAttribute('chat-url'), location.origin);
+  }
+
+  /** Chat is offered by the site, has an address and is not switched off by the visitor. */
+  private get chatOn() {
+    return this.feature('chat') && this.settings.chat && !!this.chatUrl;
   }
 
   private get hiddenHere() {
@@ -248,7 +286,8 @@ export class SpriteBuddyElement extends BuddyBase {
       this.root.append(this.back);
       return;
     }
-    this.closeSearch();
+    // a change of place or size leaves an open search as it is
+    if (!this.searchOn) this.closeSearch();
     this.back?.remove();
     this.back = undefined;
     void this.usePet(item, settings);
@@ -258,6 +297,7 @@ export class SpriteBuddyElement extends BuddyBase {
   private clear() {
     this.petToken++;
     this.closePanel();
+    this.closeChat();
     this.walker.cancel();
     this.talker.cancel();
     clearTimeout(this.actTimer);
@@ -308,29 +348,29 @@ export class SpriteBuddyElement extends BuddyBase {
       return;
     }
     this.dock ??= this.buildDock();
+    this.syncLabels();
     this.syncTools();
     if (this.dock.parentNode !== this.box) this.box.append(this.dock);
   }
 
   /** The row of tools under the pet: search, settings and a link to the pet lab. */
   private buildDock() {
-    const tool = (key: string, label: string, symbol: IconName, run: () => void) =>
-      h(
-        'button',
-        { class: 'dockbtn', type: 'button', 'data-key': key, 'data-tip': label, 'aria-label': label, onclick: run },
-        icon(symbol, 16),
-      );
     return h(
       'div',
       { class: 'dock', part: 'dock', role: 'region', 'aria-label': 'Buddy tools' },
-      tool('search', `Search (${MOD_LABEL}K)`, 'search', () => this.openSearch()),
-      tool('settings', 'Settings', 'slidersHorizontal', () => this.toggleMenu()),
-      h(
-        'a',
-        { class: 'dockbtn', 'data-key': 'lab', 'data-tip': 'Pet Lab', 'aria-label': 'Pet Lab, all settings' },
-        icon('pawPrint', 16),
-      ),
+      dockTool('button', 'search', () => this.openSearch()),
+      dockTool('button', 'chat', () => this.toggleChat()),
+      dockTool('button', 'settings', () => this.toggleMenu()),
+      dockTool('a', 'lab'),
     );
+  }
+
+  /** Brings the words on the dock buttons up to date with the label attributes. */
+  private syncLabels() {
+    for (const name of TOOL_NAMES) {
+      const button = this.dock?.querySelector<HTMLElement>(`[data-key="${name}"]`);
+      if (button) labelTool(button, name, this.getAttribute(`${name}-label`));
+    }
   }
 
   /** Shows only the dock buttons the site offers, and no dock at all when there are none. */
@@ -338,7 +378,7 @@ export class SpriteBuddyElement extends BuddyBase {
     const dock = this.dock;
     if (!dock) return;
     const labUrl = this.labLink;
-    const offered = { search: this.searchOn, settings: this.settingsOffered, lab: !!labUrl };
+    const offered = { search: this.searchOn, chat: this.chatOn, settings: this.settingsOffered, lab: !!labUrl };
     for (const [key, on] of Object.entries(offered)) {
       const button = dock.querySelector<HTMLElement>(`[data-key="${key}"]`);
       if (button) button.hidden = !on;
@@ -347,6 +387,8 @@ export class SpriteBuddyElement extends BuddyBase {
     if (labUrl) link?.setAttribute('href', labUrl);
     else link?.removeAttribute('href');
     dock.hidden = !Object.values(offered).some(Boolean);
+    if (!this.chatOn) this.closeChat();
+    else this.placeChat();
   }
 
   /** The `lab-url` link, only when it is a web address or a path on this site. */
@@ -357,7 +399,11 @@ export class SpriteBuddyElement extends BuddyBase {
 
   /** Whether the menu would hold anything: a control, a setting the site added, or the lab link. */
   private get settingsOffered() {
-    return MENU_FEATURES.some((name) => this.feature(name)) || listSettings().length > 0 || !!this.labLink;
+    return (
+      MENU_FEATURES.some((name) => this.feature(name) && (name !== 'chat' || !!this.chatUrl)) ||
+      listSettings().length > 0 ||
+      !!this.labLink
+    );
   }
 
   private toggleMenu() {
@@ -373,10 +419,15 @@ export class SpriteBuddyElement extends BuddyBase {
   private openSearch() {
     if (this.palette) return;
     this.closePanel();
+    this.closeChat();
     this.talker.hush();
     this.walker.stop();
     const palette = (this.palette = searchPalette({
       close: () => this.closeSearch(true),
+      // the pet looks through its magnifier while the search is open, and is sorry when nothing matches
+      onResults: (found, typed) =>
+        typed && !found && !this.chatOn ? this.play('failed', 1400) : this.play('review', 120_000),
+      ask: this.chatOn ? { name: this.petName, run: (query) => void this.openChat(questionFor(query)) } : undefined,
       go: (path) => {
         const navigate = new CustomEvent('buddy-navigate', {
           detail: { path },
@@ -388,8 +439,89 @@ export class SpriteBuddyElement extends BuddyBase {
       },
     }));
     this.root.append(palette.element);
+    this.box.classList.add('searching');
+    this.placeSearch();
+    this.play('review', 120_000);
     void this.fillSearch();
     palette.focus();
+  }
+
+  private toggleChat() {
+    if (this.chatWindow) this.closeChat(true);
+    else void this.openChat();
+  }
+
+  /** The chat code loads the first time it is opened, so a site that never chats never fetches it. */
+  private async openChat(ask?: string) {
+    const url = this.chatUrl;
+    if (this.chatWindow || !url || !this.chatOn) return;
+    let code;
+    try {
+      code = await Promise.all([import('./chat'), import('../core/chat')]);
+    } catch (e) {
+      // the file may be gone after the site was updated
+      this.play('failed');
+      return this.fail(e);
+    }
+    // the page may have moved on while the code loaded
+    if (this.chatWindow || !this.isConnected || !this.chatOn) return;
+    const [{ chatPanel }, { sendChat, chatTexts }] = code;
+    this.closePanel();
+    this.closeSearch();
+    this.talker.hush();
+    this.walker.stop();
+    const chat = (this.chatWindow = chatPanel({
+      view: this.settings.chatView,
+      onView: (chatView) => saveSettings({ chatView }),
+      name: this.petName,
+      ...chatTexts(this.getAttribute('chat-greeting'), this.getAttribute('chat-suggestions')),
+      react: (state, ms) => this.play(state, ms),
+      // the page may give another address while the chat is open
+      send: (messages, onText, signal) => sendChat(this.chatUrl ?? url, messages, onText, signal),
+      close: () => this.closeChat(true),
+    }));
+    this.root.append(chat.element);
+    this.placeChat();
+    this.dock?.querySelector('[data-key="chat"]')?.setAttribute('aria-expanded', 'true');
+    if (ask) void chat.ask(ask);
+    else chat.focus();
+  }
+
+  /** Keeps a docked chat next to the buddy, and in the view the visitor or the site chose. */
+  private placeChat() {
+    this.chatWindow?.setView(this.settings.chatView);
+    // the compact chat takes the dock's place
+    this.box.classList.toggle('chatting', !!this.chatWindow && this.settings.chatView === 'docked');
+    this.chatWindow?.place(this.button.getBoundingClientRect());
+  }
+
+  /** Keeps the open search next to the buddy. */
+  private placeSearch() {
+    this.palette?.place(this.button.getBoundingClientRect());
+  }
+
+  /** Escape closes the open chat or search wherever the focus is, unless the page uses the key itself. */
+  private escape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || isForPage(e, this)) return;
+    // the keyboard only moves to the dock when nothing on the page has it
+    const { activeElement } = document;
+    const refocus = !activeElement || activeElement === document.body || this.matches(':focus-within');
+    if (this.chatWindow) this.closeChat(refocus);
+    else if (this.palette) this.closeSearch(refocus);
+  }
+
+  private closeChat(refocus = false) {
+    const chat = this.chatWindow;
+    if (!chat) return;
+    chat.destroy();
+    chat.element.remove();
+    this.chatWindow = undefined;
+    this.box.classList.remove('chatting');
+    this.play('idle');
+    const button = this.dock?.querySelector<HTMLElement>('[data-key="chat"]');
+    button?.setAttribute('aria-expanded', 'false');
+    if (refocus) button?.focus();
+    this.walker.schedule();
   }
 
   /** Gives the open search the site's pages and the visitor's own entries. */
@@ -405,6 +537,8 @@ export class SpriteBuddyElement extends BuddyBase {
     if (!this.palette) return;
     this.palette.element.remove();
     this.palette = undefined;
+    this.box.classList.remove('searching');
+    this.play('idle');
     if (refocus) this.dock?.querySelector<HTMLElement>('[data-key="search"]')?.focus();
     this.walker.schedule();
   }
@@ -414,7 +548,8 @@ export class SpriteBuddyElement extends BuddyBase {
     if (this.isInline) {
       this.box.style.transform = '';
       this.position = { x: 0, y: 0 };
-      return;
+      this.placeSearch();
+      return this.placeChat();
     }
     const gap = parseFloat(getComputedStyle(this.box).right) || 0;
     const view = document.documentElement;
@@ -424,6 +559,8 @@ export class SpriteBuddyElement extends BuddyBase {
       y: clamp(y, view.clientHeight - this.box.offsetHeight - gap),
     };
     this.box.style.transform = `translate(${this.position.x}px, ${this.position.y}px)`;
+    this.placeSearch();
+    this.placeChat();
   }
 
   private bindPet() {
@@ -457,6 +594,7 @@ export class SpriteBuddyElement extends BuddyBase {
     const pet = this.current;
     if (!pet) return;
     this.closeSearch();
+    this.closeChat();
     this.talker.hush();
     this.walker.stop();
     const opening = !this.panel;
@@ -503,6 +641,7 @@ export class SpriteBuddyElement extends BuddyBase {
         look: moving && this.feature('look') && pet.rowCount === ROWS_V2,
         talk: this.feature('talk') && this.talker.hasLines,
         search: this.feature('search'),
+        chat: this.feature('chat') && !!this.chatUrl,
         corner: this.feature('corner'),
         hide: this.feature('hide'),
         upload: this.feature('upload'),
@@ -530,6 +669,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (location.pathname === this.path) return;
     this.path = location.pathname;
     this.closePanel();
+    this.closeChat();
     this.talker.hush();
     this.render();
     this.schedule();

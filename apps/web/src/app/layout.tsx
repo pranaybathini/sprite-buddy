@@ -11,10 +11,10 @@ const pixel = Pixelify_Sans({ subsets: ['latin'], variable: '--font-pixel', disp
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: 'Sprite Buddy, an animated buddy for any website', template: '%s · Sprite Buddy' },
+  title: { default: 'Sprite Buddy, an animated chat buddy for any website', template: '%s · Sprite Buddy' },
   description: site.description,
   alternates: { canonical: './' },
-  openGraph: { type: 'website', siteName: 'Sprite Buddy', title: 'Sprite Buddy', description: site.description, images: ['/img/og.png'] },
+  openGraph: { type: 'website', siteName: 'Sprite Buddy', title: 'Sprite Buddy, an animated chat buddy for any website', description: site.description, images: ['/img/og.png'] },
   twitter: { card: 'summary_large_image', images: ['/img/og.png'] },
 }
 
@@ -23,10 +23,10 @@ export const viewport: Viewport = { themeColor: '#fbf6e8' }
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${figtree.variable} ${bricolage.variable} ${pixel.variable}`} suppressHydrationWarning>
-      <head>
+      <body className="min-h-[100dvh] bg-bg text-fg">
+        {/* first in the body and not in a <head> of our own: React sometimes lost its place there and drew the page again */}
         <script>{THEME_SCRIPT}</script>
-      </head>
-      <body className="min-h-[100dvh] bg-bg text-fg">{children}
+        {children}
         <GoogleAnalytics />
       </body>
     </html>

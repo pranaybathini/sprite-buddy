@@ -4,7 +4,7 @@ import { SpriteBuddy } from 'sprite-buddy/react'
 export const metadata = { title: 'Ember Coffee Roasters' }
 
 const BEANS = [['Ember blend', 'Dark chocolate and orange peel', '$16', '#e4572e'], ['Morning light', 'Honey and stone fruit', '$18', '#f2a541'], ['Night shift', 'Smoke and toasted almond', '$17', '#5b3a29']]
-const brand = { '--buddy-accent': '#ff7a3d', '--buddy-on-accent': '#1a0a00', '--buddy-radius': '4px' } as CSSProperties
+const brand = { '--buddy-accent': '#ff7a3d', '--buddy-on-accent': '#1a0a00', '--buddy-radius': '4px', '--buddy-bg': '#1f140d', '--buddy-surface': '#2b1d14', '--buddy-fg': '#f6ede4', '--buddy-muted': '#c9b8a8', '--buddy-border': '#5a4232' } as CSSProperties
 
 export default function Page() {
   return (
@@ -30,7 +30,18 @@ export default function Page() {
           ))}
         </section>
       </main>
-      <SpriteBuddy pets="/pets/index.json" pet="ember" size="L" theme="dark" lines="/examples/coffee-lines.json" features="talk size" />
+      <SpriteBuddy
+        pets="/pets/index.json"
+        pet="ember"
+        size="L"
+        theme="dark"
+        lines="/examples/coffee-lines.json"
+        features="talk size chat"
+        chatUrl="/api/chat?about=coffee"
+        chatLabel="Ask the roaster"
+        chatGreeting="Hey! Tell me how you drink your coffee and I will pick the beans."
+        chatSuggestions={['A flat white', 'Black, from a filter', 'When do you ship?']}
+      />
     </div>
   )
 }

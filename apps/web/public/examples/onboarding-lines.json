@@ -1,7 +1,7 @@
 {
-  "/demo/app": ["Welcome to Ledgerly. Your unpaid invoices are the orange bar.", "Press N on any page to start a new invoice."],
-  "/demo/app/billing": ["Invoices live here. Tap one to send a reminder.", "Overdue invoices are sorted to the top."],
-  "/demo/app/team": ["Invite a teammate with the button on the right.", "Admins can see billing. Everyone else cannot."],
-  "*": ["Need a hand? Click me."],
-  "idle": ["Your draft saves itself, so close the tab whenever you like."]
+  "/demo/app": ["Welcome to Ledgerly. One invoice is overdue, have a look at Billing.", "The orange bar is this week."],
+  "/demo/app/billing": ["All your invoices live here.", "Northwind is late. Ask me what to do about it."],
+  "/demo/app/team": ["Admins can see billing. Members cannot."],
+  "*": ["Need a hand? Press the speech bubble and ask me."],
+  "idle": ["Press Ctrl K to jump to a page."]
 }

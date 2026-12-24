@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>sprite-buddy test page</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Test page</h1>
+      <nav><a href="/e2e/fixtures/page.html">Test page</a><a href="/demo/">Demo</a></nav>
+      <buddy-lab pets="/assets/blip/"></buddy-lab>
+    </main>
+    <sprite-buddy pets="/assets/index.json" lab-url="/e2e/fixtures/page.html" chat-url="/api/chat"></sprite-buddy>
+    <script type="module" src="/dist/browser.js"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "path": "/demo/notes/shopping", "title": "Shopping", "hint": "Oat milk, lemons, coffee" },
+    { "path": "/demo/notes/lisbon", "title": "Trip to Lisbon", "hint": "Train at 7:40" },
+    { "path": "/demo/notes/plumber", "title": "Call the plumber", "hint": "The kitchen tap" },
+    { "path": "/demo/notes/draft", "title": "Newsletter draft", "hint": "Send it on Sunday" }
+  ]
+}

@@ -6,7 +6,7 @@ order: 2
 cover: /img/menu.webp
 ---
 
-This is the story of adding a buddy to a small site for the first time. I will not skip the small steps, because those are the ones that trip people up when they are new.
+This guide adds a buddy to a small site from start to finish. It includes the small steps, so you can follow it if you have never installed a package before.
 
 ## The site we start with
 
@@ -40,11 +40,11 @@ It copied a sample buddy called Blip into your public folder. It also created a 
 
 ## Look at it
 
-Start your site the way you normally do. The buddy should be standing in the corner. Click it and a small menu opens above it.
+Start your site the way you normally do. The buddy should be standing in the corner. Click it and it jumps and says something. Move the mouse over it and a row of small buttons shows up below. The settings button opens a menu.
 
 ![The buddy menu open, with a buddy picker and size buttons](/img/menu.webp)
 
-Open `/buddy-lab` and you will see the settings page that your visitors can use. Try dropping a spritesheet there and the new buddy appears straight away.
+Open `/buddy-lab` (`/buddy-lab.html` on a Vite site) and you will see the settings page that your visitors can use. Try dropping a spritesheet there and the new buddy appears straight away.
 
 ## If something looks wrong
 
@@ -52,4 +52,7 @@ The most common problem is a path. The buddy files live in `public/pets` and the
 
 ## Where next
 
-You now have a buddy that waves and can be dragged. The next small step is to make it talk. That is a single JSON file and the story of how it works is in [Give your buddy a voice](/blog/give-your-pet-a-voice).
+You now have a buddy that waves and can be dragged. Two small steps make it more useful:
+
+- [Give your buddy a voice](/blog/give-your-pet-a-voice) with one line for each page
+- [Let visitors ask it questions](/blog/website-chatbot-without-ai), with answers you write or with an AI model

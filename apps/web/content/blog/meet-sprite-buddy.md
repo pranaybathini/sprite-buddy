@@ -1,6 +1,6 @@
 ---
 title: Meet Sprite Buddy, a small buddy for your website
-description: The story of why a personal site felt lifeless and how a tiny animated companion fixed it.
+description: A tiny animated companion that waves, finds pages and answers questions, and why a personal site needs one.
 date: 2026-12-13
 order: 1
 cover: /img/ex-portfolio.webp
@@ -8,19 +8,25 @@ cover: /img/ex-portfolio.webp
 
 A few years ago I opened my own website and noticed something uncomfortable. Everything on it was correct. The words were clear and the pages loaded quickly and the links all worked. Yet nobody who visited could tell that a person had made it.
 
-I wanted something small that said hello without getting in the way. I did not want a pop up or a chat window or a banner. I wanted something closer to a cat that sleeps in the corner of a shop and looks up when you walk in.
+I wanted something small that said hello without getting in the way. I did not want a pop up or a banner. I wanted something closer to a cat that sleeps in the corner of a shop and looks up when you walk in.
 
 ## What I built
 
-Sprite Buddy is a package you add to a website. It places an animated buddy in the corner of every page. The buddy waves and you can pick it up and drop it somewhere else. When you click it says a line that I wrote for the page you are on.
+Sprite Buddy is a package you add to a website. It places an animated buddy in the corner of every page. The buddy waves and you can pick it up and drop it somewhere else. When you click it, it says a line written for the page you are on.
 
 ![A portfolio website with a small teal buddy in the bottom corner](/img/ex-portfolio.webp)
 
+## Ask it something
+
+The buddy can also answer. A visitor presses the speech bubble under it, types a question and reads the answer in a bubble above its head. You choose where the answers come from. It can be [an AI model](/blog/chat-with-your-buddy-using-gemini) or [a list you wrote](/blog/website-chatbot-without-ai). If you leave the chat off, there is no button for it.
+
+Ctrl and K opens a small search next to the buddy that finds the pages of your site.
+
 ## A buddy is just a picture
 
-The part that surprised people is how simple the buddies are. A buddy is one image that holds a grid of frames, and that image is called a spritesheet. Each row of the grid is a different animation such as idling or waving or jumping. The page shows one frame at a time and moves along the row fast enough that the character looks alive.
+A buddy is one image that holds a grid of frames, and that image is called a spritesheet. Each row of the grid is a different animation such as idling or waving or jumping. The page shows one frame at a time and moves along the row fast enough that the character looks alive.
 
-Because the format is only an image and a short description file you can draw your own buddy. You can also use pets made for Codex without converting them, which I added because I wanted to reuse the ones I already had.
+Because the format is only an image and a short description file you can draw your own buddy. You can also use pets made for Codex without converting them.
 
 ## Why visitors get a say
 

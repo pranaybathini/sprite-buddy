@@ -1,6 +1,13 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const port = 4999;
+
+/** macOS 27 keeps other programs out of Firefox's own data folder, so Firefox gets an empty one or does not start. */
+const firefoxData = path.join(os.tmpdir(), 'sprite-buddy-firefox');
+fs.mkdirSync(firefoxData, { recursive: true });
 
 /** Browser tests run against the built package, so run `npm run build` first. */
 export default defineConfig({
@@ -18,7 +25,13 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
-    { name: 'firefox', use: devices['Desktop Firefox'] },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: { env: { ...process.env, MOZ_APP_DATA: firefoxData } },
+      },
+    },
     { name: 'webkit', use: devices['Desktop Safari'] },
     { name: 'mobile', use: devices['Pixel 7'], grep: /@mobile/ },
   ],

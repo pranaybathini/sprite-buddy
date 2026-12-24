@@ -1,0 +1,6 @@
+{
+  "/": ["Hey, I'm Sora. Headphones on, ready when you are.", "Welcome in. I'll keep the music low."],
+  "/blog/*": ["Good pick. This one is worth the time.", "I'll be right here if you need me."],
+  "*": ["Found something nice? Tell me about it.", "Give me a poke and I'll bounce."],
+  "idle": ["Listening to something good.", "Need a hand? Open my menu."]
+}

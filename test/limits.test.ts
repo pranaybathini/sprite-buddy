@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAX_LIST_PETS, queue, readLimited, withTimeout } from '../src/core/limits';
+import { MAX_LIST_PETS, queue, readLimited, readTextStream, withTimeout } from '../src/core/limits';
 import { loadPet, loadPetList } from '../src/core/load';
 import { matchPath, parseLines } from '../src/core/paths';
 
@@ -28,6 +28,37 @@ describe('readLimited', () => {
 
   it('counts bytes, not characters', async () => {
     await expect(readLimited(stream(['\u20ac'.repeat(50)]), 100)).rejects.toThrow(/too large/);
+  });
+});
+
+describe('readTextStream', () => {
+  const bytes = (...chunks: number[][]) =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          chunks.forEach((chunk) => controller.enqueue(new Uint8Array(chunk)));
+          controller.close();
+        },
+      }),
+    );
+
+  it('stops a reply that never says how big it is', async () => {
+    const seen: string[] = [];
+    await expect(readTextStream(stream(['x'.repeat(600), 'y'.repeat(600)]), (t) => seen.push(t), 1000)).rejects.toThrow(
+      /too large/,
+    );
+  });
+
+  it('keeps a character that arrives split across two chunks', async () => {
+    const seen: string[] = [];
+    // the euro sign is the three bytes e2 82 ac
+    await readTextStream(bytes([0xe2, 0x82], [0xac]), (t) => seen.push(t));
+    expect(seen.join('')).toBe('\u20ac');
+  });
+
+  it('refuses a reply whose size header is too big', async () => {
+    const res = new Response('hi', { headers: { 'content-length': '999999999' } });
+    await expect(readTextStream(res, () => {})).rejects.toThrow(/too large/);
   });
 });
 

@@ -68,7 +68,18 @@ export default async function Page({ params }: { params: Promise<{ page?: string
         </div>
         {key === 'checkout' ? <p className="mt-6 max-w-md text-[#5f5b50]">Nothing to say here. The buddy hides itself on checkout so it never gets in the way of a payment.</p> : <Body page={key} />}
       </main>
-      <SpriteBuddy pets="/pets/index.json" pet="ember" size="L" lines="/examples/onboarding-lines.json" features="talk hide" hideOn="/demo/app/checkout*" />
+      <SpriteBuddy
+        pets="/pets/index.json"
+        pet="ember"
+        size="L"
+        lines="/examples/onboarding-lines.json"
+        features="talk hide search chat"
+        hideOn="/demo/app/checkout*"
+        searchIndex="/examples/app-index.json"
+        chatUrl="/api/chat?about=ledgerly"
+        chatGreeting="Hi! Stuck somewhere? Ask me how Ledgerly works."
+        chatSuggestions={['An invoice is overdue', 'Who can see billing?', 'What is unpaid?']}
+      />
     </div>
   )
 }

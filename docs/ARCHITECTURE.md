@@ -15,17 +15,21 @@ src/cli/        the sprite-buddy command; `templates.ts` holds the files `init` 
 
 `shared.ts` holds what both elements need: the pet list, settings, events, thumbnails, the `features`
 switch and the site's search index. The site owner's data (files and attributes) sits under the visitor's
-own choices, which are kept in `core/own-lines.ts`, `core/own-search.ts` and `core/settings.ts`.
+own choices, which are kept in `core/own-lines.ts`, `core/own-search.ts`, `core/recent.ts` and `core/settings.ts`.
 
 | File | Job |
 |---|---|
 | `buddy.ts` | The companion: lifecycle, rendering and placement |
+| `dock.ts` | The buttons under the companion: their parts, icon slots and words |
 | `gestures.ts` | Dragging, keyboard movement and clicks |
 | `walker.ts` | Wandering |
 | `talker.ts` | When and what the companion says, from the site's, the pet's and the visitor's lines |
 | `bubble.ts` | The comic speech bubble outline, drawn as SVG |
 | `speech.ts` | The per-pet, per-page lines editor in the lab: page search and one row per line |
-| `search.ts` | The page search palette opened from the dock |
+| `search.ts` | The page search palette opened from the dock: box on top, grouped rows, recents, and the "Ask" row that hands the words to the chat |
+| `rest.ts` | Where a floating piece rests next to the buddy: which side, above or below, and how wide. The chat and the search share it |
+| `markdown.ts` | Draws a reply as safe page content (text nodes and a few fixed elements; links only `http` or `https`) |
+| `chat.ts` | The chat window opened from the dock, docked next to the buddy or as a dialog: one reply at a time, drawn by `markdown.ts` (the transport is `core/chat.ts`). It is loaded with `import()` the first time the chat opens, so `core/chat-endpoint.ts` (the address check) stays in the main code |
 | `search-editor.ts` | "Customize search" in the lab |
 | `pages.ts` | Finds the site's pages from its links and an advertised sitemap |
 | `icons.ts` | Lucide icon shapes (ISC) drawn as inline SVG |

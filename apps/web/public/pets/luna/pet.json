@@ -1,0 +1,18 @@
+{
+  "id": "luna",
+  "displayName": "Luna",
+  "description": "A drowsy little witch with long lilac hair and a crooked hat. An original pet drawn for sprite-buddy.",
+  "spriteVersionNumber": 2,
+  "spritesheetPath": "spritesheet.webp",
+  "frameCounts": [
+    6,
+    8,
+    8,
+    4,
+    5,
+    8,
+    6,
+    6,
+    6
+  ]
+}

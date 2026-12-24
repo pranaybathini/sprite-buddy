@@ -10,7 +10,7 @@ const COLS = [
       ['/playground', 'Playground'],
       ['/examples', 'Example sites'],
       ['/lab', 'Settings page'],
-      ['/roadmap', 'What is coming in v2'],
+      ['/roadmap', 'What is new'],
     ],
   },
   {
@@ -18,6 +18,8 @@ const COLS = [
     links: [
       ['/docs/what-is-sprite-buddy', 'What is Sprite Buddy'],
       ['/docs/getting-started', 'Getting started'],
+      ['/docs/chat', 'Chat'],
+      ['/docs/page-search', 'Page search'],
       ['/docs/attributes', 'Attributes and methods'],
       ['/blog', 'Blog'],
     ],
@@ -42,7 +44,7 @@ export function Footer() {
             Sprite Buddy
           </Link>
           <p className="max-w-[38ch] leading-7 text-fg-muted">
-            An animated buddy for any website. A personal project by{' '}
+            An animated buddy for any website that answers questions and finds pages. A personal project by{' '}
             <a href={site.homeUrl} target="_blank" rel="noopener noreferrer" className="link text-fg">
               {site.homeHost}
             </a>
@@ -71,7 +73,7 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-fg-subtle sm:px-6 md:flex-row md:justify-between">
-          <p>Blip and Ember are original to this project and released as CC0. No other buddies are included.</p>
+          <p>Blip and Ember are original to this project and released as CC0. Hana, Sora and Luna are original to this project too and live on this website only.</p>
           <p>Sprite Buddy reads the pet format used by OpenAI&apos;s Codex. It is an independent project and not affiliated with OpenAI.</p>
         </div>
       </div>

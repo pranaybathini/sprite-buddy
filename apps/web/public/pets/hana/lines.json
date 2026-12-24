@@ -1,0 +1,6 @@
+{
+  "/": ["Hi, I'm Hana! Want me to tag along while you look around?", "Welcome! I saved you the best seat."],
+  "/blog/*": ["Ooh, a good one. I'll read over your shoulder.", "Take your time, I'm not going anywhere."],
+  "*": ["Everything here is so interesting!", "Poke me and I'll wave back."],
+  "idle": ["Still here, humming a little tune.", "Open my settings and tell me what to say."]
+}

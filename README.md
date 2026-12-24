@@ -6,19 +6,22 @@
 [![types: included](https://img.shields.io/npm/types/sprite-buddy.svg)](https://www.npmjs.com/package/sprite-buddy)
 [![License: MIT](https://img.shields.io/npm/l/sprite-buddy.svg)](https://github.com/pranaybathini/sprite-buddy/blob/main/LICENSE)
 
-![A sprite buddy in the corner of a page, beside the settings page where visitors pick a pet](https://raw.githubusercontent.com/pranaybathini/sprite-buddy/main/.github/preview.png)
+![A sprite buddy in the corner of a portfolio, answering a question in a speech bubble](https://raw.githubusercontent.com/pranaybathini/sprite-buddy/main/.github/preview.png)
 
-Put an animated sprite buddy on any website. It sits in the corner, can be dragged around, talks if
-you give it lines, and comes with a settings page where each visitor picks a pet or adds their own.
+Put an animated sprite buddy on any website. It sits in the corner, answers questions in speech
+bubbles, finds pages with Ctrl or Cmd and K, and says a line about the page you are on. The answers
+come from an AI model you connect or from a list you write.
 
 The live site with docs and a demo is at [spritebuddy.pranaybathini.com](https://spritebuddy.pranaybathini.com).
 
 - **One command** sets up Next.js, Astro, Vite or plain HTML
+- **Chat, if you want it**: `npx sprite-buddy chat` writes the function for Claude, Gemini, OpenAI or the AI SDK, and your key stays on your server
+- **Page search** built from your own links, with a row that hands the question to the chat
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
 - **Works with Codex pets**: drop in a pet made for [Codex](#pet-format) (spritesheet versions 1 and 2) and it runs on your site, no conversion needed
-- No runtime dependencies, about 30 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
-- Private by design: visitor choices and uploaded pets stay in their browser
+- No runtime dependencies, about 41 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
+- Private by default: visitor choices and uploaded pets stay in their browser, and only the optional chat sends anything
 
 ## Quick start
 
@@ -31,10 +34,19 @@ npx sprite-buddy init
 layout after showing you the lines and asking. It never overwrites a file, and `--dry-run` shows
 what it would do.
 
+### Let it chat
+
+```sh
+npx sprite-buddy chat --provider google   # or openai, ai-sdk, anthropic (the default)
+```
+
+It writes the function and prints which package and variables it needs. Then add
+`chat-url="/api/chat"` to the buddy. More under [Chat](#chat).
+
 ### Just a script tag
 
 ```html
-<script type="module" src="https://unpkg.com/sprite-buddy@0.1.1/dist/browser.js"></script>
+<script type="module" src="https://unpkg.com/sprite-buddy@0.2.0/dist/browser.js"></script>
 <sprite-buddy></sprite-buddy>
 ```
 
@@ -73,12 +85,14 @@ In Vue, tell the compiler that `sprite-buddy` and `buddy-lab` are custom element
 
 | Use it for | How |
 |---|---|
+| **Answers to the same questions every day** | `chat-url` points at a function with a model, or at [a list of answers you wrote](https://spritebuddy.pranaybathini.com/blog/website-chatbot-without-ai) |
+| **Help inside a product** | search and chat together: the search ends with "Ask Blip about …" when no page fits |
 | **Personality on a portfolio or blog** | `npx sprite-buddy init`, then give it a `lines` file with a remark per page |
 | **A docs-site helper** | `<sprite-buddy features="search">` is a Ctrl or Cmd and K page search built from your links, a `sitemap` or a `search-index` |
 | **Onboarding tips in a product** | per-page lines such as `/billing` say "Invoices are here" (`features="talk"`, `hide-on="/checkout*"`) |
 | **A brand mascot** | draw your own Codex pet, then match it with `--buddy-*` properties and CSS parts |
 | **A site visitors can make their own** | link to `<buddy-lab>`: visitors upload a pet, edit what it says and rename search results, all in their browser |
-| **Strict-CSP and privacy-minded sites** | no dependencies, no server, no inline styles, nothing leaves the browser |
+| **Strict-CSP and privacy-minded sites** | no dependencies, no inline styles, and without a `chat-url` nothing leaves the browser |
 | **React, Next.js, Vite, Astro or plain HTML** | `init` sets each one up; React gets server-safe wrappers |
 | **Games, kids' and education sites** | animated states (idle, running, waving and more) and `buddy.say()` for your own events |
 | **A command palette with no mascot chatter** | `features="search"` keeps only the search |
@@ -94,7 +108,7 @@ npx sprite-buddy inspect ~/.codex/pets/<name>  # check a folder without copying
 ```
 
 Install `sharp` (`npm install -D sharp`) and `add` also shrinks the sheet and records the frame
-counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `--dry-run`.
+counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `--yes`, `--dry-run`.
 
 ## `<sprite-buddy>`
 
@@ -108,12 +122,17 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `sitemap` | A sitemap whose pages are offered in the page search and the speech editor. A `<link rel="sitemap">` is used too | none |
 | `search-index` | URL of a JSON list of search results `{ path, title, hint }` made by your server or build (see Page search) | none |
 | `features` | What to offer at all, as a list of names (see [Choose what visitors get](#choose-what-visitors-get)). Left out, everything is on | all |
+| `chat-url` | Address of your chat function. Without it there is no chat | none |
+| `chat-greeting` | What the buddy says first in the chat, up to 140 characters | a short hello |
+| `chat-suggestions` | Up to four short questions separated by `\|`, shown as buttons | none |
+| `chat-view` | Where the chat starts: `docked` or `dialog` | `docked` |
 | `lab-url` | Link to your settings page, shown in the menu | none |
+| `search-label`, `chat-label`, `settings-label`, `lab-label` | Your words for a dock button: its tooltip and accessible name, up to 40 characters (see [Theming](#theming)) | `Search`, `Chat`, `Settings`, `Pet Lab` |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
 | `theme` | `light` or `dark` | follows the page: a `dark` class or `data-theme` on `<html>`, its `color-scheme`, or its background colour |
 
-A visitor's own choices override `pet`, `size` and `wander`.
+A visitor's own choices override `pet`, `size`, `wander` and `chat-view`.
 
 **Methods:** `play(state, ms?)`, `say(text, ms?)`, `hide()`, `show()`.
 
@@ -154,7 +173,7 @@ Layers are applied from your site to the visitor, and the later one wins for the
 file you serve is only data, so you can generate it from a CMS or at build time in any language.
 `features` is a site decision: a part you leave out has no buttons, shortcut or settings, and a value the
 visitor saved earlier for it is ignored. The visitor's own switches only choose among what you offer. Give
-`<buddy-lab>` the same `features`, `lines`, `sitemap` and `search-index` as your buddy.
+`<buddy-lab>` the same `features`, `lines`, `sitemap`, `search-index` and `chat-url` as your buddy.
 
 ### Choose what visitors get
 
@@ -163,6 +182,7 @@ visitor saved earlier for it is ignored. The visitor's own switches only choose 
 | Name | What it gives the visitor |
 |---|---|
 | `search` | The Ctrl or Cmd and K page search, its dock button and its switch |
+| `chat` | The chat button and its switch (needs `chat-url`) |
 | `talk` | Speech bubbles, the speech editor in the lab and its switch |
 | `pets` | Choosing a pet: the picker in the menu and in the lab |
 | `upload` | Adding their own pet in the lab (needs `pets`) |
@@ -224,7 +244,7 @@ is sent anywhere. If you need those, serve the files above from your own backend
 
 ### Page search
 
-Under the buddy there is a small dock with up to three buttons: search, settings, and a paw that opens the
+Under the buddy there is a small dock with up to four buttons: search, chat (with `chat-url`), settings, and a paw that opens the
 lab (all settings) when `lab-url` is set. Settings opens one menu with the pet picker, size and switches. Search (or Ctrl+K,
 Cmd+K on a Mac) opens a box that finds the site's pages from its links, and from a sitemap if the page
 names one. Choosing a result goes to that path. Your own list goes in a JSON file named by `search-index`, either a list or `{ "entries": [...] }` of
@@ -242,6 +262,69 @@ buddy.addEventListener('buddy-navigate', (e) => {
 Visitors can add their own results or rename a page in `<buddy-lab>` under "Customize search", and
 switch the search off with "Page search". If your site already uses Ctrl+K for its own search, turn it
 off for your visitors by leaving the setting off in the lab, or style your own shortcut differently.
+
+### Chat
+
+Set `chat-url` (`chatUrl` in React) and the dock gets a chat button. The buddy sends the conversation to
+that address and shows the reply as it arrives. The package never calls a model and never sees a key:
+your own endpoint does that.
+
+```html
+<sprite-buddy chat-url="/api/chat"></sprite-buddy>
+```
+
+`sprite-buddy chat` writes the endpoint for a plain site, Vite or Next.js (app router) on Vercel. It uses
+the SDK of the provider you pick, so you bring your own token and your own model:
+
+```sh
+npx sprite-buddy chat                       # Claude, with @anthropic-ai/sdk (the default)
+npx sprite-buddy chat --provider openai     # OpenAI, with openai (also any OpenAI compatible service)
+npx sprite-buddy chat --provider google     # Gemini, with @google/genai
+npx sprite-buddy chat --provider ai-sdk     # any model, with the Vercel AI SDK and its gateway
+```
+
+The command prints what is left to do: install that SDK in your project (`npm install openai`, for
+example), then set its API key, `CHAT_MODEL` (the model to use; Claude has a default) and
+`CHAT_ALLOWED_ORIGINS` (the sites allowed to chat, comma separated) in your host's environment settings.
+For Gemini, `gemini-3.5-flash-lite` is a good start and has a free tier. On the free tier Google may use
+prompts and replies to improve its products, so visitors' messages could be used; a paid key does not do
+this. sprite-buddy itself depends on none of these SDKs. The part that talks to the model is one short `reply`
+function at the top of the file, so you can change provider later, or swap in any other SDK, by editing
+it: it only has to yield the answer piece by piece, and hand the SDK the `signal` that stops it when the
+visitor leaves or after 60 seconds. On Vercel that signal needs a line in `vercel.json`, which the command
+prints. The origin check, the size limits and the rate limit
+around it stay as they are. Edit `SYSTEM_PROMPT` in the file to give your buddy its personality. Turn on
+your host's rate limiting as well (on Vercel: Firewall, Rate Limiting): the function's own limit is best
+effort, because a public endpoint spends your money.
+
+The chat speaks in the buddy's own speech bubbles. The buddy waves, a bubble greets the visitor, and each
+answer is a bubble with its tail on the buddy; the visitor's words are small pills, older messages fold into
+an "earlier" button, and a pill-shaped box opens beside the buddy. The page stays usable behind it and
+ordinary speech bubbles stay quiet while it is open. Send turns into Stop during an answer, and a failed
+answer offers Try again. Two round buttons on the outline of the top bubble expand the conversation into a
+dialog, which the visitor's browser remembers, or close it. Escape closes it too. A site can pick
+the starting view with `chat-view="dialog"` (`chatView="dialog"` in React); the visitor's own choice wins.
+`chat-greeting` sets the first words and `chat-suggestions="Projects|Writing"` adds up to four tap-to-ask
+buttons. When chat is on, the page search ends with an "Ask <name> about <query>" row that opens the chat
+with that question; nothing is sent until it is chosen.
+
+Any server can answer instead. The contract is small:
+
+- The page sends `POST` with `{"messages":[{"role":"user","content":"hi"}]}` as JSON (at most 20 messages of
+  2,000 characters, roles `user` and `assistant` only).
+- Answer `200` with the reply as streamed `text/plain`, at most 32 KB and within 60 seconds. Any other
+  status shows the visitor a plain apology.
+- The system prompt belongs to the endpoint. Check the `Origin` header and keep the key on the server.
+
+Good to know:
+
+- **Static hosts.** GitHub Pages and plain HTML hosting have no functions. Deploy the endpoint somewhere
+  else (a small Vercel project works) and point `chat-url` at it.
+- **CORS.** An endpoint on another site must answer the preflight and send `Access-Control-Allow-Origin` for
+  your site, never `*`. The generated function does both for the sites in `CHAT_ALLOWED_ORIGINS`.
+- **Content Security Policy.** Allow the endpoint in `connect-src`, for example `connect-src 'self' https://chat.example.com`.
+- `chat-url` must be `https:` or a path on your site. `http://localhost` works while developing.
+- Visitors can switch chat off in the menu. Leave `chat` out of `features` to remove it for everyone.
 
 ### Speech lines
 
@@ -277,8 +360,9 @@ key wins. `idle` lines appear now and then while someone stays on a page.
 
 A preview of every animation, a pet picker, upload (drop a spritesheet, optionally with its
 `pet.json`), rename and remove, behaviour settings, an editor for what each pet says on each page, and a
-list of keyboard shortcuts. It accepts `pets`, `pet`, `size`, `wander`,
-`lines` and `theme`; give it the same values as your buddy. It has no page title, so add your own heading.
+list of keyboard shortcuts. It accepts `pets`, `pet`, `size`, `wander`, `lines`, `theme`, `features`,
+`sitemap`, `search-index` and `chat-url`; give it the same values as your buddy. Without the `chat-url` it
+has no Chat switch. It has no page title, so add your own heading.
 
 ## Theming
 
@@ -301,8 +385,26 @@ sprite-buddy { --buddy-offset: 24px; --buddy-z: 50; }
 ```
 
 Setting a colour pins it in both light and dark, so scope dark values under your own dark selector.
-For deeper changes use `::part()`: `pet`, `sprite`, `bubble`, `panel`, `tool`, `back` on the buddy,
-and `stage`, `pets`, `picker`, `upload`, `settings` on the lab.
+For deeper changes use `::part()`: `buddy`, `pet`, `sprite`, `bubble`, `dock`, `tool`, `panel`, `search`,
+`chat`, `back` on the buddy, and `stage`, `pets`, `picker`, `upload`, `settings`, `speech`, `search`,
+`shortcuts` on the lab.
+
+`tool` is every button in the dock; `tool-search`, `tool-chat`, `tool-settings` and `tool-lab` are one each.
+Give a button your own icon with a child in the slot `icon-search`, `icon-chat`, `icon-settings` or
+`icon-lab`, and your own words with the `*-label` attributes:
+
+```html
+<style>
+  sprite-buddy::part(tool-chat) { background: #0f766e; color: #fff; }
+  sprite-buddy:not(:defined) { display: none; } /* no loose icon while the script loads */
+</style>
+<sprite-buddy chat-url="/api/chat" chat-label="Ask us">
+  <svg slot="icon-chat" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9" /></svg>
+</sprite-buddy>
+```
+
+An icon is an `<svg>` or `<img>`, drawn 16 pixels wide unless your CSS says otherwise. In React, pass it as a
+child of `<SpriteBuddy>` and use `searchLabel`, `chatLabel`, `settingsLabel` and `labLabel`.
 
 ## Without the elements
 

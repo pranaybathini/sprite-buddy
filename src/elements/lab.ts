@@ -1,9 +1,11 @@
 import { followPageScheme } from './scheme';
+import { chatEndpoint } from '../core/chat-endpoint';
 import { MAX_PETS } from '../core/custom';
 import { fetchLines, mergeLines } from '../core/lines';
 import { onOwnLines } from '../core/own-lines';
 import type { Lines } from '../core/paths';
 import { PetPlayer } from '../core/player';
+import { forgetSearches } from '../core/recent';
 import { onSettings, resetSettings, saveSettings, type Settings } from '../core/settings';
 import { PET_STATES, type Pet, type PetState } from '../core/types';
 import type { CatalogItem } from '../core/catalog';
@@ -50,8 +52,13 @@ const SHORTCUTS: [keys: string[], what: string, feature?: string][] = [
   [['Tab'], 'Focus it, then:'],
   [['Arrow keys'], 'Move it a little (hold Shift for a lot)'],
   [['Home'], 'Back to the corner'],
-  [['Esc'], 'Close the menu or a speech bubble'],
+  [['Esc'], 'Close the menu, the search, the chat or a speech bubble'],
 ];
+
+function startOver() {
+  resetSettings();
+  forgetSearches();
+}
 
 /**
  * <buddy-lab> a settings page for the visitor: pick a pet, preview its animations, add one of
@@ -61,7 +68,7 @@ const SHORTCUTS: [keys: string[], what: string, feature?: string][] = [
  * Events: buddy-change, buddy-error.
  */
 export class BuddyLabElement extends BuddyBase {
-  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines', 'features'];
+  static observedAttributes = ['pets', 'pet', 'size', 'wander', 'lines', 'features', 'chat-url'];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
   private abort?: AbortController;
@@ -304,7 +311,7 @@ export class BuddyLabElement extends BuddyBase {
   private renderPrefs(settings: Settings) {
     const { prefs } = this.parts!;
     const focused = (this.root.activeElement as HTMLElement | null)?.dataset.key;
-    const behaviour = (key: 'wander' | 'look' | 'talk' | 'search', label: string, symbol: IconName) =>
+    const behaviour = (key: 'wander' | 'look' | 'talk' | 'search' | 'chat', label: string, symbol: IconName) =>
       toggle(key, label, settings[key], () => saveSettings({ [key]: !settings[key] }), symbol);
     prefs.replaceChildren(
       ...[
@@ -322,6 +329,9 @@ export class BuddyLabElement extends BuddyBase {
         this.feature('look') && behaviour('look', 'Watch the cursor', 'mousePointer2'),
         this.feature('talk') && behaviour('talk', 'Speech bubbles', 'messageCircle'),
         this.feature('search') && behaviour('search', 'Page search', 'search'),
+        this.feature('chat') &&
+          chatEndpoint(this.getAttribute('chat-url'), location.origin) &&
+          behaviour('chat', 'Chat', 'messageCircle'),
         ...extraRows('size'),
         h(
           'div',
@@ -336,7 +346,7 @@ export class BuddyLabElement extends BuddyBase {
               `${ALT_LABEL} H`,
               settings.away ? 'eye' : 'eyeOff',
             ),
-          action('reset', 'Reset settings', () => resetSettings(), undefined, 'undo2'),
+          action('reset', 'Reset settings', startOver, undefined, 'undo2'),
         ),
       ].flatMap((row) => (row ? [row] : [])),
     );

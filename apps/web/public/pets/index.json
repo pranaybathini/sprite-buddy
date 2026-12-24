@@ -1,6 +1,34 @@
 {
   "pets": [
-    { "id": "blip", "name": "Blip", "path": "blip/", "lines": "blip/lines.json" },
-    { "id": "ember", "name": "Ember", "path": "ember/", "lines": "ember/lines.json" }
+    {
+      "id": "blip",
+      "name": "Blip",
+      "path": "blip/",
+      "lines": "blip/lines.json"
+    },
+    {
+      "id": "ember",
+      "name": "Ember",
+      "path": "ember/",
+      "lines": "ember/lines.json"
+    },
+    {
+      "id": "hana",
+      "name": "Hana",
+      "path": "hana/",
+      "lines": "hana/lines.json"
+    },
+    {
+      "id": "sora",
+      "name": "Sora",
+      "path": "sora/",
+      "lines": "sora/lines.json"
+    },
+    {
+      "id": "luna",
+      "name": "Luna",
+      "path": "luna/",
+      "lines": "luna/lines.json"
+    }
   ]
 }

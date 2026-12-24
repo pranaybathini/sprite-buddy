@@ -13,6 +13,13 @@ export function isTyping(event: Event) {
   return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 }
 
+/** True when a key belongs to the page and not to `own`: the visitor is typing in it or has one of its dialogs open. */
+export function isForPage(event: Event, own: Element) {
+  const path = event.composedPath();
+  if (path.includes(own)) return false;
+  return isTyping(event) || path.some((node) => node instanceof HTMLDialogElement && node.open);
+}
+
 /** `home` for Alt+C, `toggle` for Alt+H. The physical key is used because Option types another character on a Mac. */
 export function shortcutFor(event: KeyboardEvent): 'home' | 'toggle' | null {
   if (!event.altKey || event.metaKey || event.ctrlKey || isTyping(event)) return null;

@@ -1,12 +1,12 @@
 ---
 title: What stays in the visitor's browser
-description: Sprite Buddy has no server, so every choice stays local. Here is what that gives you and how to add settings of your own.
+description: Every choice a visitor makes stays on their device. Here is where it is kept, what the optional chat sends and how to add settings of your own.
 date: 2026-12-13
 order: 6
 cover: /img/lab.webp
 ---
 
-I did not want adding a buddy to a website to mean adding a paragraph to a privacy policy. So I decided early that Sprite Buddy would never need a server of its own.
+Sprite Buddy has no server and no accounts. What a visitor changes is kept on their own device, and this post explains where.
 
 ## Where a choice lives
 
@@ -16,9 +16,13 @@ When a visitor picks a different buddy or makes it bigger the choice is written 
 
 That also covers buddies they upload. The picture is stored on their device and it stays there until they clear their browser data.
 
+## The one exception
+
+The chat is optional and off until you give it an address. When a visitor uses it, the conversation goes to the function you run, and from there to your model provider if you use one. Mention that in your privacy notice.
+
 ## What it means for you
 
-The package has no runtime dependencies and no accounts. It runs under a strict content security policy with one small allowance. Buddies that visitors upload are shown from `blob:` addresses, so a strict policy needs `img-src blob:`.
+The package has no runtime dependencies. It runs under a strict content security policy with one small allowance. Buddies that visitors upload are shown from `blob:` addresses, so a strict policy needs `img-src blob:`.
 
 ## You choose what exists
 

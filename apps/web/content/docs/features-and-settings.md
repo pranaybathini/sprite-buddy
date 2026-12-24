@@ -15,6 +15,7 @@ The `features` attribute is a list of names. Leave it out and everything is on. 
 |---|---|
 | `search` | The Ctrl or Cmd and K page search and its dock button |
 | `talk` | Speech bubbles and the speech editor in the lab |
+| `chat` | The chat button and the Chat switch (only with a `chat-url`, see [Chat](/docs/chat)) |
 | `pets` | Choosing a buddy in the menu and in the lab |
 | `upload` | Adding their own buddy in the lab (needs `pets`) |
 | `size` | The S and M and L buttons |

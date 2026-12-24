@@ -17,6 +17,7 @@ A companion that only works with a mouse leaves some visitors out. Sprite Buddy 
 | Alt and H (Option and H on a Mac) | Hide the buddy or bring it back |
 | Alt and C | Send the buddy to its corner from anywhere on the page |
 | Ctrl and K (Cmd and K on a Mac) | Open the page search |
+| Escape | Close the menu, the page search or the chat |
 
 A full list is shown on the settings page under shortcuts, unless you turned that feature off.
 

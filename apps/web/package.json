@@ -6,7 +6,8 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/lib/*.test.mjs\""
   },
   "dependencies": {
     "gray-matter": "^4.0.3",
@@ -18,7 +19,7 @@
     "react-markdown": "^10.1.0",
     "rehype-highlight": "^7.0.2",
     "remark-gfm": "^4.0.1",
-    "sprite-buddy": "^0.1.1"
+    "sprite-buddy": "file:vendor/sprite-buddy-0.2.0.tgz"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

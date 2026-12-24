@@ -44,7 +44,16 @@ export default function Page() {
           <p className="text-3xl">Say hello at <span className="underline decoration-[#d9a441] decoration-2 underline-offset-4">ada@example.com</span></p>
         </section>
       </main>
-      <SpriteBuddy pets="/pets/index.json" pet="blip" size="L" lines="/examples/portfolio-lines.json" features="talk size" />
+      <SpriteBuddy
+        pets="/pets/index.json"
+        pet="blip"
+        size="L"
+        lines="/examples/portfolio-lines.json"
+        features="talk size chat"
+        chatUrl="/api/chat?about=ada"
+        chatGreeting="Hi! I look after Ada's site. What would you like to know?"
+        chatSuggestions={['What has Ada built?', 'Where is she based?', 'How do I reach her?']}
+      />
     </div>
   )
 }

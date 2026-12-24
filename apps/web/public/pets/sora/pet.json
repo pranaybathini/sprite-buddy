@@ -1,0 +1,18 @@
+{
+  "id": "sora",
+  "displayName": "Sora",
+  "description": "An energetic boy with spiky blue hair, headphones and a yellow hoodie. An original pet drawn for sprite-buddy.",
+  "spriteVersionNumber": 2,
+  "spritesheetPath": "spritesheet.webp",
+  "frameCounts": [
+    6,
+    8,
+    8,
+    4,
+    5,
+    8,
+    6,
+    6,
+    6
+  ]
+}
