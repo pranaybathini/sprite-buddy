@@ -1,6 +1,6 @@
 # AI chat for the buddy (design)
 
-Status: draft, waiting for approval. Nothing is built yet.
+Status: built for 0.2.0. Kept as a record of the first plan; `docs/ARCHITECTURE.md` and the README describe what shipped.
 
 ## Intent
 
