@@ -4,6 +4,3 @@ next-env.d.ts
 *.tsbuildinfo
 .vercel
 .env*
-
-# the 0.2.0 build this site runs until npm has it
-!vendor/*.tgz
