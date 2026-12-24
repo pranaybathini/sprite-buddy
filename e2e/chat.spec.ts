@@ -372,57 +372,61 @@ for (const view of VIEWPORTS) {
       const tools = await rectOf(page, '.utility .tools');
       expect(inView(tools)).toBe(true);
       await expect(buddy(page).locator('.utility .earlier')).toBeHidden();
-      // the row rests right on the messages, however short the conversation is
-      const gap = async () => {
-        const row = await rectOf(page, '.utility');
-        const feed = await rectOf(page, '.feed');
-        return row.y < feed.y ? feed.y - (row.y + row.height) : row.y - (feed.y + feed.height);
+      // the buttons sit on the outline of the bubble furthest from the buddy, and never on words or chips
+      const onOutline = async () => {
+        const button = await rectOf(page, '.utility .tools .close');
+        const bubble = await rectOf(page, '.feed > :first-child');
+        const below = await buddy(page).locator('.stack.below').count();
+        const edge = below ? bubble.y + bubble.height : bubble.y;
+        expect(button.y).toBeLessThan(edge - 4);
+        expect(button.y + button.height).toBeGreaterThan(edge + 4);
+        expect(button.x).toBeGreaterThanOrEqual(bubble.x);
+        expect(button.x + button.width).toBeLessThanOrEqual(bubble.x + bubble.width);
       };
-      const slack = () =>
-        buddy(page)
-          .locator('.feed')
-          .evaluate((el) => {
-            const boxes = [...el.children].map((c) => c.getBoundingClientRect());
-            const outer = el.getBoundingClientRect();
-            return el.getRootNode() instanceof ShadowRoot && el.closest('.below')
-              ? outer.bottom - Math.max(...boxes.map((b) => b.bottom))
-              : Math.min(...boxes.map((b) => b.top)) - outer.top;
-          });
-      expect(await gap()).toBeLessThanOrEqual(8);
-      expect(await slack()).toBeLessThanOrEqual(4);
+      const clearOfWords = async () => {
+        const row = await rectOf(page, '.utility .tools');
+        for (const piece of await buddy(page).locator('.feed .words, .feed .chip, .feed .pill').all()) {
+          const box = await piece.boundingBox();
+          if (box) expect(overlap(row, box)).toBe(false);
+        }
+      };
+      await onOutline();
+      await clearOfWords();
       for (const word of ['one', 'two', 'three', 'four']) {
         await say(page, word);
         await expect(reply(page)).toHaveText('A reply');
       }
-      // the same row, still on the messages, with a history indicator beside it
+      // still on the outline, with a history indicator beside them
       const after = await rectOf(page, '.utility .tools');
       expect(after.x).toBe(tools.x);
       expect(inView(after)).toBe(true);
-      expect(await gap()).toBeLessThanOrEqual(8);
+      await onOutline();
+      await clearOfWords();
       const earlier = await rectOf(page, '.utility .earlier');
-      expect(earlier.x + earlier.width).toBeLessThanOrEqual(after.x);
+      // on the far side of the row, which is mirrored when the buddy is on the left
+      if (corner.x) expect(earlier.x + earlier.width).toBeLessThanOrEqual(after.x);
+      else expect(earlier.x).toBeGreaterThanOrEqual(after.x + after.width);
       expect(inView(earlier)).toBe(true);
 
-      // and they never sit on a message, the composer or the buddy
+      // and they never sit on the composer or the buddy
       const sprite = (await pet(page).boundingBox())!;
       const composer = await rectOf(page, '.composer');
       expect(overlap(after, composer)).toBe(false);
       expect(overlap(after, sprite)).toBe(false);
-      const bubbles = buddy(page).locator('.feed > *');
-      for (let i = 0; i < (await bubbles.count()); i++) {
-        const b = await bubbles.nth(i).boundingBox();
-        if (b && b.height) expect(overlap(after, b)).toBe(false);
-      }
       expect(after.width).toBeGreaterThanOrEqual(60);
       const hit = await buddy(page).locator('.utility .tools .iconbtn').first().boundingBox();
       expect(hit!.width).toBeGreaterThanOrEqual(28);
 
-      // opening the history keeps them on top of it and on the screen
+      // opening the history keeps them on the screen and off the words, even when it is long enough to scroll
       await buddy(page).locator('.utility .earlier').click();
       const opened = await rectOf(page, '.utility .tools');
       expect(opened.x).toBe(tools.x);
       expect(inView(opened)).toBe(true);
-      expect(await gap()).toBeLessThanOrEqual(8);
+      const scrolls = await buddy(page)
+        .locator('.feed')
+        .evaluate((el) => el.scrollHeight - el.clientHeight > 1);
+      if (scrolls) expect(overlap(opened, await rectOf(page, '.feed'))).toBe(false);
+      else await clearOfWords();
       expect(inView(composer)).toBe(true);
     });
 

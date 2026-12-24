@@ -250,9 +250,20 @@ export function chatPanel({
     if (nodes.length !== feed.children.length || nodes.some((n, i) => n !== feed.children[i])) {
       feed.replaceChildren(...nodes);
     }
+    perch();
     // keep up with the newest message, unless the visitor has scrolled up to read
     if (following && !stack.classList.contains('below')) feed.scrollTop = feed.scrollHeight;
     if (current === 'docked') for (const e of visible) bubbles.get(e)?.bubble?.start();
+  }
+
+  /**
+   * Sits the controls on the outline of the bubble at the far end. When the messages scroll there is no
+   * outline in view, so the controls stay off them and never cover words.
+   */
+  function perch() {
+    stack.classList.toggle('perched', !!feed.firstElementChild?.classList.contains('bubble'));
+    // only a full stack scrolls; Safari counts an outline that is about to be redrawn in a list's scroll height
+    if (stack.offsetHeight >= parseFloat(stack.style.maxHeight)) stack.classList.remove('perched');
   }
 
   const nearBottom = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -487,6 +498,7 @@ export function chatPanel({
           bottom: `${middle}px`,
         },
       );
+      perch();
     },
     /** Stops a reply that is still arriving. Nothing is written to the window after this. */
     destroy() {
