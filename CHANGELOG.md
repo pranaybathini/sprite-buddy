@@ -1,76 +1,73 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-24)
 
-- A redesigned chat and search. The chat keeps the comic speech bubbles: an ink outline and a pointed tail to
-  the buddy, in a shape that suits the moment (a thought cloud with three floating dots while it thinks, a burst
-  for a short exclamation, a jagged one for an error, a round one otherwise). The composer sits beside the
-  buddy, the buddy's replies are drawn as Markdown (paragraphs, lists, code blocks with a copy button, bold,
-  italic, links that can only be `http` or `https`), and the expand and close buttons are two round, ink-outlined buttons
-  sitting on the outline of the top bubble, with the "earlier" button on the other side, and they step off it
-  when the messages scroll, so they never cover words. Older messages are quieter and fold into
-  an "earlier" button; asking something new folds them again. The buddy waits while you type, works while it
-  thinks, jumps for an answer and is sorry for an error.
-- The expanded chat is centred in the window whatever the buddy is doing, keeps its scroll position and draft
-  when you switch views, and the search lists a page once, under Recent or Suggested but not both, with a lighter
-  border and a buddy that no longer covers its results.
-- The page search stays on the screen in a short window, such as a phone on its side or a page zoomed to 200%.
-  With no room above or below the buddy it opens at the top, in front of it.
-- The compact chat stays on the screen wherever the buddy is, on small phones and in short windows too. With no
-  room beside the buddy, the box to write in goes under it, where the dock was.
-- The compact chat keeps showing the newest words when the buddy is near the top, and is where you left it
-  after a look at the expanded chat.
-- On a right-to-left page the bubbles stay at the buddy, and each message reads in the direction of its own
-  language.
-- Your own words in the expanded chat use `--buddy-on-accent`, so they stay readable on a light accent colour.
-- On touch screens the boxes of the chat and the search have 16px letters, so an iPhone does not zoom the page
-  when one gets the focus.
-- Escape now closes the chat and the search wherever the focus is. Before, it only worked while the cursor was
-  in the box, so it did nothing after a click on the page.
-- The page search has its box at the top, compact rows with a highlighted match, no raw paths unless a result
-  has its own hint, a "Suggested" group before you type and a "Recent" group of what you searched for lately
-  (kept only in the visitor's browser, at most 5). The buddy looks through its magnifier while it is open, with
-  the panel tucked behind its head. "Ask <name> about …" sends a sentence as written and a topic as "Tell me
-  about …". Nothing in the buddy is specific to one character.
-- The function `sprite-buddy chat` writes now asks the model for short, plain answers with no emoji, acted-out
-  actions or filler. It is the owner's file, so it can be changed.
-- Chat: give `<sprite-buddy>` a `chat-url` (`chatUrl` in React) and a chat button joins the dock. The buddy
-  sends the conversation to your endpoint and shows the streamed reply as plain text. Your API key stays on
-  your server, and the package calls no model itself.
-- `sprite-buddy chat` writes the endpoint for you: `api/chat.ts` for plain sites and Vite, `app/api/chat/route.ts`
-  for the Next.js app router. `--provider` picks the SDK it uses: `anthropic` (default), `openai`, `google`
-  or `ai-sdk`. You install that SDK and set your own key and model; sprite-buddy depends on none of them.
-  The function checks the `Origin`, caps message and reply sizes, ignores any system prompt sent by the
-  page and rate limits per visitor on a best effort basis. It ends the call to the model when the visitor
-  leaves or after 60 seconds; on Vercel that needs a line in `vercel.json`, which the command prints. For
-  other hosts or SDKs the README describes the few lines the endpoint has to speak. For Gemini it suggests
-  `gemini-3.5-flash-lite` and warns that the free tier may train on prompts.
-- The chat rests above the buddy by default and leaves the page usable. A button in its header opens it as
-  a dialog instead, and the visitor's choice is remembered; `chat-view="docked"` or `"dialog"` sets the
-  starting view. On a narrow screen it becomes a sheet along the bottom.
-- New `chat` feature name and a "Chat" switch in the settings menu and the lab (the lab shows it when it has
-  a `chat-url` too). Visitors can switch chat off; sites can leave it out of `features`.
-- The chat now speaks in the buddy's own speech bubbles. A reply is a bubble with its tail on the buddy, the
-  visitor's words are small pills, older ones quieten and shrink, and a thought bubble shows while an answer is
-  on its way. A compact composer takes the dock's place, the send button turns into Stop while an answer is
-  coming, and a failed answer offers Try again. The pet waves when the chat opens, waits while thinking, jumps
-  for an answer and looks sorry when one fails. The expanded dialog is still there and keeps the conversation
-  and anything half typed.
-- New `chat-greeting` and `chat-suggestions` attributes (`chatGreeting` and `chatSuggestions` in React): what the
-  buddy says first, and up to four short questions (separated by `|`) shown as buttons under it.
-- The page search now opens as a small floating panel above the buddy, with the box nearest it and no dimmed
-  page, instead of a box in the middle of the screen. It follows the buddy when it is dragged and opens below
-  it when the buddy is near the top.
-- When chat is on, the search ends with an "Ask <name> about <what you typed>" row. Choosing it opens the chat
-  and asks "Tell me about <query>". Nothing is sent to the chat service until that row is chosen.
-- Speech bubbles can now be drawn with a steady outline, no tail, a chosen shape and without a dismiss button.
-  The existing wobbling bubbles are unchanged.
-- With a bundler the chat code is its own chunk, fetched the first time a visitor opens the chat, so a site
-  without chat does not download it. The single `browser.js` file for a script tag has to stay one file and
-  grows by about 7 KB (2.3 KB gzipped). If you copied it into your site with `init`, delete the copy and run
-  `init` again to get chat.
-- The `Settings` type has two new fields, `chat` and `chatView`. Code that builds a whole `Settings` object by
-  hand needs to add them.
+The buddy can now chat, if you connect it to a model of your own, the page search has a new design, and the
+buttons under the buddy can be made your own. A site that sets no `chat-url` gets no chat button and sends
+nothing. Pets, speech lines, attributes and the choices visitors saved with 0.1.1 keep working.
+
+Chat (optional):
+
+- Give `<sprite-buddy>` a `chat-url` and a chat button joins the dock. The buddy sends the conversation to that
+  address and shows the reply as it arrives. The package calls no model itself and never sees a key. The address
+  must be `https:`, or a path on your site; plain `http:` to another host works only for localhost.
+- `sprite-buddy chat` writes the endpoint: `api/chat.ts` for plain and Vite sites, `app/api/chat/route.ts` (or
+  `route.js`) for the Next.js app router. `--provider` picks the SDK: `anthropic` (default), `openai`, `google` or
+  `ai-sdk`. You install that SDK and set your key and model; sprite-buddy depends on none of them. The function
+  answers only the origins you list, caps requests and replies, ignores a system prompt sent by the page, limits
+  each visitor on a best effort basis, and stops the model when the visitor leaves or after a minute. For other
+  hosts the README describes what an endpoint has to answer.
+- The chat speaks in the buddy's comic speech bubbles above the buddy, with the message box beside it, and the
+  page stays usable. Two round buttons on the outline of the top bubble expand it into a dialog in the middle of
+  the window, which is remembered, or close it. Older messages fold into an "earlier" button. An answer can be
+  stopped, one that breaks off keeps the words that arrived, and a failed one offers Try again.
+- It stays on the screen wherever the buddy is, on small phones and in short windows too. With no room beside the
+  buddy, the message box goes under it. On a right-to-left page the bubbles stay at the buddy, and each message
+  reads in the direction of its own language.
+- Replies are drawn as Markdown: paragraphs, lists, code blocks with a copy button, bold, italic, and links that
+  can only be `http` or `https`. Nothing in a reply can become markup, and a link whose words name another site
+  shows where it really leads.
+- `chat-greeting` sets the buddy's first words, `chat-suggestions` offers up to four short questions as buttons
+  (separated by `|`), and `chat-view` picks the starting view, `docked` (default) or `dialog`. In React these are
+  `chatUrl`, `chatGreeting`, `chatSuggestions` (a list works too) and `chatView`.
+- Visitors can switch chat off in the menu, and in the lab when `<buddy-lab>` has the `chat-url` too. `chat` is a
+  new name for `features`; a list you already have leaves chat out until you add it.
+
+Search:
+
+- The page search opens as a small panel next to the buddy instead of a box in the middle of a dimmed page. The
+  part of a title that matches is highlighted, and a result shows a hint only when it has one of its own, no longer
+  the raw path.
+- Before anything is typed it offers up to five pages and the visitor's last five searches, which are kept only in
+  their browser. "Reset settings" in the lab forgets them.
+- When chat is on, the last row is "Ask Blip about …", with your own pet's name. It opens the chat with that question. Nothing is sent
+  until it is chosen, and the question is not kept.
+- It stays on the screen in a short window, such as a phone on its side. With no room above or below the buddy it
+  opens at the top, in front of it. On touch screens its box has 16px letters, so an iPhone does not zoom the page.
+- Escape closes the search even when the cursor has left its box, unless the visitor is typing in a field of your
+  page. The Enter that ends a composed word, as in Japanese, no longer opens a result.
+
+Buttons under the buddy:
+
+- Each one is a CSS part (`tool`, plus `tool-search`, `tool-chat`, `tool-settings` or `tool-lab`), takes your own
+  icon in a slot (`icon-search`, `icon-chat`, `icon-settings`, `icon-lab`) and your own words (`search-label`,
+  `chat-label`, `settings-label`, `lab-label`). React has matching props and takes the icons as children.
+
+Fixed:
+
+- The `tool` CSS part named in the docs did not exist.
+- The outline of the speech bubbles had small nicks on screens with ordinary resolution.
+- The tooltip of the search button ran off the screen when the buddy was at the left edge.
+
+Upgrading:
+
+- If `init` copied `sprite-buddy/sprite-buddy.js` into your site (plain and Vite sites; under `public/` for Vite),
+  delete that copy and run `init` again. An old copy has no chat, and saving a setting with it forgets a
+  visitor's chat choices.
+- The `Settings` type has two new fields, `chat` and `chatView`. Code that builds a whole `Settings` object by hand
+  needs to add them.
+- The one-file `browser.js`, which holds the chat too, grows from 89 KB to 121 KB (30 KB to 41 KB gzipped). With a
+  bundler the chat is a separate chunk, fetched when a visitor first opens it.
 
 ## 0.1.1 (2026-11-29)
 
