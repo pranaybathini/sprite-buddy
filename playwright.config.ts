@@ -29,7 +29,7 @@ export default defineConfig({
       name: 'firefox',
       use: {
         ...devices['Desktop Firefox'],
-        launchOptions: { env: { ...process.env, MOZ_APP_DATA: firefoxData } as Record<string, string> },
+        launchOptions: { env: { ...process.env, MOZ_APP_DATA: firefoxData } },
       },
     },
     { name: 'webkit', use: devices['Desktop Safari'] },
