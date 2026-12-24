@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 }
 
 const PLAN = [
-  ['Chat, in the next release', 'A visitor can ask the buddy a question and get an answer from the model you choose. It is built and tested, and it arrives with the next release. The key stays on your server, and a site that does not set a chat address is unchanged.'],
+  ['Chat, in the next release', 'A visitor can ask the buddy a question and get an answer from the model you choose. It is built and tested, and it arrives with the next release. The key stays on your server, and a site that does not set a chat address gets no chat button and sends nothing.'],
   ['Customise the dock buttons', 'Choose what the chat, search, settings and lab buttons look like and which ones show. This is planned and is the next piece of work.'],
-  ['Ideas I am weighing', 'The buddy reacting while an answer is on its way, a short memory of the conversation across pages, and starter questions a visitor can tap. None of these is promised. Tell me which matters to you.'],
+  ['An idea I am weighing', 'A short memory of the conversation across pages. It is not promised. Tell me if it matters to you.'],
   ['Still tiny and still private by default', 'Everything works without a server, and the chat is an opt in layer. Visitors can switch it off in the menu and you can leave it out of the features list.'],
 ]
 
