@@ -35,4 +35,4 @@ The one-file browser build is about 39 KB gzipped.
 
 ## Clearing everything
 
-A visitor can press Reset settings on the settings page to forget every choice. Buddies they uploaded, lines and search results they edited and their recent searches are kept until they clear the site data of their browser.
+A visitor can press Reset settings on the settings page to forget every choice and their recent searches. Buddies they uploaded and the lines and search results they edited are kept until they clear the site data of their browser.

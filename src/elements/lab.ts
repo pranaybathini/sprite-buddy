@@ -5,6 +5,7 @@ import { fetchLines, mergeLines } from '../core/lines';
 import { onOwnLines } from '../core/own-lines';
 import type { Lines } from '../core/paths';
 import { PetPlayer } from '../core/player';
+import { forgetSearches } from '../core/recent';
 import { onSettings, resetSettings, saveSettings, type Settings } from '../core/settings';
 import { PET_STATES, type Pet, type PetState } from '../core/types';
 import type { CatalogItem } from '../core/catalog';
@@ -53,6 +54,11 @@ const SHORTCUTS: [keys: string[], what: string, feature?: string][] = [
   [['Home'], 'Back to the corner'],
   [['Esc'], 'Close the menu or a speech bubble'],
 ];
+
+function startOver() {
+  resetSettings();
+  forgetSearches();
+}
 
 /**
  * <buddy-lab> a settings page for the visitor: pick a pet, preview its animations, add one of
@@ -340,7 +346,7 @@ export class BuddyLabElement extends BuddyBase {
               `${ALT_LABEL} H`,
               settings.away ? 'eye' : 'eyeOff',
             ),
-          action('reset', 'Reset settings', () => resetSettings(), undefined, 'undo2'),
+          action('reset', 'Reset settings', startOver, undefined, 'undo2'),
         ),
       ].flatMap((row) => (row ? [row] : [])),
     );

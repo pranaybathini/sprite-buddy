@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/element';
 import type { SpriteBuddyElement } from '../src/element';
 import { defineSetting, getSetting, setSetting } from '../src/core/extras';
+import { recentSearches, rememberSearch } from '../src/core/recent';
 import { getSettings, resetSettings, saveSettings } from '../src/core/settings';
 import { forgetPages } from '../src/elements/pages';
 import { COUNTS, serve } from './helpers';
@@ -432,6 +433,14 @@ describe('features in the lab', () => {
     const el = await lab();
     for (const part of ['picker', 'upload', 'settings', 'shortcuts'])
       expect($<HTMLElement>(el, `[part="${part}"]`).hidden, part).toBe(false);
+  });
+
+  it('forgets the recent searches along with the settings on reset', async () => {
+    rememberSearch('pricing');
+    saveSettings({ size: 'L' });
+    $(await lab(), '[data-key="reset"]').click();
+    expect(getSettings().size).toBe('M');
+    expect(recentSearches()).toEqual([]);
   });
 
   it('hides the picker and the upload with `pets`', async () => {
