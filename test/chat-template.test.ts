@@ -274,6 +274,31 @@ describe.each(CHAT_PROVIDERS)('the generated chat function for %s', (provider) =
     expect(received().messages[0]?.content).toBe('h\u00e9 \ud83d\ude00');
   });
 
+  describe('stops at the 32 KB the buddy accepts', () => {
+    const size = async (res: Response) => new Uint8Array(await res.arrayBuffer()).length;
+
+    it('and ends the call to a model that goes on past it', async () => {
+      Object.assign(fake(), { pieces: Array(100).fill('x'.repeat(1000)), hang: true });
+      const { POST } = await load(provider);
+      expect(await size(await POST(ask(hi)))).toBe(32 * 1024);
+      expect(fake().closed).toBe(1);
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('and never cuts a character in two', async () => {
+      fake().pieces = ['a' + '\ud83d\ude00'.repeat(20_000)];
+      const { POST } = await load(provider);
+      const text = await (await POST(ask(hi))).text();
+      expect(text).toBe('a' + '\ud83d\ude00'.repeat(8191));
+    });
+
+    it('and passes on a reply of exactly that size', async () => {
+      fake().pieces = ['x'.repeat(32 * 1024)];
+      const { POST } = await load(provider);
+      expect(await size(await POST(ask(hi)))).toBe(32 * 1024);
+    });
+  });
+
   it('answers 502 without passing on what the provider said, and logs it for the owner', async () => {
     fake().fail = 'billing problem for key sk-secret';
     const { POST } = await load(provider);

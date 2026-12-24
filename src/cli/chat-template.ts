@@ -134,6 +134,7 @@ const MAX_CHARS = 2000;
 // character takes the most room it can, six bytes such as \u0001, so nothing real is refused.
 const MAX_BODY = 256 * 1024;
 const MAX_TOKENS = 500;
+const MAX_REPLY = 32 * 1024; // bytes of answer, the most the buddy accepts
 const MAX_MS = 60_000; // the longest one answer may take
 // Requests one visitor may send in a minute. Servers that run many copies of this file each count
 // separately, so also turn on your host's rate limiting (on Vercel: Firewall, Rate Limiting).
@@ -222,16 +223,27 @@ function report(what: string, error: unknown, signal: AbortSignal) {
   if (!signal.aborted || signal.reason?.name === 'TimeoutError') console.error(what, error);
 }
 
-/** The first piece of the answer, then the rest as plain text. */
+/** The answer as plain text: the piece that is already here, then the rest, up to MAX_REPLY bytes. */
 function textStream(first: string, rest: AsyncGenerator<string>, signal: AbortSignal, stop: () => void) {
   const encoder = new TextEncoder();
+  let room = MAX_REPLY;
+  /** Passes on what still fits of a piece, in whole characters, and ends the answer when it is full. */
+  function send(controller: ReadableStreamDefaultController<Uint8Array>, piece: string) {
+    const bytes = new Uint8Array(Math.min(room, piece.length * 3));
+    const { read, written } = encoder.encodeInto(piece, bytes);
+    room -= written;
+    controller.enqueue(bytes.subarray(0, written));
+    if (read === piece.length) return;
+    stop();
+    controller.close();
+  }
   return new ReadableStream<Uint8Array>({
-    start: (controller) => void controller.enqueue(encoder.encode(first)),
+    start: (controller) => send(controller, first),
     async pull(controller) {
       try {
         const next = await rest.next();
         if (next.done) controller.close();
-        else controller.enqueue(encoder.encode(next.value));
+        else send(controller, next.value);
       } catch (error) {
         report('Chat reply stopped:', error, signal);
         controller.close();
@@ -258,16 +270,16 @@ export async function POST(request: Request): Promise<Response> {
   const messages = conversation(body);
   if (messages.at(-1)?.role !== 'user') return new Response('Bad request', { status: 400, headers });
 
-  // ends the call to the model when the visitor leaves, the host stops reading or time is up
-  const unread = new AbortController();
-  const signal = AbortSignal.any([request.signal, unread.signal, AbortSignal.timeout(MAX_MS)]);
+  // ends the call to the model when the visitor leaves, nobody reads on, the answer is full or time is up
+  const enough = new AbortController();
+  const signal = AbortSignal.any([request.signal, enough.signal, AbortSignal.timeout(MAX_MS)]);
   try {
     const answer = reply(messages, signal);
     // wait for the first words, so a wrong key, a wrong model or an empty answer is a clean error
     let first = await answer.next();
     while (!first.done && !first.value.trim()) first = await answer.next();
     if (first.done) throw signal.reason ?? new Error('The model gave an empty answer.');
-    return new Response(textStream(first.value, answer, signal, () => unread.abort()), {
+    return new Response(textStream(first.value, answer, signal, () => enough.abort()), {
       headers: { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
     });
   } catch (error) {
