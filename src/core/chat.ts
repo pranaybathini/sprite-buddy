@@ -28,12 +28,14 @@ export function chatTexts(greeting: string | null, suggestions: string | null) {
   return { ...(hello ? { greeting: hello } : {}), suggestions: asks };
 }
 
-/** The newest messages the endpoint will accept, each cut short. Only the visitor and the pet can speak. */
+/**
+ * The newest messages the endpoint will accept, each cut short. Only the visitor and the pet can speak, and
+ * the visitor speaks first: some models refuse a conversation that starts with an answer.
+ */
 export function trimMessages(messages: ChatMessage[]): ChatMessage[] {
-  return messages
-    .filter((m) => m.role === 'user' || m.role === 'assistant')
-    .slice(-MAX_CHAT_MESSAGES)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHAT_CHARS) }));
+  const newest = messages.filter((m) => m.role === 'user' || m.role === 'assistant').slice(-MAX_CHAT_MESSAGES);
+  const first = newest.findIndex((m) => m.role === 'user');
+  return newest.slice(Math.max(0, first)).map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHAT_CHARS) }));
 }
 
 /** Sends the conversation and passes the reply to `onText` as it arrives. */
