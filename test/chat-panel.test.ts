@@ -363,11 +363,11 @@ describe('chat defects found in review', () => {
       () => {},
       { view: 'docked' },
     );
-    panel.place({ top: 200, bottom: 300, left: 900, right: 980, width: 80 } as DOMRect);
+    panel.place({ top: 200, bottom: 300, left: 900, right: 980, width: 80, height: 100 } as DOMRect);
     const box = () => panel.element.querySelector<HTMLElement>('.stack')!.style;
     expect(box().maxHeight).toBe('200px');
     // with plenty of room it stops growing at a set size
-    panel.place({ top: 600, bottom: 660, left: 900, right: 980, width: 80 } as DOMRect);
+    panel.place({ top: 600, bottom: 660, left: 900, right: 980, width: 80, height: 60 } as DOMRect);
     expect(box().maxHeight).toBe('320px');
   });
 });
@@ -750,6 +750,43 @@ describe('chat views', () => {
     );
     panel.place(anchor(460, 560, 230, 310));
     expect(panel.element.querySelector<HTMLElement>('.stack')!.style.width).toBe('302px');
+  });
+
+  it('puts the composer under a buddy with no room beside it, and keeps it on the screen', () => {
+    viewport(320, 568);
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    const style = (selector: string) => panel.element.querySelector<HTMLElement>(selector)!.style;
+    // in the middle at the bottom, where 100px beside it are too few to write in
+    panel.place(anchor(411, 524, 108, 212));
+    expect([style('.composer').left, style('.composer').width, style('.composer').bottom]).toEqual([
+      '8px',
+      '304px',
+      '8px',
+    ]);
+    expect([style('.stack').bottom, style('.stack').right, style('.stack').width]).toEqual(['149px', '108px', '204px']);
+    // at the top the bubbles start under the composer instead of under the buddy
+    panel.place(anchor(0, 113, 108, 212));
+    expect(style('.composer').bottom).toBe('407px');
+    expect(style('.stack').top).toBe('161px');
+  });
+
+  it('reaches over the buddy in a short window, but never over the composer or the edge', () => {
+    viewport(320, 256);
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    const style = panel.element.querySelector<HTMLElement>('.stack')!.style;
+    panel.place(anchor(80, 200, 200, 304));
+    // the composer is from 118 to 162
+    expect([style.bottom, style.maxHeight]).toEqual(['146px', '102px']);
+    panel.place(anchor(0, 120, 200, 304));
+    expect([style.top, style.maxHeight]).toEqual(['112px', '136px']);
   });
 
   it('draws the bubbles again when the buddy moves to the other side', () => {

@@ -633,6 +633,78 @@ test('the keyboard never lands on the dock while the chat covers it', async ({ p
   await expect(buddy(page).locator('.composer input')).toBeFocused();
 });
 
+/** Everything the compact chat shows, measured in one go. */
+const measure = (page: Parameters<typeof open>[0]) =>
+  buddy(page).evaluate((el) => {
+    const root = el.shadowRoot!;
+    const rects = (selector: string) =>
+      [...root.querySelectorAll<HTMLElement>(selector)]
+        .map((node) => node.getBoundingClientRect())
+        .filter((r) => r.width > 0)
+        .map(({ x, y, width, height }) => ({ x, y, width, height }));
+    return {
+      pet: rects('.pet')[0],
+      stack: rects('.stack'),
+      controls: rects('.utility .iconbtn, .utility .earlier'),
+      composer: rects('.composer'),
+      bubbles: rects('.feed > .bubble .text, .feed > .pill'),
+      tail: rects('.feed .fresh svg > g > g')[0],
+      newest: rects('.feed .fresh .text')[0],
+    };
+  });
+
+/** What is wrong with where the compact chat is: a piece off the screen, on another one, or off the buddy. */
+async function misplaced(page: Parameters<typeof open>[0]) {
+  const view = page.viewportSize()!;
+  const at = await measure(page);
+  const problems: string[] = [];
+  for (const piece of ['stack', 'controls', 'composer'] as const)
+    for (const r of at[piece])
+      if (r.x < -0.5 || r.y < -0.5 || r.x + r.width > view.width + 0.5 || r.y + r.height > view.height + 0.5)
+        problems.push(`${piece} is off the screen`);
+  for (const r of at.bubbles)
+    if (r.x < -0.5 || r.x + r.width > view.width + 0.5) problems.push('a bubble is off the screen');
+  if (overlap(at.stack[0], at.composer[0])) problems.push('the bubbles are on the composer');
+  if (at.composer[0].width < 140) problems.push('the composer is too narrow to write in');
+  const tip = at.tail.x + at.tail.width / 2;
+  if (tip < at.pet.x || tip > at.pet.x + at.pet.width) problems.push('the tail does not point at the buddy');
+  return problems.map((problem) => `${problem} with the buddy at ${Math.round(at.pet.x)}, ${Math.round(at.pet.y)}`);
+}
+
+async function chatWithHistory(page: Parameters<typeof open>[0]) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'A reply' }));
+  await openChat(page);
+  for (const word of ['one', 'two']) {
+    await say(page, word);
+    await expect(reply(page)).toHaveText('A reply');
+  }
+}
+
+for (const width of [320, 375, 390]) {
+  test(`keeps the whole chat on a ${width}px screen wherever the buddy is @mobile`, async ({ page }) => {
+    const view = { width, height: 640 };
+    await page.setViewportSize(view);
+    await chatWithHistory(page);
+    const problems: string[] = [];
+    for (const size of ['S', 'M', 'L']) {
+      await buddy(page).evaluate((el, value) => el.setAttribute('size', value), size);
+      await expect(buddy(page).locator('[part="sprite"]')).toHaveCSS(
+        'width',
+        { S: '80px', M: '104px', L: '136px' }[size]!,
+      );
+      await grab(page);
+      for (const y of [view.height - 2, view.height / 2, 2])
+        for (let x = 2; x < width; x += 12) {
+          await page.mouse.move(x, y);
+          problems.push(...(await misplaced(page)).map((problem) => `${size}: ${problem}`));
+        }
+      await page.mouse.up();
+    }
+    expect(problems).toEqual([]);
+  });
+}
+
 for (const view of [
   { width: 640, height: 300 },
   { width: 320, height: 256 },
@@ -672,4 +744,18 @@ for (const view of [
       }
     });
   }
+
+  test(`keeps the whole chat in ${where}`, async ({ page }) => {
+    await page.setViewportSize(view);
+    await chatWithHistory(page);
+    const problems: string[] = [];
+    await grab(page);
+    for (const y of [view.height - 2, view.height / 2, 2])
+      for (let x = 2; x < view.width; x += 40) {
+        await page.mouse.move(x, y);
+        problems.push(...(await misplaced(page)));
+      }
+    await page.mouse.up();
+    expect(problems).toEqual([]);
+  });
 }

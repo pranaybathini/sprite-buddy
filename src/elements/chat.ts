@@ -40,6 +40,12 @@ const SHORT = 48;
 /** Space between the pet and the composer beside it, and between the pet's head and the newest bubble. */
 const BESIDE = 8;
 const ABOVE = -8;
+/** The height of the composer, the least width it can be written in, and its gap when it goes under the pet. */
+const COMPOSER_HEIGHT = 44;
+const NARROW_COMPOSER = 144;
+const UNDER = 4;
+/** The least height the conversation is worth reading in. */
+const LEAST_STACK = 120;
 
 /** Shown for any failure. What the endpoint said is never shown, because it is not ours to trust. */
 const FAILED = "Sorry, I couldn't answer that.";
@@ -51,6 +57,40 @@ function moodOf(entry: Entry): BubbleVariant {
   if (entry.kind === 'thinking') return 'cloud';
   if (entry.kind === 'failed') return 'jag';
   return entry.text.length <= SHORT && entry.text.endsWith('!') ? 'burst' : 'round';
+}
+
+/**
+ * Where the composer goes: beside the pet, level with its middle, in the room that side has. A pet in the middle
+ * of a small screen has no such room, so there the composer goes under it, where the dock was.
+ */
+function composerSpot(anchor: DOMRect, right: boolean, width: number, height: number) {
+  const room = (right ? anchor.left : width - anchor.right) - BESIDE - MARGIN;
+  if (room >= NARROW_COMPOSER) {
+    const top = anchor.top + anchor.height / 2 - COMPOSER_HEIGHT / 2;
+    const side = right ? { right: `${width - anchor.left + BESIDE}px` } : { left: `${anchor.right + BESIDE}px` };
+    return { beside: true, top, edges: { ...side, width: `${Math.min(COMPOSER, room)}px` } };
+  }
+  const wide = Math.min(COMPOSER, width - MARGIN * 2);
+  const left = Math.max(MARGIN, Math.min(anchor.left + anchor.width / 2 - wide / 2, width - MARGIN - wide));
+  const top = Math.min(anchor.bottom + UNDER, height - MARGIN - COMPOSER_HEIGHT);
+  return { beside: false, top, edges: { left: `${left}px`, width: `${wide}px` } };
+}
+
+/**
+ * The edge of the conversation that faces the pet, and the room from there to the edge of the screen. It touches
+ * the pet, or the composer when that is under the pet. A window too short for that lets it reach over the pet,
+ * but never over the composer.
+ */
+function stackSpot(anchor: DOMRect, up: boolean, height: number, composer: { beside: boolean; top: number }) {
+  if (up) {
+    const reach = Math.min(MARGIN + LEAST_STACK, composer.top - BESIDE);
+    const bottom = Math.max(anchor.top - ABOVE, reach);
+    return { edge: { bottom: `${height - bottom}px` }, room: bottom - MARGIN };
+  }
+  const under = composer.top + COMPOSER_HEIGHT;
+  const reach = Math.max(height - MARGIN - LEAST_STACK, under + BESIDE);
+  const top = Math.min(composer.beside ? anchor.bottom + ABOVE : under, reach);
+  return { edge: { top: `${top}px` }, room: height - MARGIN - top };
 }
 
 /** The last item that matches, searching from the end. */
@@ -498,9 +538,10 @@ export function chatPanel({
      */
     place(anchor: DOMRect) {
       if (current !== 'docked') return;
-      const { width, height, right, up, wide } = restBeside(anchor, {
+      const { width, height, right, up, wide, side } = restBeside(anchor, {
         widest: WIDTH,
-        narrowest: 200,
+        // a narrow column is better than a wide one away from the pet, where no tail would reach it
+        narrowest: 120,
         above: 150,
       });
       const petWidth = anchor.width || 72;
@@ -511,23 +552,12 @@ export function chatPanel({
       stack.classList.toggle('below', !up);
       stack.classList.toggle('left', !right);
       form.classList.toggle('left', !right);
-      // the composer takes the room beside the pet that has more of it
-      const room = right ? anchor.left - BESIDE - MARGIN : width - anchor.right - BESIDE - MARGIN;
-      const across = `${Math.max(160, Math.min(COMPOSER, room))}px`;
-      const middle = height - (anchor.top + anchor.height / 2) - 22;
+      const composer = composerSpot(anchor, right, width, height);
+      const { edge, room } = stackSpot(anchor, up, height, composer);
       frame(
-        {
-          ...(right ? { right: `${width - anchor.right}px` } : { left: `${anchor.left}px` }),
-          width: `${wide}px`,
-          // no taller than its messages, so the controls rest on the conversation instead of floating over it
-          maxHeight: `${Math.max(120, Math.min(STACK, (up ? anchor.top : height - anchor.bottom) - MARGIN - ABOVE))}px`,
-          ...(up ? { bottom: `${height - anchor.top + ABOVE}px` } : { top: `${anchor.bottom + ABOVE}px` }),
-        },
-        {
-          ...(right ? { right: `${width - anchor.left + BESIDE}px` } : { left: `${anchor.right + BESIDE}px` }),
-          width: across,
-          bottom: `${middle}px`,
-        },
+        // no taller than its messages, so the controls rest on the conversation instead of floating over it
+        { ...side, ...edge, width: `${wide}px`, maxHeight: `${Math.min(STACK, room)}px` },
+        { ...composer.edges, bottom: `${height - composer.top - COMPOSER_HEIGHT}px` },
       );
       perch();
     },
