@@ -6,19 +6,22 @@
 [![types: included](https://img.shields.io/npm/types/sprite-buddy.svg)](https://www.npmjs.com/package/sprite-buddy)
 [![License: MIT](https://img.shields.io/npm/l/sprite-buddy.svg)](https://github.com/pranaybathini/sprite-buddy/blob/main/LICENSE)
 
-![A sprite buddy in the corner of a page, beside the settings page where visitors pick a pet](https://raw.githubusercontent.com/pranaybathini/sprite-buddy/main/.github/preview.png)
+![A sprite buddy in the corner of a portfolio, answering a question in a speech bubble](https://raw.githubusercontent.com/pranaybathini/sprite-buddy/main/.github/preview.png)
 
-Put an animated sprite buddy on any website. It sits in the corner, can be dragged around, talks if
-you give it lines, and comes with a settings page where each visitor picks a pet or adds their own.
+Put an animated sprite buddy on any website. It sits in the corner, answers questions in speech
+bubbles, finds pages with Ctrl or Cmd and K, and says a line about the page you are on. The answers
+come from an AI model you connect or from a list you write.
 
 The live site with docs and a demo is at [spritebuddy.pranaybathini.com](https://spritebuddy.pranaybathini.com).
 
 - **One command** sets up Next.js, Astro, Vite or plain HTML
+- **Chat, if you want it**: `npx sprite-buddy chat` writes the function for Claude, Gemini, OpenAI or the AI SDK, and your key stays on your server
+- **Page search** built from your own links, with a row that hands the question to the chat
 - **Two elements**: `<sprite-buddy>` (the companion) and `<buddy-lab>` (the settings page)
 - **React** wrappers that are safe to render on the server
 - **Works with Codex pets**: drop in a pet made for [Codex](#pet-format) (spritesheet versions 1 and 2) and it runs on your site, no conversion needed
 - No runtime dependencies, about 41 KB gzipped (the one-file `browser` build), respects reduced motion, works under a strict CSP
-- Private by design: visitor choices and uploaded pets stay in their browser
+- Private by default: visitor choices and uploaded pets stay in their browser, and only the optional chat sends anything
 
 ## Quick start
 
@@ -30,6 +33,15 @@ npx sprite-buddy init
 `init` copies the sample pet, creates a settings page at `/buddy-lab`, and adds the buddy to your
 layout after showing you the lines and asking. It never overwrites a file, and `--dry-run` shows
 what it would do.
+
+### Let it chat
+
+```sh
+npx sprite-buddy chat --provider google   # or openai, ai-sdk, anthropic (the default)
+```
+
+It writes the function and prints which package and variables it needs. Then add
+`chat-url="/api/chat"` to the buddy. More under [Chat](#chat).
 
 ### Just a script tag
 
@@ -73,12 +85,14 @@ In Vue, tell the compiler that `sprite-buddy` and `buddy-lab` are custom element
 
 | Use it for | How |
 |---|---|
+| **Answers to the same questions every day** | `chat-url` points at a function with a model, or at [a list of answers you wrote](https://spritebuddy.pranaybathini.com/blog/website-chatbot-without-ai) |
+| **Help inside a product** | search and chat together: the search ends with "Ask Blip about …" when no page fits |
 | **Personality on a portfolio or blog** | `npx sprite-buddy init`, then give it a `lines` file with a remark per page |
 | **A docs-site helper** | `<sprite-buddy features="search">` is a Ctrl or Cmd and K page search built from your links, a `sitemap` or a `search-index` |
 | **Onboarding tips in a product** | per-page lines such as `/billing` say "Invoices are here" (`features="talk"`, `hide-on="/checkout*"`) |
 | **A brand mascot** | draw your own Codex pet, then match it with `--buddy-*` properties and CSS parts |
 | **A site visitors can make their own** | link to `<buddy-lab>`: visitors upload a pet, edit what it says and rename search results, all in their browser |
-| **Strict-CSP and privacy-minded sites** | no dependencies, no server, no inline styles, nothing leaves the browser |
+| **Strict-CSP and privacy-minded sites** | no dependencies, no inline styles, and without a `chat-url` nothing leaves the browser |
 | **React, Next.js, Vite, Astro or plain HTML** | `init` sets each one up; React gets server-safe wrappers |
 | **Games, kids' and education sites** | animated states (idle, running, waving and more) and `buddy.say()` for your own events |
 | **A command palette with no mascot chatter** | `features="search"` keeps only the search |
