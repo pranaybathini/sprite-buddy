@@ -12,14 +12,16 @@ const EXAMPLES = [
     id: 'portfolio',
     path: '/demo/portfolio',
     host: 'ada.example',
-    title: 'A portfolio with a voice',
-    story: 'Ada has a quiet portfolio and wants visitors to feel she is a real person. One small file of lines makes the buddy say something warm on every page, and the size buttons are the only setting she turns on.',
-    try: 'Click the buddy to hear a line.',
+    title: 'A portfolio that answers',
+    story: 'Ada has a quiet portfolio and wants visitors to feel she is a real person. One small file of lines makes the buddy say something warm, and a short list of prepared answers lets it tell people what she has built and how to reach her.',
+    try: 'Press the speech bubble under the buddy and ask what Ada has built.',
     lang: 'html',
     code: `<sprite-buddy
   pets="/pets/index.json"
   lines="/lines.json"
-  features="talk size"
+  features="talk size chat"
+  chat-url="/api/chat"
+  chat-suggestions="What has Ada built?|How do I reach her?"
 ></sprite-buddy>`,
   },
   {

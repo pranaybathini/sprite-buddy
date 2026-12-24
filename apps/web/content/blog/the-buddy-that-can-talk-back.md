@@ -8,7 +8,7 @@ cover: /img/v2-concept.webp
 
 Today the buddy says lines that I wrote before you arrived. It is a bit like a shop assistant who can only read from a card. That works well for a friendly hello, and it falls short the moment someone asks a real question.
 
-> Update: this is built. Chat arrives in the next release and the how-to is in [Let visitors chat with your buddy, free with Gemini](/blog/chat-with-your-buddy-using-gemini). The rest of this post is the original plan, left as I wrote it.
+> Update: this is built. Chat arrived in version 0.2.0 and the buddy on this page has it, with answers I wrote in advance. The how-to is in [Let visitors chat with your buddy, free with Gemini](/blog/chat-with-your-buddy-using-gemini). The rest of this post is the original plan, left as I wrote it.
 
 ## What is being built
 

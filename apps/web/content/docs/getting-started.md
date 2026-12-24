@@ -44,7 +44,7 @@ Start your site as you normally do and open any page. The buddy is in the corner
 If your site is a plain HTML file you can skip the install and load the one-file build from a CDN.
 
 ```html
-<script type="module" src="https://unpkg.com/sprite-buddy@0.1.1/dist/browser.js"></script>
+<script type="module" src="https://unpkg.com/sprite-buddy@0.2.0/dist/browser.js"></script>
 <sprite-buddy></sprite-buddy>
 ```
 

@@ -15,7 +15,7 @@ With no setup at all the search reads the links on the page and offers them as r
 
 ## How it looks
 
-The search opens as a small panel next to the buddy and does not dim the page. The box is at the top and the results are below it. Before the visitor types anything it offers a few pages under Suggested, and what they searched for lately under Recent. Recent searches are kept only in the visitor's browser, at most five of them. Escape closes the search, unless the visitor is typing in a field of your page. This panel arrives in the next release. In 0.1.1 the same search opens as a box in the middle of the screen.
+The search opens as a small panel next to the buddy and does not dim the page. The box is at the top and the results are below it. Before the visitor types anything it offers a few pages under Suggested, and what they searched for lately under Recent. Recent searches are kept only in the visitor's browser, at most five of them. Escape closes the search, unless the visitor is typing in a field of your page. Before version 0.2.0 the same search opened as a box in the middle of the screen.
 
 If the [chat](/docs/chat) is on, the last row hands the words the visitor typed to the buddy as a question.
 

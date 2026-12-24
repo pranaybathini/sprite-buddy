@@ -2,11 +2,11 @@
 title: Let visitors chat with your buddy, free with Gemini
 description: Add a chat to your buddy in a few minutes with one generated function and a free Gemini key. Your key never reaches the browser.
 date: 2026-12-24
-order: 1
+order: 2
 cover: /img/chat-bubbles.png
 ---
 
-In an earlier post I said the buddy would learn to talk back. It can now. Chat is in the next release of Sprite Buddy, and this post walks through adding it with Gemini, because Google has a free tier that is enough to try it.
+In an earlier post I said the buddy would learn to talk back. It can now. Chat arrived in version 0.2.0 of Sprite Buddy, and this post walks through adding it with Gemini, because Google has a free tier that is enough to try it.
 
 The picture above shows the chat on a test page. The reply in it was written in advance for the screenshot and did not come from Gemini.
 
@@ -22,7 +22,7 @@ A chat needs an API key, and a key in the page is a key anyone can copy. So the 
 npx sprite-buddy chat --provider google
 ```
 
-It creates `api/chat.ts` for a plain or Vite site, or `app/api/chat/route.ts` for the Next.js App Router. It never overwrites a file that exists.
+It creates `api/chat.ts` for a plain or Vite site, or `app/api/chat/route.ts` for the Next.js App Router. A file that exists is kept.
 
 2. Install the Gemini SDK in your project:
 

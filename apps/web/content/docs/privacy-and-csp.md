@@ -29,6 +29,10 @@ Content-Security-Policy: default-src 'self'; img-src 'self' blob:; connect-src '
 
 A function on your own site needs no change. The visitor's messages are not stored by the package. If you use a free model tier, check whether the provider may use them to improve its products.
 
+## The chat on this site
+
+The buddy on this website answers with text that was written in advance. Your question goes to a small function on this site, which picks an answer. The question is not stored and it is not sent to an AI company.
+
 ## Size
 
 The one-file browser build is about 41 KB gzipped.

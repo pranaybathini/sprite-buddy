@@ -42,7 +42,7 @@ Both work the same way as Vite. Vue needs one extra step because its compiler wa
 ## Plain HTML
 
 ```html
-<script type="module" src="https://unpkg.com/sprite-buddy@0.1.1/dist/browser.js"></script>
+<script type="module" src="https://unpkg.com/sprite-buddy@0.2.0/dist/browser.js"></script>
 <sprite-buddy></sprite-buddy>
 ```
 

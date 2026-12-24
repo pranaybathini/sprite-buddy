@@ -5,7 +5,9 @@ group: Make it yours
 order: 6.5
 ---
 
-Chat is optional. A buddy without a `chat-url` has no chat button, sends nothing and behaves as before. Chat arrives in the next release of Sprite Buddy.
+Chat is optional. A buddy without a `chat-url` has no chat button, sends nothing and behaves as before. It needs version 0.2.0 or newer.
+
+The buddy on this page has a chat, so you can try it. Its answers are written in advance and no model is involved. [A website chatbot without AI](/blog/website-chatbot-without-ai) shows how that is done.
 
 ## How it works
 

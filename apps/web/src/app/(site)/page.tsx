@@ -9,11 +9,12 @@ import { INSTALL, site } from '@/lib/site'
 const VISITORS = [
   ['Drag it anywhere', 'Pick it up with the mouse or move it with the arrow keys. Alt and H hides it and brings it back.'],
   ['Hear it talk', 'You write a few lines for each page. The buddy says one of them, and visitors can rewrite the lines in their own browser.'],
+  ['Ask it something', 'Turn on the chat and the buddy answers in speech bubbles. The answers can come from an AI model or from a list you wrote.'],
   ['Choose their own buddy', 'The settings page lets every visitor switch buddies or upload a spritesheet they made.'],
   ['Find any page', 'Ctrl or Cmd and K opens a search made from your links or a sitemap you already have.'],
 ]
 const EXAMPLES = [
-  ['portfolio', 'A portfolio with a voice'],
+  ['portfolio', 'A portfolio that answers'],
   ['docs', 'A docs site with search'],
   ['onboarding', 'Tips inside a product'],
   ['brand', 'A brand mascot'],
@@ -30,12 +31,12 @@ export default function Home() {
         <div className="min-w-0">
           <p className="pixel inline-block rounded-md border-2 border-edge bg-pop-soft px-3 py-1 text-xs">Open source · MIT · v{site.version}</p>
           <h1 className="mt-6 font-display text-[clamp(2.8rem,6.4vw,5.4rem)] leading-[0.96] font-bold tracking-tight">A little buddy for your website.</h1>
-          <p className="mt-6 max-w-[48ch] text-lg leading-8 text-fg-muted">Sprite Buddy is an npm package that adds an animated companion to the corner of any page. Visitors can drag it and hear it talk and pick their own buddy. It also plays pets made for Codex without any conversion.</p>
+          <p className="mt-6 max-w-[48ch] text-lg leading-8 text-fg-muted">Sprite Buddy is an npm package that adds an animated companion to the corner of any page. Visitors can drag it, chat with it and pick their own buddy. It also plays pets made for Codex without any conversion.</p>
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
             <Link href="/playground" className="btn">Build yours in the playground</Link>
             <CopyCommand command={INSTALL} className="sm:w-72" />
           </div>
-          <p className="mt-5 text-sm text-fg-subtle">The window on the right is a real website. Drag the buddy around it.</p>
+          <p className="mt-5 text-sm text-fg-subtle">The window is a real website. Drag the buddy around it, or press the speech bubble under it and ask something.</p>
         </div>
         <BrowserFrame url="ada.example" href="/demo/portfolio">
           <iframe src="/demo/portfolio" title="A portfolio website with a draggable Sprite Buddy" className="block h-[460px] w-full border-0 bg-white sm:h-[540px]" />
@@ -102,10 +103,13 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
         <div className="sticker grid grid-cols-1 gap-8 bg-pop-soft p-8 sm:p-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
-            <p className="pixel text-sm text-pop">New · next release</p>
+            <p className="pixel text-sm text-pop">New in {site.version}</p>
             <h2 className="mt-2 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] leading-[1.05] font-bold tracking-tight">Your buddy can now chat.</h2>
-            <p className="mt-4 max-w-[52ch] text-lg leading-8 text-fg-muted">Connect the buddy to a model of your choice, such as a free Gemini key, and a visitor can talk to it and get answers instead of only reading lines you wrote. It is optional, your key stays on your server, and it arrives with the next release.</p>
-            <Link href="/blog/chat-with-your-buddy-using-gemini" className="btn btn-pop mt-6">See how it works</Link>
+            <p className="mt-4 max-w-[52ch] text-lg leading-8 text-fg-muted">Connect the buddy to a model of your choice, such as a free Gemini key, and visitors get real answers in its speech bubbles. Your key stays on your server. If you do not want AI, write the answers yourself. That is how the buddies on this site do it.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/docs/chat" className="btn btn-pop">Chat with Blip in the docs</Link>
+              <Link href="/blog/website-chatbot-without-ai" className="btn btn-quiet">A chatbot without AI</Link>
+            </div>
           </div>
           <div className="grid justify-items-center" aria-hidden>
             <div className="sticker bob max-w-[16rem] bg-surface px-4 py-3 text-sm leading-6">Where do I change my invoice colour? I can look that up for you.</div>
@@ -123,7 +127,7 @@ export default function Home() {
           </div>
           <ul className="grid gap-5 leading-8 text-fg-muted">
             <li><strong className="text-fg">No runtime dependencies.</strong> The one-file browser build is about 41 KB gzipped and works under a strict content security policy.</li>
-            <li><strong className="text-fg">Private by design.</strong> What a visitor chooses and any buddy they upload stay in their own browser because there is no server.</li>
+            <li><strong className="text-fg">Private by design.</strong> What a visitor chooses and any buddy they upload stay in their own browser. Only the optional chat sends anything, and only to the address you set.</li>
             <li><strong className="text-fg">Kind to motion.</strong> It respects reduced motion and every control works from the keyboard.</li>
             <li><strong className="text-fg">Works in other projects.</strong> It is also the guide character in <a href={site.atlasUrl} target="_blank" rel="noopener noreferrer" className="link text-fg">Journey Atlas</a>, a scroll story on a 3D globe.</li>
           </ul>

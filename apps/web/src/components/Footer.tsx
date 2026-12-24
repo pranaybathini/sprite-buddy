@@ -10,7 +10,7 @@ const COLS = [
       ['/playground', 'Playground'],
       ['/examples', 'Example sites'],
       ['/lab', 'Settings page'],
-      ['/roadmap', 'What is coming next'],
+      ['/roadmap', 'What is new'],
     ],
   },
   {
