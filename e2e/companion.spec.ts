@@ -98,15 +98,21 @@ test('draws a comic outline around a line, in a new style each time', async ({ p
   // styles are random, so draw until three different ones have appeared instead of betting on six draws
   for (let i = 0; i < 40 && seen.size < 3; i++) {
     await buddy(page).evaluate((el: HTMLElement & { say(text: string): void }, n) => el.say(`Line number ${n}`), i);
-    const shape = buddy(page).locator('.bubble .frame > svg g[filter] > :first-child');
-    await expect(shape).toBeVisible();
-    const box = await buddy(page).locator('.bubble .frame').boundingBox();
-    const outline = await buddy(page).locator('.bubble .frame > svg').boundingBox();
-    expect(outline!.width).toBeGreaterThan(100);
-    expect(Math.abs(outline!.height - box!.height)).toBeLessThan(2);
-    seen.add(
-      `${await shape.evaluate((el) => el.tagName)}${await buddy(page).locator('.bubble').getAttribute('class')}`,
-    );
+    await expect(buddy(page).locator('.bubble .frame > svg g[filter] > :first-child')).toBeVisible();
+    // read in one go: the page's own first line may replace this bubble at any moment
+    const drawn = await buddy(page).evaluate((el) => {
+      const bubble = el.shadowRoot!.querySelector('.bubble')!;
+      const outline = bubble.querySelector('.frame > svg')!;
+      return {
+        frame: bubble.querySelector('.frame')!.getBoundingClientRect().height,
+        width: outline.getBoundingClientRect().width,
+        height: outline.getBoundingClientRect().height,
+        style: `${outline.querySelector('g[filter] > :first-child')!.tagName}${bubble.className}`,
+      };
+    });
+    expect(drawn.width).toBeGreaterThan(100);
+    expect(Math.abs(drawn.height - drawn.frame)).toBeLessThan(2);
+    seen.add(drawn.style);
   }
   expect(seen.size).toBeGreaterThan(2);
 });
