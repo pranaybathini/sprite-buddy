@@ -357,3 +357,12 @@ test("keeps the page's own words on the screen, at either edge", async ({ page }
   await expect.poll(async () => (await tooltip(page, 'search')).left).toBeGreaterThanOrEqual(0);
   expect((await tooltip(page, 'search')).left).toBeLessThan(20);
 });
+
+test('keeps the default words on the screen too', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await pet(page).focus();
+  for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await tool(page, 'search').hover();
+  await expect.poll(async () => (await tooltip(page, 'search')).left).toBeGreaterThanOrEqual(0);
+});

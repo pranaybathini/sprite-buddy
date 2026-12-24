@@ -40,10 +40,7 @@ export function labelTool(button: HTMLElement, key: ToolName, text: string | nul
   const hint = key === 'search' ? ` (${MOD_LABEL}K)` : '';
   button.dataset.tip = (own || TOOLS[key].tip) + hint;
   button.setAttribute('aria-label', (own || TOOLS[key].name) + hint);
-  // the built-in words are short enough to stay centred on their button
-  const nudge = own ? () => keepTipInView(button) : null;
-  button.onpointerenter = button.onfocus = nudge;
-  if (!own) button.style.removeProperty('--_nudge');
+  button.onpointerenter = button.onfocus = () => keepTipInView(button);
 }
 
 function cleanLabel(text: string | null) {
