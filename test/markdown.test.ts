@@ -65,6 +65,21 @@ describe('renderMarkdown', () => {
     expect(box.querySelectorAll('ol li')).toHaveLength(2);
   });
 
+  it('keeps counting when a blank line or a nested list comes between the items', () => {
+    const starts = (text: string) => [...render(text).querySelectorAll('ol')].map((list) => list.start);
+    expect(starts('1. one\n\n2. two\n\n3. three')).toEqual([1, 2, 3]);
+    expect(starts('1. one\n   - more\n2. two')).toEqual([1, 2]);
+  });
+
+  it('keeps the brackets that belong to an address', () => {
+    const href = (text: string) => render(text).querySelector('a')!.getAttribute('href');
+    const page = 'https://example.com/Mercury_(planet)';
+    expect(href(`see [this](${page}) now`)).toBe(page);
+    expect(href(`see ${page}.`)).toBe(page);
+    expect(href(`(see ${page})`)).toBe(page);
+    expect(href('(see https://example.com/x)')).toBe('https://example.com/x');
+  });
+
   it('opens web links safely in a new tab', () => {
     const link = render('see [the docs](https://example.com/a?b=1) now').querySelector('a')!;
     expect(link.textContent).toBe('the docs');
@@ -120,6 +135,8 @@ describe('renderMarkdown', () => {
       '`'.repeat(30_000),
       '[a](' + 'b'.repeat(30_000),
       '**a'.repeat(10_000),
+      '[a](https://a.b/('.repeat(1800) + ')',
+      'https://a.b/' + ')'.repeat(30_000),
     ])
       render(text);
     expect(performance.now() - start).toBeLessThan(1500);

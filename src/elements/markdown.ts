@@ -44,6 +44,28 @@ function finder(text: string, needle: string) {
   };
 }
 
+/** Where an address that ends at the bracket at `end` really ends, when it has brackets of its own. */
+function pastBrackets(text: string, from: number, end: number) {
+  let open = 0;
+  for (let i = from; i < text.length && i - from <= MAX_URL && !/\s/.test(text[i]); i++) {
+    if (text[i] === '(') open++;
+    else if (text[i] === ')' && open-- === 0) return i;
+  }
+  return end;
+}
+
+/** The end of a bare address, without the punctuation of the sentence around it. */
+function trimAddress(text: string, from: number, end: number) {
+  let extra = 0;
+  for (let i = from; i < end; i++) extra += text[i] === ')' ? 1 : text[i] === '(' ? -1 : 0;
+  while (end > from && SENTENCE_END.has(text[end - 1])) {
+    // a bracket that was opened inside the address belongs to it
+    if (text[end - 1] === ')' && extra-- <= 0) break;
+    end--;
+  }
+  return end;
+}
+
 /** Bold, italic, code, links and bare addresses inside one line or paragraph. Anything unfinished stays text. */
 function inline(text: string, depth = 0): Node[] {
   const nodes: Node[] = [];
@@ -80,7 +102,8 @@ function inline(text: string, depth = 0): Node[] {
       }
     } else if (c === '[') {
       const join = nextJoin(i + 1);
-      const end = join > 0 ? nextClose(join + 2) : -1;
+      const close = join > 0 ? nextClose(join + 2) : -1;
+      const end = close > 0 ? pastBrackets(text, join + 2, close) : -1;
       const href = end > 0 ? webAddress(text.slice(join + 2, end)) : undefined;
       if (href && join > i + 1 && !text.slice(i + 1, join).includes('[')) {
         flush();
@@ -91,7 +114,7 @@ function inline(text: string, depth = 0): Node[] {
     } else if (c === 'h' && (i === 0 || /\s/.test(text[i - 1])) && /^https?:\/\//.test(text.slice(i, i + 8))) {
       let end = i;
       while (end < text.length && !/\s/.test(text[end])) end++;
-      while (end > i && SENTENCE_END.has(text[end - 1])) end--;
+      end = trimAddress(text, i, end);
       const href = webAddress(text.slice(i, end));
       if (href) {
         flush();
@@ -156,7 +179,8 @@ export function renderMarkdown(source: string): Node[] {
       for (; i < lines.length && (ordered ? numbered(lines[i]) : bullet(lines[i])); i++)
         items.push(h('li', {}, ...inline(item(lines[i], ordered))));
       i--;
-      out.push(h(ordered ? 'ol' : 'ul', {}, ...items));
+      // a list that goes on after something else keeps its count
+      out.push(ordered ? h('ol', { start: parseInt(line, 10) }, ...items) : h('ul', {}, ...items));
     } else if (!line.trim()) endParagraph();
     else paragraph.push(line);
   }
