@@ -135,7 +135,9 @@ const MAX_MS = 60_000; // the longest one answer may take
 // Requests one visitor may send in a minute. Servers that run many copies of this file each count
 // separately, so also turn on your host's rate limiting (on Vercel: Firewall, Rate Limiting).
 const LIMIT_PER_MINUTE = 20;
+const MAX_VISITORS = 5000; // how many are remembered at once
 
+/** When each visitor's requests came in, with the visitor seen last at the end. */
 const recent = new Map<string, number[]>();
 
 type Message = { role: 'user' | 'assistant'; content: string };
@@ -158,14 +160,24 @@ function corsHeaders(origin: string): Record<string, string> {
   };
 }
 
+/**
+ * Whether this visitor has used up the minute. Visitors are told apart by x-forwarded-for, which is only
+ * true behind a host or proxy that overwrites it, as Vercel does. Anywhere else a visitor can make it up.
+ */
 function tooMany(request: Request) {
-  const who = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const address = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const who = address.slice(0, 64);
   const now = Date.now();
   const times = (recent.get(who) ?? []).filter((t) => now - t < 60_000);
-  times.push(now);
-  if (recent.size > 5000) recent.clear();
-  recent.set(who, times);
-  return times.length > LIMIT_PER_MINUTE;
+  if (times.length >= LIMIT_PER_MINUTE) return true;
+  recent.delete(who);
+  recent.set(who, [...times, now]);
+  // forget visitors who have been away for a minute, then the oldest ones when there are too many
+  for (const [visitor, seen] of recent) {
+    if (recent.size <= MAX_VISITORS && now - (seen.at(-1) ?? 0) < 60_000) break;
+    recent.delete(visitor);
+  }
+  return false;
 }
 
 /** Keeps only what a visitor and the buddy may say, newest last, and cuts it to size. */

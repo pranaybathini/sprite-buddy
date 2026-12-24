@@ -327,6 +327,64 @@ describe.each(CHAT_PROVIDERS)('the generated chat function for %s', (provider) =
     expect((await POST(ask(hi))).status).toBe(429);
   });
 
+  describe('limits each visitor without losing count of the others', () => {
+    // refused after the limit is counted, so these never reach the model
+    const knock = (POST: Handler, address: string) =>
+      POST(ask('not json', { origin: ORIGIN, 'x-forwarded-for': address })).then((res) => res.status);
+    const spend = async (POST: Handler, address: string) => {
+      for (let i = 0; i < 20; i++) expect(await knock(POST, address)).toBe(400);
+      expect(await knock(POST, address)).toBe(429);
+    };
+    afterEach(() => void vi.useRealTimers());
+
+    it('does not let refused requests push the end of the wait further away', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const { POST } = await load(provider);
+      await spend(POST, '1.1.1.1');
+      vi.setSystemTime(Date.now() + 40_000);
+      expect(await knock(POST, '1.1.1.1')).toBe(429);
+      vi.setSystemTime(Date.now() + 21_000);
+      for (let i = 0; i < 20; i++) expect(await knock(POST, '1.1.1.1')).toBe(400);
+    });
+
+    it('keeps a limited visitor limited while thousands of others come by', async () => {
+      const { POST } = await load(provider);
+      for (let i = 0; i < 4000; i++) await knock(POST, `early-${i}`);
+      await spend(POST, '1.1.1.1');
+      for (let i = 0; i < 4000; i++) await knock(POST, `late-${i}`);
+      expect(await knock(POST, '1.1.1.1')).toBe(429);
+    });
+
+    it('makes room by forgetting the visitor it has not seen for longest', async () => {
+      const { POST } = await load(provider);
+      await spend(POST, '1.1.1.1');
+      await spend(POST, '2.2.2.2');
+      for (let i = 0; i < 4999; i++) await knock(POST, `visitor-${i}`);
+      expect(await knock(POST, '2.2.2.2')).toBe(429);
+      expect(await knock(POST, '1.1.1.1')).toBe(400);
+    });
+
+    it('reads only the start of an address, so a long one cannot fill the memory', async () => {
+      const { POST } = await load(provider);
+      await spend(POST, `${'9'.repeat(64)}a`);
+      expect(await knock(POST, `${'9'.repeat(64)}b`)).toBe(429);
+    });
+
+    it('forgets visitors who have been away for a minute', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const { POST } = await load(provider);
+      // nothing outside the function shows this, so look at the list it keeps
+      const set = vi.spyOn(Map.prototype, 'set');
+      await knock(POST, 'first');
+      const map = set.mock.contexts[set.mock.calls.findIndex(([key]) => key === 'first')] as Map<string, number[]>;
+      set.mockRestore();
+      for (let i = 0; i < 100; i++) await knock(POST, `visitor-${i}`);
+      vi.setSystemTime(Date.now() + 61_000);
+      await knock(POST, 'last');
+      expect([...map.keys()]).toEqual(['last']);
+    });
+  });
+
   it('answers the preflight for a listed site only, never with a wildcard', async () => {
     const { OPTIONS } = await load(provider);
     const preflight = (origin: string) =>

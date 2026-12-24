@@ -84,7 +84,7 @@ Visitors get a Chat switch in the menu, and in the lab when `<buddy-lab>` has th
 
 ## Keep the cost in check
 
-The function checks the `Origin`, ignores any system prompt a page sends, caps message and reply sizes, and limits each visitor to 20 requests a minute. It ends the call to the model when the visitor leaves or after 60 seconds, and one question reaches the provider at most twice. That limit lives in the function's memory, so it is best effort and each server copy counts on its own. Turn on your host's rate limiting too, because anyone can call a public address. On Vercel that is Firewall, then Rate Limiting.
+The function checks the `Origin`, ignores any system prompt a page sends, caps message and reply sizes, and limits each visitor to 20 requests a minute. It ends the call to the model when the visitor leaves or after 60 seconds, and one question reaches the provider at most twice. That limit lives in the function's memory, so it is best effort and each server copy counts on its own. It also tells visitors apart by the `x-forwarded-for` header, so it only works behind a host or proxy that overwrites that header, as Vercel does. Turn on your host's rate limiting too, because anyone can call a public address. On Vercel that is Firewall, then Rate Limiting.
 
 ## Privacy
 
