@@ -25,7 +25,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       <Link href="/blog" className="link text-sm text-fg-muted">All stories</Link>
       <h1 className="mt-5 mb-3 font-display text-[clamp(2.1rem,4.6vw,3.4rem)] leading-[1.04] font-bold tracking-tight">{p.title}</h1>
       <p className="text-sm text-fg-subtle">{p.date} · {p.minutes} min read</p>
-      {p.cover && (
+      {/* most posts show the picture where they talk about it, and once is enough */}
+      {p.cover && !p.body.includes(p.cover) && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={p.cover} alt="" className="sticker mt-8 w-full overflow-hidden object-cover" />
       )}
