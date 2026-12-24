@@ -3,12 +3,12 @@ title: Let visitors chat with your buddy, free with Gemini
 description: Add a chat to your buddy in a few minutes with one generated function and a free Gemini key. Your key never reaches the browser.
 date: 2026-12-24
 order: 1
-cover: /img/chat-gemini.png
+cover: /img/chat-bubbles.png
 ---
 
 In an earlier post I said the buddy would learn to talk back. It can now. Chat is in the next release of Sprite Buddy, and this post walks through adding it with Gemini, because Google has a free tier that is enough to try it.
 
-The picture above is real. It is a buddy on a test page answering a message, with the reply coming from Gemini.
+The picture above shows the chat on a test page. The reply in it was written in advance for the screenshot and did not come from Gemini.
 
 ## The one rule: your key stays on your server
 
@@ -52,7 +52,9 @@ I used `gemini-3.5-flash-lite`. Google lists it as free for input and output, an
 
 ## Where the chat sits
 
-The chat speaks in the buddy's own speech bubbles. The buddy waves, a bubble greets the visitor, and the answer comes back as a bubble with its tail on the buddy. You can give it a greeting and a few tap-to-ask suggestions with `chat-greeting` and `chat-suggestions`. A small button expands it into a dialog for longer conversations, and the visitor's choice is remembered. When chat is on, the page search also ends with a row like "Ask Blip about stilltab" that carries the question over.
+The chat speaks in the buddy's own comic speech bubbles. The buddy waves, a bubble greets the visitor, and the box to type in opens beside the buddy. A thought cloud shows while an answer is on its way, and the answer comes back as a bubble with its tail on the buddy. Lists, code and links in an answer are drawn properly. You can give it a greeting and a few tap-to-ask suggestions with `chat-greeting` and `chat-suggestions`.
+
+Two round buttons sit on the outline of the top bubble. One expands the chat into a dialog for longer conversations, and the visitor's choice is remembered. The other closes it. When chat is on, the page search also ends with a row like "Ask Blip about stilltab" that carries the question over.
 
 ## What the function protects
 
