@@ -36,7 +36,7 @@ It writes `api/chat.ts` for a plain or Vite site and `app/api/chat/route.ts` for
 
 Model names change. If the model call fails, the visitor sees a short apology and the real error goes to your server log, so check there first.
 
-On Vercel, add this to `vercel.json`. Vercel only tells a function that the visitor has left when it is asked to, and without it the model keeps writing, and costing you, until the answer is done. For Next.js the path is `app/api/chat/route.ts`.
+On Vercel, add this to `vercel.json`. Vercel only tells a function that the visitor has left when it is asked to, and without it the model keeps writing, and costing you, until the answer is done. For Next.js the path is that of the route, for example `app/api/chat/route.ts`; the command prints the right one.
 
 ```json
 { "functions": { "api/chat.ts": { "supportsCancellation": true } } }
@@ -84,7 +84,9 @@ Visitors get a Chat switch in the menu, and in the lab when `<buddy-lab>` has th
 
 ## Keep the cost in check
 
-The function checks the `Origin`, ignores any system prompt a page sends, refuses a request over 256 KB, caps message and reply sizes, and limits each visitor to 20 requests a minute. It ends the call to the model when the visitor leaves or after 60 seconds, and one question reaches the provider at most twice. That limit lives in the function's memory, so it is best effort and each server copy counts on its own. It also tells visitors apart by the `x-forwarded-for` header, so it only works behind a host or proxy that overwrites that header, as Vercel does. Turn on your host's rate limiting too, because anyone can call a public address. On Vercel that is Firewall, then Rate Limiting.
+The function checks the `Origin`, ignores any system prompt a page sends, refuses a request over 256 KB, and caps message and reply sizes. It ends the call to the model when the visitor leaves or after 60 seconds, and one question reaches the provider at most twice.
+
+It also limits each visitor to 20 requests a minute. That limit lives in the function's memory, so it is best effort and each server copy counts on its own. It tells visitors apart by the `x-forwarded-for` header, so it only works behind a host or proxy that overwrites that header, as Vercel does. Turn on your host's rate limiting too, because anyone can call a public address. On Vercel that is Firewall, then Rate Limiting.
 
 ## Privacy
 
