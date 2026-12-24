@@ -13,8 +13,9 @@ export const BUDDY_CSS = `${THEME}
 @media (hover:none){.dock{opacity:1}}
 .dockbtn{cursor:pointer;text-decoration:none;position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:999px;color:var(--_muted);transition:background-color .15s,color .15s}
 .dockbtn:hover,.dockbtn:focus-visible,.dockbtn[aria-expanded="true"]{background:var(--_surface);color:var(--_fg)}
-.dockbtn::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:8px;background:var(--_fg);color:var(--_bg);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
+.dockbtn::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(calc(-50% + var(--_nudge,0px)));padding:5px 10px;border-radius:8px;background:var(--_fg);color:var(--_bg);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
 .dockbtn:hover::after,.dockbtn:focus-visible::after{opacity:1}
+.dockbtn ::slotted(:is(svg,img)){width:16px;height:auto;aspect-ratio:1;object-fit:contain}
 .mage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:auto}
 .dialog .sheet{display:flex;flex-direction:column;width:min(42rem,100%);height:min(44rem,100%)}
 .dialog .log{flex:1;min-height:0;max-height:none}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>sprite-buddy with its own dock buttons</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      /* the reset many sites start with, which must not break the icons */
+      img,
+      svg {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      sprite-buddy:not(:defined) {
+        display: none;
+      }
+      sprite-buddy::part(tool) {
+        border-radius: 8px;
+      }
+      sprite-buddy::part(tool-chat) {
+        background: rgb(15, 118, 110);
+        color: rgb(255, 255, 255);
+      }
+      sprite-buddy::part(tool-chat):hover {
+        background: rgb(17, 94, 89);
+      }
+      sprite-buddy::part(tool-chat):focus-visible {
+        outline-color: rgb(200, 0, 0);
+      }
+    </style>
+  </head>
+  <body>
+    <main><h1>Test page</h1></main>
+    <sprite-buddy
+      pets="/assets/index.json"
+      lab-url="/e2e/fixtures/page.html"
+      chat-url="/api/chat"
+      search-label="Find a page"
+      chat-label="Ask us"
+      lab-label="Meet all of our pets"
+    >
+      <svg slot="icon-chat" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2-6.3-3.8-6.3 3.8 1.6-7.2L2 9.6 9 9z" />
+      </svg>
+      <img slot="icon-settings" src="/assets/blip/spritesheet.webp" alt="A row of pets" />
+    </sprite-buddy>
+    <script type="module" src="/dist/browser.js"></script>
+  </body>
+</html>

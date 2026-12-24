@@ -109,6 +109,7 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `search-index` | URL of a JSON list of search results `{ path, title, hint }` made by your server or build (see Page search) | none |
 | `features` | What to offer at all, as a list of names (see [Choose what visitors get](#choose-what-visitors-get)). Left out, everything is on | all |
 | `lab-url` | Link to your settings page, shown in the menu | none |
+| `search-label`, `chat-label`, `settings-label`, `lab-label` | Your words for a dock button: its tooltip and accessible name, up to 40 characters (see [Theming](#theming)) | `Search`, `Chat`, `Settings`, `Pet Lab` |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
 | `theme` | `light` or `dark` | follows the page: a `dark` class or `data-theme` on `<html>`, its `color-scheme`, or its background colour |
@@ -364,6 +365,23 @@ sprite-buddy { --buddy-offset: 24px; --buddy-z: 50; }
 Setting a colour pins it in both light and dark, so scope dark values under your own dark selector.
 For deeper changes use `::part()`: `pet`, `sprite`, `bubble`, `panel`, `tool`, `back` on the buddy,
 and `stage`, `pets`, `picker`, `upload`, `settings` on the lab.
+
+`tool` is every button in the dock; `tool-search`, `tool-chat`, `tool-settings` and `tool-lab` are one each.
+Give a button your own icon with a child in the slot `icon-search`, `icon-chat`, `icon-settings` or
+`icon-lab`, and your own words with the `*-label` attributes:
+
+```html
+<style>
+  sprite-buddy::part(tool-chat) { background: #0f766e; color: #fff; }
+  sprite-buddy:not(:defined) { display: none; } /* no loose icon while the script loads */
+</style>
+<sprite-buddy chat-url="/api/chat" chat-label="Ask us">
+  <svg slot="icon-chat" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9" /></svg>
+</sprite-buddy>
+```
+
+An icon is an `<svg>` or `<img>`, drawn 16 pixels wide unless your CSS says otherwise. In React, pass it as a
+child of `<SpriteBuddy>` and use `searchLabel`, `chatLabel`, `settingsLabel` and `labLabel`.
 
 ## Without the elements
 

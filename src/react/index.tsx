@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, type CSSProperties } from 'react';
+import { createElement, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import 'sprite-buddy/element';
 import type { Pet } from '../core/types';
 import type { BuddyEventMap } from '../elements/events';
@@ -44,13 +44,33 @@ export interface SpriteBuddyProps extends SharedProps {
   hideOn?: string;
   /** Place the pet in the page flow instead of floating in the corner. */
   inline?: boolean;
+  /** Your words for the search button: its tooltip and accessible name. The keyboard hint stays. */
+  searchLabel?: string;
+  /** Your words for the chat button. */
+  chatLabel?: string;
+  /** Your words for the settings button. */
+  settingsLabel?: string;
+  /** Your words for the button that leads to `labUrl`. */
+  labLabel?: string;
+  /** Your own dock icons: an `<svg>` or `<img>` with `slot="icon-search"`, `icon-chat`, `icon-settings` or `icon-lab`. */
+  children?: ReactNode;
   onPetClick?: (pet: Pet) => void;
 }
 
 export type BuddyLabProps = SharedProps;
 
+const noChanges = () => () => {};
+/** False on the server and while its HTML is taken over, true from then on. */
+const useInBrowser = () =>
+  useSyncExternalStore(
+    noChanges,
+    () => true,
+    () => false,
+  );
+
 function useElement(tag: string, props: SpriteBuddyProps) {
   const ref = useRef<HTMLElement>(null);
+  const inBrowser = useInBrowser();
   const handlers = useRef(props);
   handlers.current = props;
   useEffect(() => {
@@ -84,9 +104,14 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     chatView,
     chatGreeting,
     chatSuggestions,
+    searchLabel,
+    chatLabel,
+    settingsLabel,
+    labLabel,
+    children,
   } = props;
   const features = typeof props.features === 'string' ? props.features : props.features?.join(' ');
-  return createElement(tag, {
+  const attributes = {
     ref,
     suppressHydrationWarning: true,
     pets,
@@ -105,9 +130,15 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     'chat-view': chatView,
     'chat-greeting': chatGreeting,
     'chat-suggestions': Array.isArray(chatSuggestions) ? chatSuggestions.join('|') : chatSuggestions,
+    'search-label': searchLabel,
+    'chat-label': chatLabel,
+    'settings-label': settingsLabel,
+    'lab-label': labLabel,
     wander: wander ? '' : undefined,
     inline: inline ? '' : undefined,
-  });
+  };
+  // until the script runs the browser does not know the element, and would show the icons in the page
+  return createElement(tag, attributes, inBrowser ? children : undefined);
 }
 
 /** The floating companion. Safe to render on the server. */

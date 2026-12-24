@@ -20,6 +20,7 @@ own choices, which are kept in `core/own-lines.ts`, `core/own-search.ts`, `core/
 | File | Job |
 |---|---|
 | `buddy.ts` | The companion: lifecycle, rendering and placement |
+| `dock.ts` | The buttons under the companion: their parts, icon slots and words |
 | `gestures.ts` | Dragging, keyboard movement and clicks |
 | `walker.ts` | Wandering |
 | `talker.ts` | When and what the companion says, from the site's, the pet's and the visitor's lines |

@@ -32,10 +32,26 @@ import { SpriteBuddy, BuddyLab } from 'sprite-buddy/react';
 | `chatView` | `'docked' \| 'dialog'` |
 | `chatGreeting` | `string` |
 | `chatSuggestions` | `string` or a list of strings |
+| `searchLabel` and `chatLabel` and `settingsLabel` and `labLabel` | `string` |
 | `labUrl` | `string` |
 | `hideOn` | `string` |
 | `inline` | `boolean` |
+| `children` | your own dock icons |
 | `onPetClick` and `onPetChange` and `onError` | callbacks |
+
+## Your own dock icons
+
+Pass an `<svg>` or an `<img>` with a `slot` as a child. The names of the slots are in [Theming](/docs/theming).
+
+```tsx
+<SpriteBuddy chatUrl="/api/chat" chatLabel="Ask us">
+  <svg slot="icon-chat" viewBox="0 0 24 24" fill="currentColor">
+    <circle cx="12" cy="12" r="9" />
+  </svg>
+</SpriteBuddy>
+```
+
+The icons are added in the browser and are not in the server HTML, so they never show up in the page while it loads.
 
 ## Using it in the Next.js App Router
 

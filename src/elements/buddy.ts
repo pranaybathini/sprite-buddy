@@ -9,8 +9,8 @@ import { onSettings, saveSettings, SIZES, type Settings } from '../core/settings
 import { PET_STATES, ROWS_V2, type Pet, type PetState } from '../core/types';
 import { BUDDY_CSS } from './buddy-styles';
 import { restoreFocus } from './controls';
-import { adoptStyles, h, icon, idle } from './dom';
-import type { IconName } from './icons';
+import { dockTool, labelTool, TOOL_NAMES } from './dock';
+import { adoptStyles, h, idle } from './dom';
 import type { chatPanel } from './chat';
 import { bindGestures } from './gestures';
 import { buildMenu, petPages, petPicker, placeBeside, PETS_PER_PAGE, safeHref } from './menu';
@@ -18,7 +18,7 @@ import { listSettings } from '../core/extras';
 import { findPages } from './pages';
 import { mergeEntries, questionFor, searchPalette } from './search';
 import { BuddyBase, MENU_FEATURES } from './shared';
-import { isSearchShortcut, MOD_LABEL, shortcutFor } from './shortcuts';
+import { isSearchShortcut, shortcutFor } from './shortcuts';
 import { Talker } from './talker';
 import { Walker } from './walker';
 
@@ -27,7 +27,8 @@ import { Walker } from './walker';
  * the arrow keys, hidden and customised by the visitor. `inline` places it in the page flow.
  *
  * Attributes: pets, pet, size (S M L), wander, lines, lab-url, hide-on, inline, features, sitemap,
- * search-index, chat-url, theme.
+ * search-index, chat-url, theme, and search-label, chat-label, settings-label, lab-label for the dock.
+ * Slots: icon-search, icon-chat, icon-settings, icon-lab, each holding the icon of one dock button.
  * Events: buddy-click, buddy-change, buddy-error, buddy-navigate (cancelable, from the page search).
  *
  * Members must not share a name with an attribute: React and Vue would assign them as properties.
@@ -47,6 +48,7 @@ export class SpriteBuddyElement extends BuddyBase {
     'chat-view',
     'chat-greeting',
     'chat-suggestions',
+    ...TOOL_NAMES.map((name) => `${name}-label`),
   ];
 
   private root = this.shadowRoot ?? this.attachShadow?.({ mode: 'open' });
@@ -158,6 +160,7 @@ export class SpriteBuddyElement extends BuddyBase {
     if (!this.live || before === after) return;
     if (name === 'pets') this.watchCatalog(() => this.render(true));
     else if (name === 'lines') void this.loadLines();
+    else if (name.endsWith('-label')) this.syncLabels();
     else if (name === 'features') {
       void this.loadLines();
       if (this.chosen) void this.loadPetLines(this.chosen);
@@ -344,30 +347,29 @@ export class SpriteBuddyElement extends BuddyBase {
       return;
     }
     this.dock ??= this.buildDock();
+    this.syncLabels();
     this.syncTools();
     if (this.dock.parentNode !== this.box) this.box.append(this.dock);
   }
 
   /** The row of tools under the pet: search, settings and a link to the pet lab. */
   private buildDock() {
-    const tool = (key: string, label: string, symbol: IconName, run: () => void) =>
-      h(
-        'button',
-        { class: 'dockbtn', type: 'button', 'data-key': key, 'data-tip': label, 'aria-label': label, onclick: run },
-        icon(symbol, 16),
-      );
     return h(
       'div',
       { class: 'dock', part: 'dock', role: 'region', 'aria-label': 'Buddy tools' },
-      tool('search', `Search (${MOD_LABEL}K)`, 'search', () => this.openSearch()),
-      tool('chat', 'Chat', 'messageCircle', () => this.toggleChat()),
-      tool('settings', 'Settings', 'slidersHorizontal', () => this.toggleMenu()),
-      h(
-        'a',
-        { class: 'dockbtn', 'data-key': 'lab', 'data-tip': 'Pet Lab', 'aria-label': 'Pet Lab, all settings' },
-        icon('pawPrint', 16),
-      ),
+      dockTool('button', 'search', () => this.openSearch()),
+      dockTool('button', 'chat', () => this.toggleChat()),
+      dockTool('button', 'settings', () => this.toggleMenu()),
+      dockTool('a', 'lab'),
     );
+  }
+
+  /** Brings the words on the dock buttons up to date with the label attributes. */
+  private syncLabels() {
+    for (const name of TOOL_NAMES) {
+      const button = this.dock?.querySelector<HTMLElement>(`[data-key="${name}"]`);
+      if (button) labelTool(button, name, this.getAttribute(`${name}-label`));
+    }
   }
 
   /** Shows only the dock buttons the site offers, and no dock at all when there are none. */
