@@ -1,12 +1,14 @@
 'use client'
+import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PlaygroundOptions } from '@/app/(demo)/demo/playground/PlaygroundTarget'
 import { BrowserFrame } from './BrowserFrame'
 import { CodeBlock } from './CodeBlock'
 
-const ALL = ['search', 'talk', 'pets', 'upload', 'size', 'wander', 'look', 'hide', 'corner', 'shortcuts'] as const
+const ALL = ['search', 'chat', 'talk', 'pets', 'upload', 'size', 'wander', 'look', 'hide', 'corner', 'shortcuts'] as const
 const WHAT: Record<string, string> = {
   search: 'Ctrl or Cmd and K page search',
+  chat: 'Chat, with prepared answers here',
   talk: 'Speech bubbles',
   pets: 'Choose a different buddy',
   upload: 'Upload their own buddy',
@@ -44,9 +46,9 @@ export function Playground() {
   }, [o])
 
   const code = useMemo(() => {
-    const attrs = ['pets="/pets/index.json"', `pet="${o.pet}"`, `size="${o.size}"`, o.wander && 'wander', o.theme === 'dark' && 'theme="dark"', !all && `features="${o.features.join(' ')}"`, o.lines.trim() && 'lines="/lines.json"'].filter(Boolean) as string[]
+    const attrs = ['pets="/pets/index.json"', `pet="${o.pet}"`, `size="${o.size}"`, o.wander && 'wander', o.theme === 'dark' && 'theme="dark"', !all && `features="${o.features.join(' ')}"`, o.lines.trim() && 'lines="/lines.json"', o.features.includes('chat') && 'chat-url="/api/chat"'].filter(Boolean) as string[]
     if (tab === 'html') return { lang: 'html', text: `<sprite-buddy\n  ${attrs.join('\n  ')}\n></sprite-buddy>` }
-    if (tab === 'react') return { lang: 'tsx', text: `import { SpriteBuddy } from 'sprite-buddy/react';\n\n<SpriteBuddy\n  ${attrs.join('\n  ')}\n/>` }
+    if (tab === 'react') return { lang: 'tsx', text: `import { SpriteBuddy } from 'sprite-buddy/react';\n\n<SpriteBuddy\n  ${attrs.join('\n  ').replace('chat-url', 'chatUrl')}\n/>` }
     return { lang: 'css', text: `sprite-buddy {\n  --buddy-accent: ${o.accent};\n  --buddy-on-accent: #fff;\n}` }
   }, [o, all, tab])
   const linesFile = `{\n  "/*": [\n${o.lines.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => `    ${JSON.stringify(l)}`).join(',\n')}\n  ]\n}`
@@ -112,6 +114,7 @@ export function Playground() {
             {([['html', 'HTML'], ['react', 'React'], ['css', 'CSS']] as const).map(([id, l]) => <button key={id} type="button" className="chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{l}</button>)}
           </div>
           <CodeBlock code={code.text} lang={code.lang} />
+          {o.features.includes('chat') && tab !== 'css' && <p className="text-sm text-fg-muted">The chat needs a small function at <code className="rounded bg-surface-2 px-1.5 py-0.5">/api/chat</code>. Run <code className="rounded bg-surface-2 px-1.5 py-0.5">npx sprite-buddy chat</code> to write it, or read the <Link href="/docs/chat" className="link">chat docs</Link>.</p>}
           {o.lines.trim() && tab !== 'css' && <CodeBlock code={linesFile} lang="json" />}
           {o.lines.trim() && tab !== 'css' && <p className="text-sm text-fg-muted">Save the second block as <code className="rounded bg-surface-2 px-1.5 py-0.5">/lines.json</code> next to your site.</p>}
         </div>

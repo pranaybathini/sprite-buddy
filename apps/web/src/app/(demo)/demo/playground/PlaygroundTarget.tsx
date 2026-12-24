@@ -79,9 +79,12 @@ export function PlaygroundTarget() {
         size={o.size}
         wander={o.wander}
         theme={o.theme}
-        features={o.features.length === 10 ? undefined : o.features.join(' ')}
+        features={o.features.join(' ')}
         lines={linesUrl}
         sitemap="/sitemap.xml"
+        chatUrl="/api/chat"
+        chatGreeting="Hi! Ask me about Sprite Buddy. My answers here are written in advance."
+        chatSuggestions={['How do I install you?', 'Can my site have this chat?']}
       />
     </div>
   )

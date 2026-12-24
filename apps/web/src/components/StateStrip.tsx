@@ -30,7 +30,7 @@ export function StateStrip({ width = 88 }: { width?: number }) {
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Buddy">
-        {[['blip', 'Blip'], ['ember', 'Ember']].map(([id, n]) => (
+        {[['blip', 'Blip'], ['ember', 'Ember'], ['hana', 'Hana'], ['sora', 'Sora'], ['luna', 'Luna']].map(([id, n]) => (
           <button key={id} type="button" className="chip" aria-pressed={petId === id} onClick={() => setPetId(id!)}>{n}</button>
         ))}
         <span className="text-sm text-fg-subtle">Same code, nine moods</span>
