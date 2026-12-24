@@ -51,7 +51,7 @@ sprite-buddy::part(bubble) { font-family: Georgia, serif; }
 
 ## The buttons under the buddy
 
-The dock under the buddy has up to four buttons. You can change how each one looks and which icon it shows and what it says.
+The dock under the buddy has up to four buttons. You can change how each one looks and which icon it shows and what it says. This arrives in the next release.
 
 | Button | Part | Icon slot | Words |
 |---|---|---|---|

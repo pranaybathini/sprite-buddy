@@ -29,7 +29,7 @@ own choices, which are kept in `core/own-lines.ts`, `core/own-search.ts`, `core/
 | `search.ts` | The page search palette opened from the dock: box on top, grouped rows, recents, and the "Ask" row that hands the words to the chat |
 | `rest.ts` | Where a floating piece rests next to the buddy: which side, above or below, and how wide. The chat and the search share it |
 | `markdown.ts` | Draws a reply as safe page content (text nodes and a few fixed elements; links only `http` or `https`) |
-| `chat.ts` | The chat window opened from the dock, docked next to the buddy or as a dialog: text only, one reply at a time (the transport is `core/chat.ts`). It is loaded with `import()` the first time the chat opens, so `core/chat-endpoint.ts` (the address check) stays in the main code |
+| `chat.ts` | The chat window opened from the dock, docked next to the buddy or as a dialog: one reply at a time, drawn by `markdown.ts` (the transport is `core/chat.ts`). It is loaded with `import()` the first time the chat opens, so `core/chat-endpoint.ts` (the address check) stays in the main code |
 | `search-editor.ts` | "Customize search" in the lab |
 | `pages.ts` | Finds the site's pages from its links and an advertised sitemap |
 | `icons.ts` | Lucide icon shapes (ISC) drawn as inline SVG |

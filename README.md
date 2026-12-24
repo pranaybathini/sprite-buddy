@@ -278,10 +278,11 @@ your host's rate limiting as well (on Vercel: Firewall, Rate Limiting): the func
 effort, because a public endpoint spends your money.
 
 The chat speaks in the buddy's own speech bubbles. The buddy waves, a bubble greets the visitor, and each
-answer is a bubble with its tail on the buddy; the visitor's words are small pills, older ones quieten, and
-a pill-shaped box takes the dock's place. The page stays usable behind it and ordinary speech bubbles stay
-quiet while it is open. Send turns into Stop during an answer, and a failed answer offers Try again. A
-small button expands the conversation into a dialog, and the visitor's choice is remembered. A site can pick
+answer is a bubble with its tail on the buddy; the visitor's words are small pills, older messages fold into
+an "earlier" button, and a pill-shaped box opens beside the buddy. The page stays usable behind it and
+ordinary speech bubbles stay quiet while it is open. Send turns into Stop during an answer, and a failed
+answer offers Try again. Two round buttons on the outline of the top bubble expand the conversation into a
+dialog, which the visitor's browser remembers, or close it. Escape closes it too. A site can pick
 the starting view with `chat-view="dialog"` (`chatView="dialog"` in React); the visitor's own choice wins.
 `chat-greeting` sets the first words and `chat-suggestions="Projects|Writing"` adds up to four tap-to-ask
 buttons. When chat is on, the page search ends with an "Ask <name> about <query>" row that opens the chat
