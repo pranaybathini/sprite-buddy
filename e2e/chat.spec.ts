@@ -345,14 +345,23 @@ const CORNERS = [
   { name: 'bottom right', x: 1, y: 1 },
 ];
 
+/** The corner the buddy is nearest to, written as in CORNERS. */
+async function cornerOf(page: Parameters<typeof open>[0]) {
+  const { x, y, width, height } = (await pet(page).boundingBox())!;
+  const view = page.viewportSize()!;
+  return { x: Math.round((x + width / 2) / view.width), y: Math.round((y + height / 2) / view.height) };
+}
+
 async function dragTo(page: Parameters<typeof open>[0], corner: { x: number; y: number }) {
   const from = (await pet(page).boundingBox())!;
   const view = page.viewportSize()!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  await page.mouse.move(corner.x ? view.width + 200 : -200, corner.y ? view.height + 200 : -200, { steps: 12 });
+  // ends inside the window, because Playwright's Firefox does not deliver a drag or a release outside it
+  await page.mouse.move(corner.x ? view.width - 2 : 2, corner.y ? view.height - 2 : 2, { steps: 12 });
   await page.mouse.up();
   await page.waitForTimeout(250);
+  expect(corner).toMatchObject(await cornerOf(page));
 }
 
 const rectOf = async (page: Parameters<typeof open>[0], selector: string) => {
