@@ -23,10 +23,10 @@ export const viewport: Viewport = { themeColor: '#fbf6e8' }
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${figtree.variable} ${bricolage.variable} ${pixel.variable}`} suppressHydrationWarning>
-      <head>
+      <body className="min-h-[100dvh] bg-bg text-fg">
+        {/* first in the body and not in a <head> of our own: React sometimes lost its place there and drew the page again */}
         <script>{THEME_SCRIPT}</script>
-      </head>
-      <body className="min-h-[100dvh] bg-bg text-fg">{children}
+        {children}
         <GoogleAnalytics />
       </body>
     </html>
