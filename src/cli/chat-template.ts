@@ -94,6 +94,7 @@ ${NEEDS_MODEL}
     imports: "import { streamText } from 'ai';",
     reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
 ${NEEDS_MODEL}
+  const problems: unknown[] = [];
   const result = streamText({
     model,
     system: SYSTEM_PROMPT,
@@ -101,8 +102,11 @@ ${NEEDS_MODEL}
     maxOutputTokens: MAX_TOKENS,
     maxRetries: 1,
     abortSignal: signal,
+    onError: ({ error }) => void problems.push(error),
   });
   for await (const text of result.textStream) yield text;
+  // this SDK ends the text when something goes wrong, instead of saying so
+  if (problems.length) throw problems[0];
 }`,
   },
 };
@@ -242,11 +246,14 @@ function textStream(first: string, rest: AsyncGenerator<string>, signal: AbortSi
     async pull(controller) {
       try {
         const next = await rest.next();
+        // some SDKs end quietly when the time is up
+        if (next.done && signal.aborted) throw signal.reason;
         if (next.done) controller.close();
         else send(controller, next.value);
       } catch (error) {
         report('Chat reply stopped:', error, signal);
-        controller.close();
+        // breaks the reply off, so the buddy tells the visitor that it is not complete
+        controller.error(error);
       }
     },
     cancel: stop,

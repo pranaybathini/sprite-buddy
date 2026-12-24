@@ -28,7 +28,7 @@ const ORIGIN = 'https://a.test';
 /**
  * Stand-ins for the SDKs, shaped like the real ones and measured against them: only the abort signal ends a call
  * (leaving the loop does not, in the Google and AI SDKs), each package has its own number of retries, and the AI SDK
- * logs a failure and ends its text instead of throwing. The generated files are also type-checked against the real SDKs.
+ * hands a failure to `onError` (which logs it) and ends its text instead of throwing. The generated files are also type-checked against the real SDKs.
  */
 const SDKS: Record<ChatProvider, { name: string; code: string }> = {
   anthropic: {
@@ -51,11 +51,11 @@ const SDKS: Record<ChatProvider, { name: string; code: string }> = {
   },
   'ai-sdk': {
     name: 'ai',
-    code: `export function streamText({ abortSignal, maxRetries = 2, ...args }) {
-      return { textStream: quiet(run('ai-sdk', args, { signal: abortSignal, retries: maxRetries }, (text) => text)) };
+    code: `export function streamText({ abortSignal, maxRetries = 2, onError = ({ error }) => console.error(error), ...args }) {
+      return { textStream: quiet(run('ai-sdk', args, { signal: abortSignal, retries: maxRetries }, (text) => text), abortSignal, onError) };
     }
-    async function* quiet(text) {
-      try { yield* text; } catch (error) { if (error.name !== 'AbortError') console.error(error); }
+    async function* quiet(text, signal, onError) {
+      try { yield* text; } catch (error) { if (!signal.aborted) onError({ error }); }
     }`,
   },
 };
@@ -308,13 +308,39 @@ describe.each(CHAT_PROVIDERS)('the generated chat function for %s', (provider) =
     expect(console.error).toHaveBeenCalled();
   });
 
-  it('ends the text cleanly when the provider fails part way through', async () => {
-    fake().failAfter = true;
-    const { POST } = await load(provider);
-    const res = await POST(ask(hi));
-    expect(res.status).toBe(200);
-    expect(await res.text()).toBe('Hello');
-    expect(console.error).toHaveBeenCalled();
+  describe('breaks the reply off, so the buddy can say that it is not complete', () => {
+    /** What a visitor gets of a reply, and whether it ended the way a whole one does. */
+    const read = async (res: Response) => {
+      const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+      let text = '';
+      try {
+        for (let next = await reader.read(); !next.done; next = await reader.read()) text += next.value;
+        return { text, whole: true };
+      } catch {
+        return { text, whole: false };
+      }
+    };
+
+    it('when the provider fails part way through', async () => {
+      fake().failAfter = true;
+      const { POST } = await load(provider);
+      const res = await POST(ask(hi));
+      expect(res.status).toBe(200);
+      expect(await read(res)).toEqual({ text: 'Hello', whole: false });
+      expect(console.error).toHaveBeenCalledOnce();
+    });
+
+    it('when time runs out part way through', async () => {
+      fake().hang = true;
+      const clock = new AbortController();
+      vi.spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal);
+      const { POST } = await load(provider);
+      const answer = read(await POST(ask(hi)));
+      await new Promise((done) => setTimeout(done, 10));
+      clock.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+      expect(await answer).toEqual({ text: 'Hello', whole: false });
+      expect(console.error).toHaveBeenCalledOnce();
+    });
   });
 
   it.each([
