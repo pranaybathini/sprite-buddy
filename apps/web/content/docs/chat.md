@@ -30,7 +30,7 @@ It writes `api/chat.ts` for a plain or Vite site and `app/api/chat/route.ts` for
 
 | Variable | Meaning |
 |---|---|
-| `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | Your key, for the provider you chose |
+| `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `AI_GATEWAY_API_KEY` (for `ai-sdk`) | Your key, for the provider you chose |
 | `CHAT_MODEL` | The model to use. Claude has a default. The others need one, for example `gemini-3.5-flash-lite` |
 | `CHAT_ALLOWED_ORIGINS` | The sites allowed to chat, separated by commas, for example `https://example.com` |
 
@@ -38,17 +38,25 @@ Model names change. If the model call fails, the visitor sees a short apology an
 
 ## Any other server
 
-The buddy sends `POST` with JSON `{"messages":[{"role":"user","content":"hi"}]}`. Answer `200` with the reply as streamed `text/plain`. Keep your key on the server, check the `Origin` header, and limit message sizes. Nothing else is needed.
+The buddy sends `POST` with JSON `{"messages":[{"role":"user","content":"hi"}]}`. Answer `200` with the reply as streamed `text/plain`. The reply may use simple Markdown. Keep your key on the server, check the `Origin` header, and limit message sizes. Nothing else is needed.
 
 ## Limits
 
-The buddy sends at most 20 messages of 2,000 characters each, one request at a time, and gives up after 60 seconds. It reads at most 32 KB of reply and never sends cookies. The reply is shown as text, never as HTML.
+The buddy sends at most 20 messages of 2,000 characters each, one request at a time, and gives up after 60 seconds. It reads at most 32 KB of reply and never sends cookies.
+
+Replies are drawn as Markdown: paragraphs, lists, code blocks, bold, italic, inline code and links. Anything else is shown as plain text, so a reply can never add HTML, a script or an image to your page. A link must be `http` or `https`, and it opens in a new tab.
 
 ## How it looks
 
-The default view is compact and is made of the buddy's own speech bubbles. When the chat opens the buddy waves, a bubble greets the visitor, and a pill-shaped box takes the place of the dock. Each answer is a bubble with its tail on the buddy. The visitor's words are small pills. Older bubbles quieten and shrink, and only the last few stay in view. While an answer is coming a thought bubble shows and the buddy waits, then it jumps when the answer arrives, or looks sorry when it fails. The send button turns into a Stop button during an answer, and a failed answer offers Try again.
+The default view is compact and is made of comic speech bubbles with an ink outline. When the chat opens the buddy waves and a bubble greets the visitor. The dock steps aside and a pill-shaped box to type in opens beside the buddy. The newest answer has a pointed tail to the buddy, and the visitor's words are small pills.
 
-`chat-view="dialog"` starts in the expanded view instead: a dialog with a backdrop and the whole conversation to scroll. A button on the compact bubbles and one in the dialog header switch between the two. The conversation and anything the visitor was typing stay as they are, and the choice is remembered, so it wins over the attribute. The ordinary speech bubble hides while the chat is open.
+The shape of a bubble follows the moment. A thought cloud shows while an answer is on its way. A short answer that ends with an exclamation mark is a burst, an error is a jagged bubble, and everything else is round. The buddy joins in. It waits while the visitor types, works while it thinks, jumps when the answer arrives and looks sorry when it fails. The send button turns into a Stop button during an answer, and a failed answer offers Try again.
+
+The three newest messages stay in view. Older ones fold into a button such as "2 earlier", and pressing it shows them again.
+
+Two round buttons sit on the outline of the top bubble. One expands the chat and the other closes it. Escape also closes it, wherever the focus is on the page.
+
+The expanded view is a dialog in the middle of the window, with a backdrop and the whole conversation to scroll. A button in its header goes back to the compact view. The conversation and anything the visitor was typing stay as they are. Set `chat-view="dialog"` to start in this view. The visitor's own choice is remembered and wins over the attribute. The ordinary speech bubble hides while the chat is open.
 
 ```html
 <sprite-buddy
@@ -58,15 +66,15 @@ The default view is compact and is made of the buddy's own speech bubbles. When 
 ></sprite-buddy>
 ```
 
-`chat-greeting` is what the buddy says first, up to 140 characters. It is shown but never sent to the model. `chat-suggestions` is up to four short questions of up to 40 characters, separated by `|`. They show as buttons under the greeting and tapping one sends it. They go away once the visitor has written something. In React use `chatGreeting` and `chatSuggestions` (a list works too).
+`chat-greeting` is what the buddy says first, up to 140 characters. It is shown but never sent to the model. `chat-suggestions` is up to four short questions of up to 40 characters, separated by `|`. They show as buttons under the greeting and tapping one sends it. They go away once the visitor has asked something. In React use `chatGreeting` and `chatSuggestions` (a list works too).
 
 ## From search to chat
 
-When chat is on, the page search ends with a row such as "Ask Blip about stilltab". Choosing it closes the search, opens the chat and asks "Tell me about stilltab". Nothing is sent to your function until the row is chosen.
+When chat is on and the visitor has typed something, the page search ends with a row such as "Ask Blip about stilltab". Choosing it closes the search, opens the chat and asks "Tell me about stilltab". A question or a longer phrase is sent as it was written. Nothing is sent to your function until the row is chosen.
 
 ## Visitors and features
 
-Visitors get a Chat switch in the menu and in the lab. Leave `chat` out of the `features` list to remove it for everyone. See [Features and settings](/docs/features-and-settings).
+Visitors get a Chat switch in the menu, and in the lab when `<buddy-lab>` has the same `chat-url`. Leave `chat` out of the `features` list to remove it for everyone. See [Features and settings](/docs/features-and-settings).
 
 ## Keep the cost in check
 
