@@ -147,6 +147,7 @@ export const BUDDY_CSS = `${THEME}
 .bubble.below{bottom:auto;top:calc(100% + 24px)}
 .bubble .frame{position:relative;filter:drop-shadow(0 10px 14px rgb(15 17 40 / .12))}
 .bubble .frame>svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+@media (max-resolution:1.9dppx){.bubble .frame>svg>g{filter:none}}
 .bubble .text{position:relative;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
 .bubble.centered .text{text-align:center}
 .bubble .paper,.bubble .shade,.bubble .ink,.bubble .dash,.bubble .tick{stroke:var(--_fg);stroke-opacity:.85;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}

@@ -3,7 +3,7 @@ import { h, icon } from './dom';
 /**
  * The speech bubble: a hand-drawn comic outline in one of seven styles, with a tail that points at the
  * pet. The outline is SVG drawn at the bubble's real size, so it fits any amount of text, and a small
- * filter wobbles the ink. It is made of SVG elements and constructed styles only, so strict CSP is fine.
+ * filter wobbles the ink where there are pixels to spare. It is made of SVG elements and constructed styles only, so strict CSP is fine.
  */
 const VARIANTS = ['round', 'oval', 'banner', 'dashed', 'burst', 'cloud', 'jag'] as const;
 export type BubbleVariant = (typeof VARIANTS)[number];

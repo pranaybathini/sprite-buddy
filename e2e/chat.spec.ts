@@ -29,6 +29,21 @@ test('opens from the dock, greets, shows the reply and closes with Escape', asyn
   await expect(buddy(page).locator('.buddy')).not.toHaveClass(/chatting/);
 });
 
+for (const [deviceScaleFactor, filter] of [
+  [1, /^none$/],
+  [2, /^url\(/],
+] as const) {
+  test.describe(`on a screen with ${deviceScaleFactor} pixels to the CSS pixel`, () => {
+    test.use({ deviceScaleFactor });
+
+    // moving ink by parts of a pixel leaves nicks in the outline when there are no pixels to spare
+    test(`the hand-drawn wobble is ${deviceScaleFactor === 1 ? 'left out' : 'drawn'}`, async ({ page }) => {
+      await openChat(page);
+      await expect(buddy(page).locator('.stack .bubble svg > g')).toHaveCSS('filter', filter);
+    });
+  });
+}
+
 test('sends the conversation to the address and nothing else', async ({ page }) => {
   let sent: unknown;
   await page.route('**/api/chat', (route) => {
