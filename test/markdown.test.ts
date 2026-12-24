@@ -88,6 +88,18 @@ describe('renderMarkdown', () => {
     },
   );
 
+  it('shows the real address when the words of a link name another site', () => {
+    const label = (text: string) => render(text).querySelector('a')!.textContent;
+    expect(label('[https://bank.test/login](https://evil.test/login)')).toBe('https://evil.test/login');
+    expect(label('[www.bank.test](https://evil.test/)')).toBe('https://evil.test/');
+    expect(label('[https://bank.test](https://bank.test/login)')).toBe('https://bank.test');
+    expect(label('[Node.js](https://nodejs.org/)')).toBe('Node.js');
+  });
+
+  it('drops characters that make text read backwards', () => {
+    expect(render('go to \u202Etset.live\u202C now \u2066x\u2069').textContent).toBe('go to tset.live now x');
+  });
+
   it('never turns markup into elements', () => {
     const box = render('<img src=x onerror=alert(1)> <script>alert(1)</script> **<b>x</b>**');
     expect(box.querySelector('img,script,b')).toBeNull();

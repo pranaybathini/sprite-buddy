@@ -3,6 +3,8 @@ import { h, icon } from './dom';
 /** Replies are capped well below this already; the cap keeps a hostile one from costing more to draw. */
 const MAX_CHARS = 32_768;
 const MAX_URL = 2048;
+/** Characters that turn the direction of the text after them, so an address can be made to read as another one. */
+const TURNS = /[\u202A-\u202E\u2066-\u2069]/g;
 const MAX_DEPTH = 2;
 const SENTENCE_END = new Set(['.', ',', ';', ':', '!', '?', ')', "'", '"']);
 
@@ -17,8 +19,17 @@ function webAddress(raw: string): string | undefined {
   }
 }
 
-function anchor(href: string, label: Node | string) {
-  return h('a', { href, target: '_blank', rel: 'noopener noreferrer nofollow' }, label);
+/** Whether the words of a link are themselves an address, and one on another site than the link leads to. */
+function namesAnotherSite(label: string, href: string) {
+  const words = label.trim();
+  const named = /^https?:\/\//i.test(words) ? words : /^www\./i.test(words) ? `https://${words}` : '';
+  const address = webAddress(named);
+  return !!named && (!address || new URL(address).host !== new URL(href).host);
+}
+
+function anchor(href: string, label: string) {
+  const words = namesAnotherSite(label, href) ? href : label;
+  return h('a', { href, target: '_blank', rel: 'noopener noreferrer nofollow' }, words);
 }
 
 /**
@@ -124,7 +135,7 @@ const item = (line: string, ordered: boolean) => line.replace(ordered ? /^\s{0,3
  * It only ever builds text nodes and a few fixed elements, so nothing the model writes becomes markup.
  */
 export function renderMarkdown(source: string): Node[] {
-  const lines = source.slice(0, MAX_CHARS).split('\n');
+  const lines = source.slice(0, MAX_CHARS).replace(TURNS, '').split('\n');
   const out: Node[] = [];
   let paragraph: string[] = [];
   const endParagraph = () => {
