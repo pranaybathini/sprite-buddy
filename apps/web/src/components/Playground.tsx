@@ -8,7 +8,7 @@ import { CodeBlock } from './CodeBlock'
 const ALL = ['search', 'chat', 'talk', 'pets', 'upload', 'size', 'wander', 'look', 'hide', 'corner', 'shortcuts'] as const
 const WHAT: Record<string, string> = {
   search: 'Ctrl or Cmd and K page search',
-  chat: 'Chat, with prepared answers here',
+  chat: 'Questions and answers',
   talk: 'Speech bubbles',
   pets: 'Choose a different buddy',
   upload: 'Upload their own buddy',
@@ -20,10 +20,12 @@ const WHAT: Record<string, string> = {
   shortcuts: 'Shortcut list in the lab',
 }
 const ACCENTS = [['Teal', '#0f766e'], ['Tangerine', '#ea580c'], ['Ink', '#27272a'], ['Rose', '#be123c'], ['Blue', '#1d4ed8']]
+const GREETING = 'Hi! Ask me about Sprite Buddy. My answers here are prepared.'
+const QUESTIONS = 'How do I install you?\nCan my site have this chat?\nShow me the anime buddies'
 const LINES = 'Welcome in. Drag me anywhere you like.\nThis line comes from the box on the left.\nChange these lines and I will say your words.'
 
 export function Playground() {
-  const [o, setO] = useState<PlaygroundOptions>({ pet: 'blip', size: 'L', wander: false, features: [...ALL], lines: LINES, accent: '#0f766e', theme: 'light' })
+  const [o, setO] = useState<PlaygroundOptions>({ pet: 'blip', size: 'L', wander: false, features: [...ALL], lines: LINES, accent: '#0f766e', theme: 'light', greeting: GREETING, questions: QUESTIONS, view: 'docked' })
   const [tab, setTab] = useState<'html' | 'react' | 'css'>('html')
   const frame = useRef<HTMLIFrameElement>(null)
   const ready = useRef(false)
@@ -45,12 +47,15 @@ export function Playground() {
     if (ready.current) post({ type: 'sb-options', options: o })
   }, [o])
 
+  const chat = o.features.includes('chat')
   const code = useMemo(() => {
-    const attrs = ['pets="/pets/index.json"', `pet="${o.pet}"`, `size="${o.size}"`, o.wander && 'wander', o.theme === 'dark' && 'theme="dark"', !all && `features="${o.features.join(' ')}"`, o.lines.trim() && 'lines="/lines.json"', o.features.includes('chat') && 'chat-url="/api/chat"'].filter(Boolean) as string[]
+    const quoted = (text: string) => text.trim().replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+    const questions = o.questions.split('\n').map((q) => q.trim()).filter(Boolean).slice(0, 4).join('|')
+    const attrs = ['pets="/pets/index.json"', `pet="${o.pet}"`, `size="${o.size}"`, o.wander && 'wander', o.theme === 'dark' && 'theme="dark"', !all && `features="${o.features.join(' ')}"`, o.lines.trim() && 'lines="/lines.json"', ...(chat ? ['chat-url="/api/chat"', o.greeting.trim() && `chat-greeting="${quoted(o.greeting)}"`, questions && `chat-suggestions="${quoted(questions)}"`, o.view === 'dialog' && 'chat-view="dialog"'] : [])].filter(Boolean) as string[]
     if (tab === 'html') return { lang: 'html', text: `<sprite-buddy\n  ${attrs.join('\n  ')}\n></sprite-buddy>` }
-    if (tab === 'react') return { lang: 'tsx', text: `import { SpriteBuddy } from 'sprite-buddy/react';\n\n<SpriteBuddy\n  ${attrs.join('\n  ').replace('chat-url', 'chatUrl')}\n/>` }
+    if (tab === 'react') return { lang: 'tsx', text: `import { SpriteBuddy } from 'sprite-buddy/react';\n\n<SpriteBuddy\n  ${attrs.join('\n  ').replace(/^( *)chat-(\w)/gm, (_, space: string, letter: string) => `${space}chat${letter.toUpperCase()}`)}\n/>` }
     return { lang: 'css', text: `sprite-buddy {\n  --buddy-accent: ${o.accent};\n  --buddy-on-accent: #fff;\n}` }
-  }, [o, all, tab])
+  }, [o, all, chat, tab])
   const linesFile = `{\n  "/*": [\n${o.lines.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => `    ${JSON.stringify(l)}`).join(',\n')}\n  ]\n}`
 
   const toggle = (f: string) => set('features', o.features.includes(f) ? o.features.filter((x) => x !== f) : [...o.features, f])
@@ -91,9 +96,26 @@ export function Playground() {
           <textarea id="lines" value={o.lines} onChange={(e) => set('lines', e.target.value)} rows={4} className="w-full resize-y rounded-lg border-2 border-edge bg-bg p-3 text-sm leading-6 focus:outline-none" />
           <button type="button" className="chip mt-2" onClick={() => post({ type: 'sb-say' })}>Make it speak now</button>
         </div>
+        {chat && (
+          <fieldset className="grid gap-3">
+            <legend className={label}>5 · The chat</legend>
+            <label className="grid gap-1.5 text-sm font-medium">
+              First words
+              <input value={o.greeting} maxLength={140} onChange={(e) => set('greeting', e.target.value)} className="w-full rounded-lg border-2 border-edge bg-bg p-3 text-sm font-normal" />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Questions to offer, one on each line
+              <textarea value={o.questions} onChange={(e) => set('questions', e.target.value)} rows={3} className="w-full resize-y rounded-lg border-2 border-edge bg-bg p-3 text-sm leading-6 font-normal" />
+            </label>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-medium">Opens as</span>
+              {([['docked', 'Bubbles'], ['dialog', 'Window']] as const).map(([view, name]) => <button key={view} type="button" className="chip" aria-pressed={o.view === view} onClick={() => set('view', view)}>{name}</button>)}
+            </div>
+          </fieldset>
+        )}
         <fieldset>
-          <legend className={label}>5 · Colours</legend>
-          <p className="mb-3 text-sm leading-6 text-fg-muted">The accent colours the buttons and switches inside the buddy menu. Click the buddy in the preview to open it.</p>
+          <legend className={label}>6 · Colours</legend>
+          <p className="mb-3 text-sm leading-6 text-fg-muted">The accent colours the links in answers, the marked result in the search and the switches in the menu.</p>
           <div className="flex flex-wrap items-center gap-2">
             {ACCENTS.map(([n, hex]) => (
               <button key={hex} type="button" aria-label={`${n} accent`} aria-pressed={o.accent === hex} onClick={() => set('accent', hex!)} className={`size-9 rounded-lg border-2 ${o.accent === hex ? 'border-edge shadow-[3px_3px_0_var(--edge)]' : 'border-transparent'}`} style={{ background: hex }} />
@@ -108,16 +130,17 @@ export function Playground() {
         <BrowserFrame url="lantern-journal.example/shop-story">
           <iframe ref={frame} src="/demo/playground" title="Live preview with a real draggable buddy" className="block h-[560px] w-full border-0 bg-bg" onLoad={() => { ready.current = true; post({ type: 'sb-options', options: o }) }} />
         </BrowserFrame>
-        <p className="text-sm leading-6 text-fg-muted">This is a real page with the real buddy on it. Drag the buddy around, click it for a line and open its menu. Everything you change on the left updates it.</p>
-        <div className="grid gap-3">
-          <div className="flex gap-2">
-            {([['html', 'HTML'], ['react', 'React'], ['css', 'CSS']] as const).map(([id, l]) => <button key={id} type="button" className="chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{l}</button>)}
-          </div>
-          <CodeBlock code={code.text} lang={code.lang} />
-          {o.features.includes('chat') && tab !== 'css' && <p className="text-sm text-fg-muted">The chat needs a small function at <code className="rounded bg-surface-2 px-1.5 py-0.5">/api/chat</code>. Run <code className="rounded bg-surface-2 px-1.5 py-0.5">npx sprite-buddy chat</code> to write it, or read the <Link href="/docs/chat" className="link">chat docs</Link>.</p>}
-          {o.lines.trim() && tab !== 'css' && <CodeBlock code={linesFile} lang="json" />}
-          {o.lines.trim() && tab !== 'css' && <p className="text-sm text-fg-muted">Save the second block as <code className="rounded bg-surface-2 px-1.5 py-0.5">/lines.json</code> next to your site.</p>}
+        <p className="text-sm leading-6 text-fg-muted">This is a real page with the real buddy on it. Ask it something, press Ctrl or Cmd and K inside the window, or drag it around. Everything you change on the left updates it.</p>
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-3 lg:col-span-2">
+        <h2 className="font-display text-2xl font-bold tracking-tight">Copy the code</h2>
+        <div className="flex gap-2">
+          {([['html', 'HTML'], ['react', 'React'], ['css', 'CSS']] as const).map(([id, l]) => <button key={id} type="button" className="chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{l}</button>)}
         </div>
+        <CodeBlock code={code.text} lang={code.lang} />
+        {chat && tab !== 'css' && <p className="text-sm text-fg-muted">The chat needs a small function at <code className="rounded bg-surface-2 px-1.5 py-0.5">/api/chat</code>. Run <code className="rounded bg-surface-2 px-1.5 py-0.5">npx sprite-buddy chat</code> to write it, or read the <Link href="/docs/chat" className="link">chat docs</Link>.</p>}
+        {o.lines.trim() && tab !== 'css' && <CodeBlock code={linesFile} lang="json" />}
+        {o.lines.trim() && tab !== 'css' && <p className="text-sm text-fg-muted">Save the second block as <code className="rounded bg-surface-2 px-1.5 py-0.5">/lines.json</code> next to your site.</p>}
       </div>
     </div>
   )

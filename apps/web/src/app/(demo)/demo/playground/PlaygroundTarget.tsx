@@ -11,10 +11,14 @@ export type PlaygroundOptions = {
   lines: string
   accent: string
   theme: 'light' | 'dark'
+  greeting: string
+  /** One question on each line. */
+  questions: string
+  view: 'docked' | 'dialog'
 }
 type Buddy = HTMLElement & { say?: (t: string, ms?: number) => void }
 
-const DEFAULTS: PlaygroundOptions = { pet: 'blip', size: 'L', wander: false, features: [], lines: '', accent: '#0f766e', theme: 'light' }
+const DEFAULTS: PlaygroundOptions = { pet: 'blip', size: 'L', wander: false, features: [], lines: '', accent: '#0f766e', theme: 'light', greeting: '', questions: '', view: 'docked' }
 
 /** The page the playground controls. It is a normal blog page with the real floating buddy on it. */
 export function PlaygroundTarget() {
@@ -83,8 +87,9 @@ export function PlaygroundTarget() {
         lines={linesUrl}
         sitemap="/sitemap.xml"
         chatUrl="/api/chat"
-        chatGreeting="Hi! Ask me about Sprite Buddy. My answers here are written in advance."
-        chatSuggestions={['How do I install you?', 'Can my site have this chat?']}
+        chatGreeting={o.greeting}
+        chatSuggestions={o.questions.split('\n').map((q) => q.trim()).filter(Boolean)}
+        chatView={o.view}
       />
     </div>
   )
