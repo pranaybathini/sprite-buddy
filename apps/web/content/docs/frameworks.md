@@ -15,13 +15,13 @@ The React wrappers are safe to render on the server, so they work in a Next.js l
 import { SpriteBuddy, BuddyLab } from 'sprite-buddy/react';
 
 // in your layout
-<SpriteBuddy pets="/pets/index.json" labUrl="/buddy-lab" onPetClick={(pet) => openSearch()} />
+<SpriteBuddy pets="/pets/index.json" labUrl="/buddy-lab" chatUrl="/api/chat" />
 
 // on your settings page
-<BuddyLab pets="/pets/index.json" />
+<BuddyLab pets="/pets/index.json" chatUrl="/api/chat" />
 ```
 
-Every attribute in [Attributes and methods](/docs/attributes) is also a prop. The `features` prop accepts either a list of names or a string.
+Leave `chatUrl` out if you do not want the [chat](/docs/chat). Every attribute in [Attributes and methods](/docs/attributes) is also a prop. The `features` prop accepts either a list of names or a string.
 
 ## Vite and Astro and others
 
@@ -45,6 +45,17 @@ Both work the same way as Vite. Vue needs one extra step because its compiler wa
 <script type="module" src="https://unpkg.com/sprite-buddy@0.2.0/dist/browser.js"></script>
 <sprite-buddy></sprite-buddy>
 ```
+
+## The chat function
+
+The buddy is the same everywhere, and only the function behind the chat depends on your framework.
+
+| Framework | Where the function goes |
+|---|---|
+| Next.js App Router | `app/api/chat/route.ts`, written by `npx sprite-buddy chat` |
+| Vite or plain HTML on Vercel | `api/chat.ts`, written by the same command |
+| Astro, SvelteKit, Nuxt and others | Your own server route. The command prints what it has to do |
+| GitHub Pages and other static hosts | A small project somewhere else, with its full `https` address in `chat-url` |
 
 ## Using the player on its own
 

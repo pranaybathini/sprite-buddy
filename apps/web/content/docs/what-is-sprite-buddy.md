@@ -5,9 +5,18 @@ group: Start here
 order: 1
 ---
 
-Imagine you open a small website and a tiny creature waves at you from the corner. You pick it up and drop it somewhere else on the page. When you click it says something kind about the page you are reading. That creature is what Sprite Buddy adds to a website.
+Imagine you open a small website and a tiny creature waves at you from the corner. You pick it up and drop it somewhere else on the page. When you click it says something kind about the page you are reading, and when you ask it a question it answers. That creature is what Sprite Buddy adds to a website.
 
 ![A website with a small teal buddy standing in the corner and a speech bubble above it](/img/bubble.webp)
+
+## What it can do
+
+- **Answer questions.** The optional [chat](/docs/chat) shows answers in speech bubbles. They come from an AI model you connect or from a list you write.
+- **Find pages.** The [page search](/docs/page-search) opens with Ctrl and K and is built from the links on your site.
+- **Say something.** You write [a few lines](/docs/speech-lines) for each page and the buddy picks one.
+- **Be somebody else.** Visitors can choose another buddy, change its size or hide it.
+
+You decide which of these exist on your site.
 
 ## Where the buddy comes from
 
@@ -32,7 +41,7 @@ Everything a visitor chooses is saved in their own browser. The package has no s
 
 ## Is it for you
 
-It suits a personal site that wants some warmth and a documentation site that wants a quiet search helper. It also suits a product that wants to point newcomers to the right page. It is not meant to be a loud mascot that competes with your content, which is why a site owner can switch off every feature they do not want.
+It suits a personal site that wants some warmth, a shop that answers the same questions every day and a documentation site that wants a search. It also suits a product that wants to point newcomers to the right page. It is not meant to be a loud mascot that competes with your content, which is why a site owner can switch off every feature they do not want.
 
 ## Where to go next
 

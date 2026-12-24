@@ -1,6 +1,6 @@
 ---
 title: A search box for sites that do not have one
-description: Keep only the search feature and your buddy becomes a Ctrl or Cmd and K command palette.
+description: Give a small site a Ctrl or Cmd and K search made from its own links, with a buddy that answers when no page fits.
 date: 2026-12-13
 order: 4
 cover: /img/search.webp
@@ -31,6 +31,12 @@ You can write it by hand or let your build produce it. Then you tell the buddy w
 ```html
 <sprite-buddy features="search" search-index="/search-index.json"></sprite-buddy>
 ```
+
+## When no page fits
+
+With the [chat](/docs/chat) on, the search always has one more row. Somebody types "refund", no page has that name, and the last row says "Ask Blip about refund". Choosing it opens the chat with that question. Nothing is sent before that.
+
+The search also remembers the last five things a visitor looked for. The list stays in their browser.
 
 ## Turning the mascot down
 

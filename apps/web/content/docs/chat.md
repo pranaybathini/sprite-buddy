@@ -2,12 +2,12 @@
 title: Chat
 description: Let visitors talk to the buddy. You run one small function that holds your API key.
 group: Make it yours
-order: 6.5
+order: 3.5
 ---
 
 Chat is optional. A buddy without a `chat-url` has no chat button, sends nothing and behaves as before. It needs version 0.2.0 or newer.
 
-You can try it on this page or in the [bakery example](/examples#chat). Both use prepared answers and no model. [A website chatbot without AI](/blog/website-chatbot-without-ai) shows how to do that.
+You can try it on this page or on the [example sites](/examples#chat). They use prepared answers and no model. [A website chatbot without AI](/blog/website-chatbot-without-ai) shows how to do that.
 
 ## How it works
 

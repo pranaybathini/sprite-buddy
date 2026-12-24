@@ -5,9 +5,9 @@ group: Make it yours
 order: 7
 ---
 
-A mascot looks wrong when its menu and bubbles clash with the site around it. Sprite Buddy handles this with ordinary CSS, so a designer can change it without touching any JavaScript.
+A mascot looks wrong when its chat, search and menu clash with the site around it. Sprite Buddy handles this with ordinary CSS, so a designer can change it without touching any JavaScript.
 
-![A dark coffee shop website with a buddy that has an orange accent and square corners](/img/ex-brand.webp)
+![A dark coffee shop website with a chat in the brown and orange of the shop](/img/ex-brand.webp)
 
 ## Custom properties
 

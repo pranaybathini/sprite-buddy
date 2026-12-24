@@ -1,28 +1,31 @@
 ---
 title: Make the buddy look like it belongs to your brand
-description: Colours and corners with plain CSS and deeper changes with CSS parts.
+description: Give the chat, the search and the menu your own colours, icons and words with plain CSS.
 date: 2026-12-13
 order: 5
 cover: /img/ex-brand.webp
 ---
 
-A friendly mascot can still look out of place. If your site is a warm dark brown and the buddy menu is bright white it will feel like it was pasted on from somewhere else. The fix should not need a developer to read a manual.
+A friendly mascot can still look out of place. If your site is a warm dark brown and the chat bubbles are bright white it will feel like it was pasted on from somewhere else. The fix should not need a developer to read a manual.
 
 ## Colours are just CSS
 
-Every colour in the buddy menu and the settings page is a CSS custom property. A custom property is a named value that starts with two dashes and can be changed from your stylesheet.
+Every colour in the chat, the search, the menu and the settings page is a CSS custom property. A custom property is a named value that starts with two dashes and can be changed from your stylesheet.
 
 ```css
 sprite-buddy {
   --buddy-accent: #ff7a3d;
   --buddy-on-accent: #1a0a00;
+  --buddy-bg: #1f140d;
+  --buddy-surface: #2b1d14;
+  --buddy-fg: #f6ede4;
   --buddy-radius: 4px;
 }
 ```
 
-Those three lines gave the coffee shop example an orange accent and square corners. Setting them on a parent element works too, which is handy when you want the whole page to use the same values.
+These lines give the [coffee shop example](/examples#brand) its look. Setting them on a parent element works too, which is handy when you want the whole page to use the same values.
 
-![A dark coffee roaster site with an orange accented buddy](/img/ex-brand.webp)
+![A dark coffee roaster site with a chat in the same brown and orange](/img/ex-brand.webp)
 
 ## One thing to remember
 
@@ -39,6 +42,20 @@ For deeper changes the buddy exposes named parts. A part is a piece of its insid
 ```css
 sprite-buddy::part(bubble) { font-family: Georgia, serif; }
 ```
+
+## Your own buttons
+
+The buttons under the buddy can carry your words and your icons. This one turns the chat button green and names it "Ask us":
+
+```html
+<style>
+  sprite-buddy::part(tool-chat) { background: #0f766e; color: #fff; }
+</style>
+
+<sprite-buddy chat-url="/api/chat" chat-label="Ask us"></sprite-buddy>
+```
+
+An icon is an `<svg>` or an `<img>` inside the element. The [theming docs](/docs/theming) have an example.
 
 ## The buddy itself
 

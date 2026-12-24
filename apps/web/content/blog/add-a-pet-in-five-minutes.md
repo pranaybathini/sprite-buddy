@@ -52,4 +52,7 @@ The most common problem is a path. The buddy files live in `public/pets` and the
 
 ## Where next
 
-You now have a buddy that waves and can be dragged. The next small step is to make it talk. That takes a single JSON file, and you can read how it works in [Give your buddy a voice](/blog/give-your-pet-a-voice).
+You now have a buddy that waves and can be dragged. Two small steps make it more useful:
+
+- [Give your buddy a voice](/blog/give-your-pet-a-voice) with one line for each page
+- [Let visitors ask it questions](/blog/website-chatbot-without-ai), with answers you write or with an AI model

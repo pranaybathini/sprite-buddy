@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Put a buddy on your site in about five minutes with one command.
+description: Put a buddy on your site in about five minutes, then let visitors chat with it.
 group: Start here
 order: 2
 ---
@@ -35,9 +35,29 @@ npx sprite-buddy init --dry-run
 
 ## Step 3 and look at your site
 
-Start your site as you normally do and open any page. The buddy is in the corner. Drag it somewhere else and click it. Open `/buddy-lab` to see the settings page your visitors get.
+Start your site as you normally do and open any page. The buddy is in the corner. Click it and it says something. Move the mouse over it and a few buttons show up below:
 
-![The buddy menu opened above the buddy, showing a buddy picker and size buttons](/img/menu.webp)
+- The magnifier opens the [page search](/docs/page-search), and so does Ctrl and K (Cmd and K on a Mac)
+- The settings button opens the menu
+- The paw opens `/buddy-lab`, the settings page for your visitors (`/buddy-lab.html` on a plain or Vite site)
+
+![The buddy menu, with a buddy picker, size buttons and switches for the chat and the search](/img/menu.webp)
+
+## Step 4 and let it chat
+
+This step is optional. A buddy that has an address for its chat gets one more button, a speech bubble.
+
+```bash
+npx sprite-buddy chat
+```
+
+The command writes a small function for your host and prints what to install and which variables to set. It uses Claude unless you pick another provider, for example `--provider google`. Then tell the buddy where the function is:
+
+```html
+<sprite-buddy chat-url="/api/chat"></sprite-buddy>
+```
+
+In React the prop is `chatUrl`. You can also skip the model and [write the answers yourself](/blog/website-chatbot-without-ai). The [chat page](/docs/chat) explains both.
 
 ## No build step at all
 
@@ -56,6 +76,7 @@ The setup command copies the buddy script into plain and Vite sites and it never
 
 ## What to do next
 
+- Open the [example sites](/examples) and chat with a bakery or search in a notes app.
 - Read [Frameworks](/docs/frameworks) if you want to wire it by hand.
 - Open the [playground](/playground) to see which attributes change what.
 - Continue to [Speech lines](/docs/speech-lines) to give your buddy something to say.

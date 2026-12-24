@@ -43,7 +43,7 @@ The `features="search"` part switches every other feature off. The result is a c
 
 ## Single page apps
 
-If your site is a single page app a full page load for every result feels slow. The buddy fires a `buddy-navigate` event with the chosen path. Calling `preventDefault()` on it lets your router take over.
+If your site is a single page app a full page load for every result feels slow. The buddy fires a `buddy-navigate` event with the chosen path. Calling `preventDefault()` on it lets your router take over. The [notes example](/examples#settings) opens its notes this way.
 
 ```js
 buddy.addEventListener('buddy-navigate', (e) => {
