@@ -355,11 +355,15 @@ async function cornerOf(page: Parameters<typeof open>[0]) {
   return { x: Math.round((x + width / 2) / view.width), y: Math.round((y + height / 2) / view.height) };
 }
 
-async function dragTo(page: Parameters<typeof open>[0], corner: { x: number; y: number }) {
+async function grab(page: Parameters<typeof open>[0]) {
   const from = (await pet(page).boundingBox())!;
-  const view = page.viewportSize()!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
+}
+
+async function dragTo(page: Parameters<typeof open>[0], corner: { x: number; y: number }) {
+  const view = page.viewportSize()!;
+  await grab(page);
   // ends inside the window, because Playwright's Firefox does not deliver a drag or a release outside it
   await page.mouse.move(corner.x ? view.width - 2 : 2, corner.y ? view.height - 2 : 2, { steps: 12 });
   await page.mouse.up();
@@ -628,3 +632,44 @@ test('the keyboard never lands on the dock while the chat covers it', async ({ p
   await expect(reply(page)).toHaveText('Hello');
   await expect(buddy(page).locator('.composer input')).toBeFocused();
 });
+
+for (const view of [
+  { width: 640, height: 300 },
+  { width: 320, height: 256 },
+]) {
+  const where = `a ${view.width} by ${view.height} window`;
+
+  for (const chat of [true, false]) {
+    test(`shows search results in ${where}, ${chat ? 'with' : 'without'} a chat`, async ({ page }) => {
+      await page.setViewportSize(view);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page, PAGE);
+      if (!chat) await buddy(page).evaluate((el) => el.removeAttribute('chat-url'));
+      for (const y of [view.height - 2, 2]) {
+        await grab(page);
+        await page.mouse.move(view.width - 2, y, { steps: 4 });
+        await page.mouse.up();
+        await page.keyboard.press('Control+k');
+        await expect(buddy(page).locator('.result').nth(1)).toBeVisible();
+        const sheet = (await buddy(page).locator('.mage[part="search"] .sheet').boundingBox())!;
+        expect(sheet.x).toBeGreaterThanOrEqual(0);
+        expect(sheet.y).toBeGreaterThanOrEqual(0);
+        expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.width);
+        expect(sheet.y + sheet.height).toBeLessThanOrEqual(view.height);
+        // a visitor can click them: nothing is in front, not even the buddy
+        for (const i of [0, 1]) {
+          const row = buddy(page).locator('.result').nth(i);
+          const { x, y: top, width, height } = (await row.boundingBox())!;
+          for (const across of [0.1, 0.5, 0.9])
+            expect(
+              await buddy(page).evaluate(
+                (el, [px, py]) => el.shadowRoot!.elementFromPoint(px, py)?.closest('.result')?.id,
+                [x + width * across, top + height / 2],
+              ),
+            ).toBe(await row.getAttribute('id'));
+        }
+        await page.keyboard.press('Escape');
+      }
+    });
+  }
+}

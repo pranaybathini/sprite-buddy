@@ -3,11 +3,16 @@ import { recentSearches, rememberSearch } from '../core/recent';
 import { keepTabInside } from './controls';
 import { h, icon } from './dom';
 import type { SitePage } from './pages';
-import { restBeside } from './rest';
+import { MARGIN, restBeside } from './rest';
 
 // how far the panel tucks behind the pet's head, and its gap when it opens below the pet
 const PEEK = 26;
 const GAP = 8;
+/** The height of the panel around its list, and the least room for a list worth reading. */
+const AROUND = 82;
+const LEAST_LIST = 120;
+/** What a long list leaves free on its side of the pet: its own frame and some of the page. */
+const SPARE = 120;
 
 /**
  * The pages found on the site, then the site's own index, then the visitor's entries. A later layer
@@ -256,15 +261,30 @@ export function searchPalette({ go, close, ask, onResults }: PaletteOptions) {
       render();
     },
     focus: () => input.focus(),
-    /** Rests the panel above the pet, tucked behind its head, or below it when the pet is near the top. */
+    /**
+     * Rests the panel above the pet, tucked behind its head, or below it when the pet is near the top. A window
+     * too short for either has it at the top, in front of the pet, so the results are always in view.
+     */
     place(anchor: DOMRect) {
-      const { height, right, up, wide, side } = restBeside(anchor, 372);
-      Object.assign(sheet.style, { left: '', right: '', top: '', bottom: '', ...side, width: `${wide}px` });
-      Object.assign(
-        sheet.style,
-        up ? { bottom: `${height - anchor.top - PEEK}px` } : { top: `${anchor.bottom + GAP}px` },
-      );
-      list.style.maxHeight = `${Math.max(120, Math.min(320, (up ? anchor.top : height - anchor.bottom) - 120))}px`;
+      const least = MARGIN + AROUND + LEAST_LIST;
+      const { height, right, up, wide, side } = restBeside(anchor, {
+        widest: 372,
+        narrowest: 200,
+        above: least - PEEK,
+      });
+      const room = up ? anchor.top + PEEK : height - anchor.bottom - GAP;
+      const short = room < least;
+      const edge = short
+        ? { top: `${MARGIN}px` }
+        : up
+          ? { bottom: `${height - anchor.top - PEEK}px` }
+          : { top: `${anchor.bottom + GAP}px` };
+      Object.assign(sheet.style, { left: '', right: '', top: '', bottom: '', ...side, ...edge, width: `${wide}px` });
+      const tall = short
+        ? height - MARGIN * 2 - AROUND
+        : Math.max(LEAST_LIST, (up ? anchor.top : height - anchor.bottom) - SPARE);
+      list.style.maxHeight = `${Math.min(320, tall)}px`;
+      element.classList.toggle('front', short);
       sheet.classList.toggle('up', up);
       sheet.classList.toggle('left', !right);
     },

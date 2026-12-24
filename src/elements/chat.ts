@@ -498,7 +498,11 @@ export function chatPanel({
      */
     place(anchor: DOMRect) {
       if (current !== 'docked') return;
-      const { width, height, right, up, wide } = restBeside(anchor, WIDTH);
+      const { width, height, right, up, wide } = restBeside(anchor, {
+        widest: WIDTH,
+        narrowest: 200,
+        above: 150,
+      });
       const petWidth = anchor.width || 72;
       if (right !== geometry.right || up !== geometry.up || petWidth !== geometry.petWidth) {
         geometry = { up, right, petWidth };

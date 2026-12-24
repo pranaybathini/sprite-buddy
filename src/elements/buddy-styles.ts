@@ -29,6 +29,7 @@ export const BUDDY_CSS = `${THEME}
 .bar strong{flex:1;font-size:14px;color:var(--_fg)}
 .buddy.searching{z-index:2}
 .mage.floating{display:block;padding:0;z-index:1}
+.mage.floating.front{z-index:3}
 .floating .backdrop{background:transparent;backdrop-filter:none}
 .floating .sheet{position:fixed;width:min(23.25rem,100%);border:1px solid var(--_border);border-radius:14px;box-shadow:0 8px 24px rgb(15 17 40 / .12);transform-origin:right bottom;animation:rise .34s var(--_spring) both}
 .floating .sheet.left{transform-origin:left bottom}

@@ -14,6 +14,8 @@
 - The expanded chat is centred in the window whatever the buddy is doing, keeps its scroll position and draft
   when you switch views, and the search lists a page once, under Recent or Suggested but not both, with a lighter
   border and a buddy that no longer covers its results.
+- The page search stays on the screen in a short window, such as a phone on its side or a page zoomed to 200%.
+  With no room above or below the buddy it opens at the top, in front of it.
 - Escape now closes the chat and the search wherever the focus is. Before, it only worked while the cursor was
   in the box, so it did nothing after a click on the page.
 - The page search has its box at the top, compact rows with a highlighted match, no raw paths unless a result

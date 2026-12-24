@@ -7,7 +7,7 @@ import { cleanEntries, getSearchEntries, MAX_ENTRIES, setSearchEntries } from '.
 import { getSettings, resetSettings, saveSettings } from '../src/core/settings';
 import { fetchSearchIndex, forgetSearchIndex, MAX_INDEX_ENTRIES } from '../src/core/search-index';
 import { forgetPages } from '../src/elements/pages';
-import { mergeEntries, rankEntries } from '../src/elements/search';
+import { mergeEntries, rankEntries, searchPalette } from '../src/elements/search';
 import { COUNTS, serve } from './helpers';
 
 const files = {
@@ -91,6 +91,36 @@ describe('ranking and merging', () => {
       { path: '/blog', title: 'Writing', hint: '/blog' },
       { path: '/new', title: 'New', hint: 'fresh' },
     ]);
+  });
+});
+
+describe('where the search opens', () => {
+  const placed = (width: number, height: number, left: number, top: number) => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true });
+    Object.defineProperty(document.documentElement, 'clientHeight', { value: height, configurable: true });
+    const palette = searchPalette({ go: () => {}, close: () => {} });
+    palette.place({ left, top, right: left + 104, bottom: top + 113, width: 104, height: 113 } as DOMRect);
+    const { style } = palette.element.querySelector<HTMLElement>('.sheet')!;
+    const list = palette.element.querySelector<HTMLElement>('ul')!.style.maxHeight;
+    return { top: style.top, bottom: style.bottom, list, front: palette.element.classList.contains('front') };
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    Reflect.deleteProperty(document.documentElement, 'clientHeight');
+  });
+
+  it('rests above the buddy, or below it near the top', () => {
+    expect(placed(1000, 700, 880, 530)).toEqual({ top: '', bottom: '144px', list: '320px', front: false });
+    expect(placed(1000, 700, 880, 16)).toEqual({ top: '137px', bottom: '', list: '320px', front: false });
+  });
+
+  it('goes below when the results would not fit above', () => {
+    expect(placed(1000, 700, 880, 160)).toEqual({ top: '281px', bottom: '', list: '307px', front: false });
+  });
+
+  it('opens at the top in front of the buddy when the window is too short for either', () => {
+    expect(placed(640, 300, 508, 127)).toEqual({ top: '8px', bottom: '', list: '202px', front: true });
+    expect(placed(640, 300, 508, 0)).toEqual({ top: '8px', bottom: '', list: '202px', front: true });
   });
 });
 
