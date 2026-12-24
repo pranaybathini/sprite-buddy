@@ -15,7 +15,10 @@ export const BUDDY_CSS = `${THEME}
 .dockbtn:hover,.dockbtn:focus-visible,.dockbtn[aria-expanded="true"]{background:var(--_surface);color:var(--_fg)}
 .dockbtn::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:8px;background:var(--_fg);color:var(--_bg);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
 .dockbtn:hover::after,.dockbtn:focus-visible::after{opacity:1}
-.mage{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:14vh 16px 0;pointer-events:auto}
+.mage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:auto}
+.dialog .sheet{display:flex;flex-direction:column;width:min(42rem,100%);height:min(44rem,100%)}
+.dialog .log{flex:1;min-height:0;max-height:none}
+@media (max-width:480px){.mage{padding:8px}}
 .mage .backdrop{position:absolute;inset:0;width:100%;background:rgb(15 23 42 / .24);cursor:default}
 .sheet{position:relative;width:min(36rem,100%);overflow:hidden;border:1px solid var(--_border);border-radius:16px;background:var(--_bg);box-shadow:0 24px 64px -16px rgb(15 23 42 / .35);animation:pop .18s cubic-bezier(.16,1,.3,1)}
 .bar{display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--_border);color:var(--_muted)}
@@ -26,7 +29,7 @@ export const BUDDY_CSS = `${THEME}
 .buddy.searching{z-index:2}
 .mage.floating{display:block;padding:0;z-index:1}
 .floating .backdrop{background:transparent;backdrop-filter:none}
-.floating .sheet{position:fixed;width:min(23.25rem,100%);border:1.8px solid color-mix(in srgb,var(--_fg) 85%,transparent);border-radius:14px;box-shadow:0 6px 18px rgb(15 17 40 / .14);transform-origin:right bottom;animation:rise .34s var(--_spring) both}
+.floating .sheet{position:fixed;width:min(23.25rem,100%);border:1px solid var(--_border);border-radius:14px;box-shadow:0 8px 24px rgb(15 17 40 / .12);transform-origin:right bottom;animation:rise .34s var(--_spring) both}
 .floating .sheet.left{transform-origin:left bottom}
 .floating .bar{height:44px;gap:10px;padding:0 12px}
 .floating .bar input{height:100%;font-size:14px}
@@ -46,13 +49,19 @@ export const BUDDY_CSS = `${THEME}
 .result .go{display:grid;place-items:center;color:var(--_muted)}
 .result.ask{margin-top:4px}
 .none{padding:18px 10px 14px;text-align:center;font-size:13px;color:var(--_muted)}
-.hints{display:flex;gap:14px;padding:6px 12px;border-top:1px solid var(--_border);font-size:11px;color:var(--_muted)}
+.hints{display:flex;align-items:center;gap:14px;min-height:34px;padding:0 12px;border-top:1px solid var(--_border);font-size:11px;color:var(--_muted)}
 .hints span{display:inline-flex;align-items:center;gap:4px}
-.docked .stack{position:fixed;display:flex;flex-direction:column;align-items:flex-end;gap:6px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;pointer-events:none}
-.docked .stack.left{align-items:flex-start}
-.docked .stack.below{flex-direction:column-reverse}
-.docked .stack>*{pointer-events:auto}
-.earlier{position:sticky;top:0;z-index:1;display:inline-flex;align-items:center;gap:5px;flex:none;height:24px;padding:0 9px;border-radius:999px;background:var(--_surface);font-size:11.5px;font-weight:600;color:var(--_muted);transition:background-color .12s,color .12s}
+.docked .stack{position:fixed;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.utility{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;min-height:32px;pointer-events:none}
+.utility>*{pointer-events:auto}
+.feed{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-end;gap:6px;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;pointer-events:none}
+.stack.left .feed{align-items:flex-start}
+.stack.below .feed{flex-direction:column-reverse}
+.feed>*{pointer-events:auto}
+.feed>:first-child{margin-top:auto}
+.stack.below .utility{order:2}
+.stack.below .feed>:first-child{margin-top:0;margin-bottom:auto}
+.earlier{display:inline-flex;align-items:center;gap:5px;flex:none;height:24px;padding:0 9px;border-radius:999px;background:var(--_surface);font-size:11.5px;font-weight:600;color:var(--_muted);transition:background-color .12s,color .12s}
 .earlier:hover,.earlier:focus-visible{background:var(--_surface);color:var(--_fg)}
 .stack .bubble{position:relative;inset:auto;width:auto;max-width:92%;flex:none;transform-origin:right bottom;animation:rise .34s var(--_spring) both;transition:transform .25s}
 .stack.left .bubble{transform-origin:left bottom}
@@ -97,9 +106,10 @@ export const BUDDY_CSS = `${THEME}
 .composer:focus-within{border-color:var(--_fg);box-shadow:0 6px 20px rgb(15 17 40 / .12),0 0 0 3px color-mix(in srgb,var(--_accent) 12%,transparent)}
 .composer input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:0;font-size:14px}
 .composer input::placeholder{color:var(--_muted)}
-.tools{position:absolute;top:-13px;right:-2px;z-index:2;display:flex;gap:4px}
-.tools .iconbtn{width:26px;height:26px;border:1.5px solid color-mix(in srgb,var(--_fg) 80%,transparent);background:var(--_bg);color:var(--_fg);box-shadow:0 2px 5px rgb(15 17 40 / .16)}
-.tools .iconbtn:hover,.tools .iconbtn:focus-visible{background:var(--_surface)}
+.tools{display:flex;flex:none;gap:2px;margin-left:auto;padding:2px;border:1px solid var(--_border);border-radius:999px;background:var(--_bg);box-shadow:0 2px 8px rgb(15 17 40 / .10)}
+.tools .iconbtn{width:28px;height:28px;color:var(--_muted)}
+.tools .iconbtn:hover,.tools .iconbtn:focus-visible{background:var(--_surface);color:var(--_fg)}
+@media (pointer:coarse){.tools .iconbtn{width:36px;height:36px}.earlier{height:32px}}
 .composer .send{width:30px;height:30px;margin-left:2px;background:var(--_accent);color:var(--_on-accent)}
 .composer .send:hover:not(:disabled),.composer .send:focus-visible{background:var(--_accent);filter:brightness(1.1)}
 .composer .send:disabled{background:var(--_surface);color:var(--_muted);opacity:1}

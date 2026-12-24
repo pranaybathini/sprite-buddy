@@ -128,15 +128,18 @@ test('rests the bubbles above the buddy and the composer beside it, and leaves t
   await expect(buddy(page).locator('.mage')).toHaveClass(/docked/);
 });
 
-test('grows upward as the conversation gets longer', async ({ page }) => {
+test('keeps the conversation box where it is as it fills, with the newest bubble next to the buddy', async ({
+  page,
+}) => {
   await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello again' }));
   await openChat(page);
   const before = (await settled(page, '.stack'))!;
   await say(page, 'one');
   await expect(reply(page)).toHaveText('Hello again');
   const after = (await settled(page, '.stack'))!;
-  expect(after.height).toBeGreaterThan(before.height);
-  expect(after.y + after.height).toBeCloseTo(before.y + before.height, 0);
+  expect(after).toEqual(before);
+  const newest = (await buddy(page).locator('.feed .bubble.fresh').boundingBox())!;
+  expect(newest.y + newest.height).toBeGreaterThan(after.y + after.height - 40);
 });
 
 test('keeps the conversation and the draft when switching to the dialog and back', async ({ page }) => {
@@ -145,7 +148,7 @@ test('keeps the conversation and the draft when switching to the dialog and back
   await say(page, 'hi');
   await expect(reply(page)).toHaveText('Hello');
   await buddy(page).locator('.composer input').fill('half a thought');
-  await buddy(page).locator('.stack .tools .view').click();
+  await buddy(page).locator('.utility .tools .view').click();
   await expect(buddy(page).locator('.mage')).not.toHaveClass(/docked/);
   await expect(buddy(page).locator('.mage .backdrop')).toBeVisible();
   await expect(buddy(page).locator('.sheet .msg')).toHaveText([/What would you like/, 'hi', 'Hello']);
@@ -309,4 +312,164 @@ test('closes the chat and the search with Escape after clicking somewhere else o
   await expect(buddy(page).locator('.mage[part="search"]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(buddy(page).locator('.mage[part="search"]')).toHaveCount(0);
+});
+
+type Rect = { x: number; y: number; width: number; height: number };
+const overlap = (a: Rect, b: Rect) =>
+  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 &&
+  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+
+const VIEWPORTS = [
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'phone', width: 390, height: 700 },
+  { name: 'small phone', width: 320, height: 568 },
+];
+const CORNERS = [
+  { name: 'top left', x: 0, y: 0 },
+  { name: 'top right', x: 1, y: 0 },
+  { name: 'bottom left', x: 0, y: 1 },
+  { name: 'bottom right', x: 1, y: 1 },
+];
+
+async function dragTo(page: Parameters<typeof open>[0], corner: { x: number; y: number }) {
+  const from = (await pet(page).boundingBox())!;
+  const view = page.viewportSize()!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(corner.x ? view.width + 200 : -200, corner.y ? view.height + 200 : -200, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+}
+
+const rectOf = async (page: Parameters<typeof open>[0], selector: string) => {
+  const piece = buddy(page).locator(selector).first();
+  await piece.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  return (await piece.boundingBox())!;
+};
+
+async function openDocked(page: Parameters<typeof open>[0], corner: { x: number; y: number }) {
+  await open(page, PAGE);
+  await dragTo(page, corner);
+  await pet(page).hover();
+  await buddy(page).locator('.dock [data-key="chat"]').click();
+  await expect(buddy(page).locator('.composer input')).toBeFocused();
+}
+
+for (const view of VIEWPORTS) {
+  for (const corner of CORNERS) {
+    const where = `${view.name}, buddy in the ${corner.name} @mobile`;
+
+    test(`docked chat keeps its controls in a row of their own (${where})`, async ({ page }) => {
+      await page.setViewportSize(view);
+      await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'A reply' }));
+      await openDocked(page, corner);
+      const inView = (r: Rect) =>
+        r.x >= -0.5 && r.y >= -0.5 && r.x + r.width <= view.width + 0.5 && r.y + r.height <= view.height + 0.5;
+
+      // with no history the controls are still there
+      const tools = await rectOf(page, '.utility .tools');
+      expect(inView(tools)).toBe(true);
+      await expect(buddy(page).locator('.utility .earlier')).toBeHidden();
+      for (const word of ['one', 'two', 'three', 'four']) {
+        await say(page, word);
+        await expect(reply(page)).toHaveText('A reply');
+      }
+      // the same row, in the same place, with a history indicator beside it
+      const after = await rectOf(page, '.utility .tools');
+      expect(after).toEqual(tools);
+      const earlier = await rectOf(page, '.utility .earlier');
+      expect(earlier.x + earlier.width).toBeLessThanOrEqual(after.x);
+      expect(inView(earlier)).toBe(true);
+
+      // and they never sit on a message, the composer or the buddy
+      const sprite = (await pet(page).boundingBox())!;
+      const composer = await rectOf(page, '.composer');
+      expect(overlap(after, composer)).toBe(false);
+      expect(overlap(after, sprite)).toBe(false);
+      const bubbles = buddy(page).locator('.feed > *');
+      for (let i = 0; i < (await bubbles.count()); i++) {
+        const b = await bubbles.nth(i).boundingBox();
+        if (b && b.height) expect(overlap(after, b)).toBe(false);
+      }
+      expect(after.width).toBeGreaterThanOrEqual(60);
+      const hit = await buddy(page).locator('.utility .tools .iconbtn').first().boundingBox();
+      expect(hit!.width).toBeGreaterThanOrEqual(28);
+
+      // opening the history does not move them
+      await buddy(page).locator('.utility .earlier').click();
+      expect(await rectOf(page, '.utility .tools')).toEqual(tools);
+      expect(inView(composer)).toBe(true);
+    });
+
+    test(`expanded chat is centred in the window whatever the buddy does (${where})`, async ({ page }) => {
+      await page.setViewportSize(view);
+      await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'A reply' }));
+      await openDocked(page, corner);
+      await say(page, 'hello');
+      await expect(reply(page)).toHaveText('A reply');
+      await buddy(page).locator('.composer input').fill('half typed');
+      await buddy(page).locator('.utility .tools .view').click();
+
+      const sheet = await rectOf(page, '.mage.dialog .sheet');
+      expect(Math.abs(sheet.x + sheet.width / 2 - view.width / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(sheet.y + sheet.height / 2 - view.height / 2)).toBeLessThanOrEqual(1);
+      expect(sheet.x).toBeGreaterThanOrEqual(0);
+      expect(sheet.y).toBeGreaterThanOrEqual(0);
+      expect(sheet.width).toBeLessThanOrEqual(view.width);
+      expect(sheet.height).toBeLessThanOrEqual(view.height);
+      expect(sheet.width).toBeGreaterThanOrEqual(Math.min(view.width - 16, 400));
+      await expect(buddy(page).locator('.sheet .head .view')).toBeVisible();
+      await expect(buddy(page).locator('.sheet .head [aria-label="Close chat"]')).toBeVisible();
+      await expect(buddy(page).locator('.sheet input')).toBeFocused();
+      await expect(buddy(page).locator('.sheet input')).toHaveValue('half typed');
+      await expect(buddy(page).locator('.sheet .log')).toContainText('hello');
+
+      await buddy(page).locator('.sheet .head .view').click();
+      await expect(buddy(page).locator('.composer input')).toHaveValue('half typed');
+      await expect(buddy(page).locator('.feed')).toContainText('A reply');
+    });
+
+    test(`search stays inside the window and the buddy never covers a result (${where})`, async ({ page }) => {
+      await page.setViewportSize(view);
+      await open(page, PAGE);
+      await dragTo(page, corner);
+      await page.keyboard.press('Control+k');
+      await expect(buddy(page).locator('.mage[part="search"] input')).toBeFocused();
+      const sheet = await rectOf(page, '.mage[part="search"] .sheet');
+      const sprite = (await pet(page).boundingBox())!;
+      expect(sheet.x).toBeGreaterThanOrEqual(-0.5);
+      expect(sheet.y).toBeGreaterThanOrEqual(-0.5);
+      expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.width + 0.5);
+      expect(sheet.y + sheet.height).toBeLessThanOrEqual(view.height + 0.5);
+      const rows = buddy(page).locator('.mage[part="search"] .result');
+      await expect(rows.first()).toBeVisible();
+      for (let i = 0; i < (await rows.count()); i++) {
+        const row = await rows.nth(i).boundingBox();
+        if (row) expect(overlap(row, sprite)).toBe(false);
+      }
+      await expect(buddy(page).locator('.mage[part="search"] .sheet')).toHaveCSS('border-top-width', '1px');
+    });
+  }
+}
+
+test('keeps showing the newest words of a long reply as it streams in, and again after the visitor sends something', async ({
+  page,
+}) => {
+  const long = Array.from({ length: 30 }, (_, i) => `Line ${i + 1} of a long answer.`).join('\n\n');
+  await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: long }));
+  await openChat(page);
+  await say(page, 'tell me everything');
+  await expect(buddy(page).locator('.feed')).toContainText('Line 30');
+  const atBottom = () =>
+    buddy(page)
+      .locator('.feed')
+      .evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight < 4);
+  await expect.poll(atBottom).toBe(true);
+  await buddy(page)
+    .locator('.feed')
+    .evaluate((el) => (el.scrollTop = 0));
+  await say(page, 'again');
+  await expect(buddy(page).locator('.feed')).toContainText('again');
+  await page.waitForTimeout(300);
+  expect(await atBottom()).toBe(true);
 });

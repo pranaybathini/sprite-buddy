@@ -289,7 +289,7 @@ describe('chat defects found in review', () => {
   it('does not announce each bubble on its own, only through the log', () => {
     const { panel } = open(async () => {});
     expect(panel.element.querySelector('.stack .bubble')!.hasAttribute('role')).toBe(false);
-    expect(panel.element.querySelector('.stack')!.getAttribute('role')).toBe('log');
+    expect(panel.element.querySelector('.feed')!.getAttribute('role')).toBe('log');
   });
 
   it('keeps going when Enter is pressed during an answer, and only the stop button stops it', async () => {
@@ -348,12 +348,12 @@ describe('chat defects found in review', () => {
       () => {},
       { view: 'docked' },
     );
-    panel.element.querySelector<HTMLButtonElement>('.stack .tools .view')!.focus();
+    panel.element.querySelector<HTMLButtonElement>('.utility .tools .view')!.focus();
     panel.setView('dialog');
     expect(document.activeElement).toBe(panel.element.querySelector('input'));
   });
 
-  it('makes the bubbles scroll instead of running off the top of the screen', () => {
+  it('gives the conversation a box that fits the room, so the controls do not move as it fills', () => {
     Object.defineProperty(document.documentElement, 'clientWidth', { value: 1000, configurable: true });
     Object.defineProperty(document.documentElement, 'clientHeight', { value: 680, configurable: true });
     const { panel } = open(
@@ -362,7 +362,11 @@ describe('chat defects found in review', () => {
       { view: 'docked' },
     );
     panel.place({ top: 200, bottom: 300, left: 900, right: 980, width: 80 } as DOMRect);
-    expect(panel.element.querySelector<HTMLElement>('.stack')!.style.maxHeight).toBe('200px');
+    const box = () => panel.element.querySelector<HTMLElement>('.stack')!.style;
+    expect(box().height).toBe('200px');
+    // with plenty of room it stops growing at a set size
+    panel.place({ top: 600, bottom: 660, left: 900, right: 980, width: 80 } as DOMRect);
+    expect(box().height).toBe('320px');
   });
 });
 
@@ -388,25 +392,75 @@ describe('chat conversation details', () => {
     await vi.waitFor(() => expect(panel.element.querySelectorAll('.stack .bubble.thinking .dots i')).toHaveLength(3));
   });
 
-  it('puts the expand and close badges on the corner of the newest bubble, and in the header in the dialog', async () => {
+  it('keeps the controls in one utility row above the messages, even before there is any history', () => {
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    const stack = panel.element.querySelector('.stack')!;
+    const row = stack.querySelector('.utility')!;
+    expect(stack.firstElementChild).toBe(row);
+    expect(row.querySelector('.tools .view')).toBeTruthy();
+    expect(row.querySelector('.tools [aria-label="Close chat"]')).toBeTruthy();
+    // the history indicator is not drawn until there is history, but the controls are
+    expect(row.querySelector<HTMLElement>('.earlier')!.hidden).toBe(true);
+    expect(row.querySelector('.tools')!.parentElement).toBe(row);
+    // nothing is attached to a bubble or the composer, and the feed holds only messages
+    expect(panel.element.querySelector('.bubble .tools, .composer .tools, .feed .tools, .feed .utility')).toBeNull();
+    expect(panel.element.querySelector('.feed')!.getAttribute('role')).toBe('log');
+  });
+
+  it('leaves the controls where they are while messages stream and history opens', async () => {
     const { panel, say, send } = open(
       async (_m, onText) => onText('ok'),
       () => {},
       { view: 'docked' },
     );
-    const tools = () => panel.element.querySelector('.tools')!;
-    expect(tools().parentElement!.parentElement!.classList.contains('fresh')).toBe(true);
-    expect(tools().querySelector('.view')).toBeTruthy();
-    expect(tools().querySelector('[aria-label="Close chat"]')).toBeTruthy();
-    expect(panel.element.querySelector('.composer .tools')).toBeNull();
-    // they move to the next bubble instead of staying behind on the old one
-    say('hi');
-    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
-    expect(panel.element.querySelectorAll('.tools')).toHaveLength(1);
-    expect(tools().parentElement!.parentElement!.textContent).toContain('ok');
+    const row = panel.element.querySelector('.utility')!;
+    const tools = row.querySelector('.tools')!;
+    const watcher = vi.fn();
+    new MutationObserver(watcher).observe(row, { childList: true });
+    for (const q of ['one', 'two', 'three']) {
+      say(q);
+      await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    }
+    const earlier = row.querySelector<HTMLButtonElement>('.earlier')!;
+    expect(earlier.hidden).toBe(false);
+    expect(earlier.textContent).toBe('4 earlier');
+    earlier.click();
+    expect(panel.element.querySelector('.utility')).toBe(row);
+    expect(row.querySelector('.tools')).toBe(tools);
+    expect([...row.children].map((c) => c.className)).toEqual(['earlier', 'tools']);
+    expect(watcher).not.toHaveBeenCalled();
+    expect(row.querySelector('.tools .iconbtn svg')!.getAttribute('width')).toBe('16');
+  });
+
+  it('puts the keyboard in the message box after a switch even if the button never took focus', () => {
+    // Safari does not focus a button when it is clicked
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    (document.activeElement as HTMLElement | null)?.blur();
     panel.setView('dialog');
+    expect(document.activeElement).toBe(panel.element.querySelector('input'));
+  });
+
+  it('shows the pieces of a dialog in the dialog view only', () => {
+    const { panel } = open(
+      async () => {},
+      () => {},
+      { view: 'docked' },
+    );
+    expect(panel.element.classList.contains('dialog')).toBe(false);
+    panel.setView('dialog');
+    expect(panel.element.classList.contains('dialog')).toBe(true);
     expect(panel.element.querySelector('.sheet .head .view')).toBeTruthy();
-    expect(panel.element.querySelector('.stack .tools')).toBeNull();
+    expect(panel.element.querySelector('.sheet .head [aria-label="Close chat"]')).toBeTruthy();
+    panel.setView('docked');
+    expect(panel.element.classList.contains('dialog')).toBe(false);
   });
 
   it("draws the pet's bubbles in the comic shape that suits the moment", async () => {
@@ -462,7 +516,7 @@ describe('chat conversation details', () => {
 
   it('folds older messages away and brings them back on request', async () => {
     const { say, panel, send } = open(async (_m, onText) => onText('ok'));
-    expect(panel.element.querySelector('.earlier')).toBeNull();
+    expect(panel.element.querySelector<HTMLElement>('.earlier')!.hidden).toBe(true);
     for (const q of ['one', 'two', 'three']) {
       say(q);
       await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));

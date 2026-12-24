@@ -5,7 +5,7 @@ import type { SitePage } from './pages';
 import { restBeside } from './rest';
 
 // how far the panel tucks behind the pet's head, and its gap when it opens below the pet
-const PEEK = 40;
+const PEEK = 26;
 const GAP = 8;
 
 /**
@@ -177,8 +177,12 @@ export function searchPalette({ go, close, ask, onResults }: PaletteOptions) {
 
   function render() {
     const query = input.value.trim();
-    const pages = query ? rankEntries(entries, query).slice(0, 50) : entries.slice(0, SUGGESTED);
     const recent = query ? [] : recentSearches();
+    // a page that is already offered as a recent search is not offered a second time
+    const seen = new Set(recent.map((text) => text.toLowerCase()));
+    const pages = query
+      ? rankEntries(entries, query).slice(0, 50)
+      : entries.filter((entry) => !seen.has(entry.title.toLowerCase())).slice(0, SUGGESTED);
     choices = [
       ...recent.map((text): Choice => ({ kind: 'recent', text })),
       ...pages.map((entry): Choice => ({ kind: 'page', entry })),

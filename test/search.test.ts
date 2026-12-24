@@ -214,6 +214,15 @@ describe('the dock and the page search on the buddy', () => {
     expect($(el, '.mage')).toBeTruthy();
   });
 
+  it('offers a page once: not again under Suggested when a recent search is the same words', async () => {
+    const el = await ready();
+    localStorage.setItem('sprite-buddy:recent-searches', JSON.stringify(['plans', 'blog', 'something else']));
+    $(el, '[data-key="search"]').click();
+    await vi.waitFor(() => expect(all(el, '.mage .result.page').length).toBeGreaterThan(0));
+    expect(all(el, '.mage .result.recent')).toHaveLength(3);
+    expect(all(el, '.mage .result.page').map((n) => n.textContent)).toEqual(['Home']);
+  });
+
   it('the pet looks through its magnifier while the search is open, and is sorry when nothing matches', async () => {
     const el = await ready();
     const play = vi.spyOn(el, 'play');

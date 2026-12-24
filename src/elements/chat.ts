@@ -32,6 +32,8 @@ export interface ChatPanelOptions {
 const WIDTH = 328;
 const COMPOSER = 304;
 const SHOWN = 3;
+/** The tallest the compact conversation grows. */
+const STACK = 320;
 /** A reply this short that ends with an exclamation mark is drawn as a burst. */
 const SHORT = 48;
 /** Space between the pet and the composer beside it, and between the pet's head and the newest bubble. */
@@ -93,7 +95,7 @@ export function chatPanel({
   let geometry = { up: true, right: true, petWidth: 72 };
 
   const log = h('div', { class: 'log', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
-  const stack = h('div', { class: 'stack', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
+  const feed = h('div', { class: 'feed', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
   const input = h('input', {
     type: 'text',
     'aria-label': 'Your message',
@@ -238,27 +240,39 @@ export function chatPanel({
         piece.bubble?.stop();
       }
     }
-    // the expand and close badges sit on the corner of the pet's newest bubble, like a speech bubble's dismiss
-    const home =
-      latestReply && visible.includes(latestReply) ? bubbles.get(latestReply)?.entry.firstElementChild : null;
-    if (current === 'docked' && home) home.append(tools);
-    else tools.remove();
     const hidden = entries.length - visible.length;
     earlier.hidden = entries.length <= SHOWN;
     earlier.setAttribute('aria-expanded', String(showAll));
     earlier.replaceChildren(icon(showAll ? 'chevronUp' : 'clock', 14), showAll ? 'Hide earlier' : `${hidden} earlier`);
-    const next = [...(earlier.hidden ? [] : [earlier]), ...nodes];
+    const next = nodes;
     // only touch the page when what is shown changed: a node taken out and put back replays its entrance
-    if (next.length !== stack.children.length || next.some((n, i) => n !== stack.children[i])) {
-      stack.replaceChildren(...next);
+    // a reply that grows while it streams must not count as the visitor having scrolled up
+    const following = spots.feed.bottom;
+    if (next.length !== feed.children.length || next.some((n, i) => n !== feed.children[i])) {
+      feed.replaceChildren(...next);
     }
-    if (!stack.classList.contains('below')) stack.scrollTop = stack.scrollHeight;
+    // keep up with the newest message, unless the visitor has scrolled up to read
+    if (following && !stack.classList.contains('below')) feed.scrollTop = feed.scrollHeight;
     if (current === 'docked') for (const e of visible) bubbles.get(e)?.bubble?.start();
   }
+
+  const nearBottom = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  /** Where each list was last scrolled to, and whether it was following the newest message. */
+  const spots = { log: { top: 0, bottom: true }, feed: { top: 0, bottom: true } };
+  const remember = (el: HTMLElement, key: keyof typeof spots) =>
+    el.addEventListener('scroll', () => {
+      if (el.clientHeight) spots[key] = { top: el.scrollTop, bottom: nearBottom(el) };
+    });
+  const restore = (el: HTMLElement, key: keyof typeof spots) => {
+    el.scrollTop = spots[key].bottom ? el.scrollHeight : spots[key].top;
+  };
+  remember(log, 'log');
+  remember(feed, 'feed');
 
   const earlier = h('button', {
     class: 'earlier',
     type: 'button',
+    hidden: true,
     onclick: () => {
       showAll = !showAll;
       arrange();
@@ -273,6 +287,8 @@ export function chatPanel({
     if (busy || closed) return;
     // a new question brings the conversation back to its newest few messages
     showAll = false;
+    // asking something takes the visitor back to the newest messages
+    spots.feed.bottom = spots.log.bottom = true;
     for (const row of chips.splice(0)) row.remove();
     lastAsked = text;
     history.push({ role: 'user', content: text });
@@ -347,6 +363,9 @@ export function chatPanel({
   const closeButton = () =>
     h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Close chat', onclick: close }, icon('x'));
   const tools = h('div', { class: 'tools' }, swapButtons[1], closeButton());
+  /** Everything about the conversation as a whole sits in this one row above the messages. */
+  const utility = h('div', { class: 'utility' }, earlier, tools);
+  const stack = h('div', { class: 'stack' }, utility, feed);
   const form = h(
     'form',
     {
@@ -372,11 +391,11 @@ export function chatPanel({
   );
 
   /** Shows the view that is current. The conversation and the draft are not touched. */
-  function show() {
+  function show(keepKeyboard = false) {
     const docked = current === 'docked';
     const root = element.getRootNode() as Document | ShadowRoot;
     const hadFocus = element.contains(root.activeElement);
-    element.className = docked ? 'mage docked' : 'mage';
+    element.className = docked ? 'mage docked' : 'mage dialog';
     if (docked) sheet.removeAttribute('aria-modal');
     else sheet.setAttribute('aria-modal', 'true');
     form.className = docked ? 'composer' : 'bar';
@@ -388,17 +407,19 @@ export function chatPanel({
     }
     if (!docked) frame({}, {});
     arrange();
+    // a list that was hidden starts at the top again, so put each back where the visitor left it
+    restore(docked ? feed : log, docked ? 'feed' : 'log');
     // the button that was pressed may have just been hidden, so keep the keyboard on the conversation
-    if (hadFocus) input.focus();
+    // Safari does not focus a button when it is clicked, so a switch the visitor asked for keeps the keyboard too
+    if (hadFocus || keepKeyboard) input.focus();
   }
 
   type Edges = Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'height', string>>;
 
   /** Puts the bubbles and the composer at their edges. The composer sits beside the pet, the bubbles above it. */
   function frame(bubbleEdges: Edges, composerEdges: Edges = {}) {
-    const reset = { left: '', right: '', top: '', bottom: '', width: '', maxHeight: '' };
-    const { height, ...edges } = bubbleEdges;
-    Object.assign(stack.style, reset, edges, { maxHeight: height ?? '' });
+    const reset = { left: '', right: '', top: '', bottom: '', width: '', height: '' };
+    Object.assign(stack.style, reset, bubbleEdges);
     Object.assign(form.style, reset, composerEdges);
   }
 
@@ -432,7 +453,7 @@ export function chatPanel({
     setView(next: ChatView) {
       if (next === current) return;
       current = next;
-      show();
+      show(true);
     },
     /**
      * Compact view only: rests the bubbles above the pet, or below it when there is no room above, on the
@@ -457,7 +478,8 @@ export function chatPanel({
         {
           ...(right ? { right: `${width - anchor.right}px` } : { left: `${anchor.left}px` }),
           width: `${wide}px`,
-          height: `${Math.max(120, (up ? anchor.top : height - anchor.bottom) - MARGIN - ABOVE)}px`,
+          // a box of one size, so the controls at its far end stay put while messages come and go
+          height: `${Math.max(120, Math.min(STACK, (up ? anchor.top : height - anchor.bottom) - MARGIN - ABOVE))}px`,
           ...(up ? { bottom: `${height - anchor.top + ABOVE}px` } : { top: `${anchor.bottom + ABOVE}px` }),
         },
         {
