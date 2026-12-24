@@ -15,7 +15,7 @@ You may have set the `inline` attribute. An inline buddy sits in the page flow a
 
 ## My attribute change does nothing
 
-A visitor's saved choices beat attributes for `pet` and `size` and `wander`. If you changed the attribute and nothing happens open the buddy menu and press reset settings.
+A visitor's saved choices beat attributes for `pet` and `size` and `wander`. If you changed the attribute and nothing happens open the settings page and press Reset settings.
 
 ## My own buddy looks cut off
 

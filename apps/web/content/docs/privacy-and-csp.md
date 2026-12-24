@@ -9,7 +9,7 @@ Sprite Buddy has no server, which is the reason it can be private by default. Ev
 
 ## What is stored
 
-What a visitor chooses and any buddy they upload stay in their own browser storage. Nothing is sent anywhere unless you turn on the chat, and the package has no accounts. If you need either you can serve the files from your own backend and read the events the element emits.
+What a visitor chooses, any buddy they upload and their last five page searches stay in their own browser storage. Nothing is sent anywhere unless you turn on the chat, and the package has no accounts. If you need either you can serve the files from your own backend and read the events the element emits.
 
 ## Content security policy
 
@@ -35,4 +35,4 @@ The one-file browser build is about 39 KB gzipped.
 
 ## Clearing everything
 
-A visitor can reset every setting from the buddy menu. Buddies they uploaded are kept until they clear the site data of their browser.
+A visitor can press Reset settings on the settings page to forget every choice. Buddies they uploaded, lines and search results they edited and their recent searches are kept until they clear the site data of their browser.
