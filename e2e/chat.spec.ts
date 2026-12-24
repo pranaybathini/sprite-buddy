@@ -891,3 +891,20 @@ for (const corner of CORNERS) {
     await expect(buddy(page).locator('.stack .pill').last()).toHaveCSS('direction', 'rtl');
   });
 }
+
+test('writes in letters that do not make a phone zoom the page @mobile', async ({ page }) => {
+  await openChat(page);
+  const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  // iPhones zoom in on a box with letters smaller than 16px when it gets the focus
+  const smallest = coarse ? 16 : 14;
+  const size = (selector: string) =>
+    buddy(page)
+      .locator(selector)
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size('.composer input')).toBeGreaterThanOrEqual(smallest);
+  await buddy(page).locator('.utility .tools .view').click();
+  expect(await size('.sheet input')).toBeGreaterThanOrEqual(smallest);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  expect(await size('.mage[part="search"] input')).toBeGreaterThanOrEqual(smallest);
+});

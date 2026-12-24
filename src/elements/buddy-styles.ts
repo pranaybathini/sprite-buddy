@@ -1,5 +1,6 @@
 import { THEME } from './theme';
 
+// Boxes to write in have 16px letters on touch screens: iPhones zoom the page when a smaller one gets the focus.
 export const BUDDY_CSS = `${THEME}
 :host{position:fixed;inset:0;z-index:var(--buddy-z,2147483000);pointer-events:none;--_tile:72px;--_gap:var(--buddy-offset,16px);--_spring:linear(0, 0.071 5%, 0.246 9%, 0.46 14%, 0.665 18%, 0.828 23%, 0.94 27%, 1.005 32%, 1.035 36%, 1.042 41%, 1.036 45%, 1.026 50%, 1.015 55%, 1.007 59%, 1.002 64%, 1)}
 :host([inline]){position:relative;inset:auto;display:inline-block;z-index:auto}
@@ -188,5 +189,6 @@ export const BUDDY_CSS = `${THEME}
 .panel .actions .btn:hover:not(:disabled){background:var(--_surface)}
 .panel .actions .btn kbd{margin-left:auto;border:0;background:none;font-family:ui-monospace,monospace}
 .back{position:absolute;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));pointer-events:auto;border-radius:999px 0 0 999px;border-right:0;box-shadow:0 6px 18px rgb(15 17 40 / .18)}
+@media (pointer:coarse){.composer input,.bar input,.floating .bar input{font-size:16px}}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 `;
