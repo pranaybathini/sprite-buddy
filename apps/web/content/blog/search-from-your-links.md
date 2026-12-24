@@ -12,11 +12,11 @@ When I built my documentation I wanted a search box and I did not want to run a 
 
 The buddy has a page search built in. It starts from the links on the page you are looking at and from a sitemap if you have one. A visitor presses Ctrl and K (or Cmd and K on a Mac) and a small window opens. They type a few letters and pick a page.
 
-![The search window open over a documentation page](/img/search.webp)
+![The search panel open next to the buddy on a documentation page](/img/search.webp)
 
 ## Making it good
 
-Links only carry the words that were written on them, so the first results can feel rough. For better titles and a short hint under each one you write a list of pages.
+Links only carry the words that were written on them, so the first results can feel rough. For better titles and a short hint for each one you write a list of pages.
 
 ```json
 {
