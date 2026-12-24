@@ -1,35 +1,43 @@
 ---
 title: The buddy that can talk back
-description: The buddy can now connect to an AI model and hold a conversation. This is the plan that became the chat.
-date: 2026-12-13
-order: 8
-cover: /img/v2-concept.webp
+description: What the Sprite Buddy chat gives your visitors, who decides what it says, and why it is a character instead of a chat box.
+date: 2026-12-24
+order: 9
+cover: /img/post-talk-back.webp
 ---
 
-Today the buddy says lines that I wrote before you arrived. It is a bit like a shop assistant who can only read from a card. That works well for a friendly hello, and it falls short the moment someone asks a real question.
+A buddy with a few prepared lines is a bit like a shop assistant who reads from a card. That is fine for a friendly hello. It falls short when somebody has a question.
 
-> Update: this is built. Chat arrived in version 0.2.0 and the buddy on this page has it, with answers I wrote in advance. The how-to is in [Let visitors chat with your buddy, free with Gemini](/blog/chat-with-your-buddy-using-gemini). The rest of this post is the original plan, left as I wrote it.
+Since version 0.2.0 you can connect the buddy to something that answers, and it turns into a chat with a face.
 
-## What is being built
-
-Version 2 was in progress when I wrote this. The goal is to let you connect the buddy to an AI agent. A visitor would be able to ask the buddy something and get an answer, so the buddy becomes a chat window with a face.
-
-![A concept sketch of a buddy answering a question in a speech bubble](/img/v2-concept.webp)
-
-That picture is a sketch of the idea and not a screenshot of a finished feature.
+![Luna answering a question in a speech bubble on a dark page](/img/post-talk-back.webp)
 
 ## Why a buddy and not a chat box
 
-Most chat widgets look like support tickets. A buddy that you can drag around the page and hide when you do not want it is a gentler way to offer help. The buddy already has a personality, a place on the page and a set of animations for thinking and waiting and being pleased.
+Most chat widgets look like a support ticket. The buddy is already on the page and visitors can drag it aside or hide it, so asking it something is a small step.
 
-## Who controls the agent
+It also shows what is going on without a spinner. It waits while you type and gets busy while the answer is on its way, with a thought cloud above its head. When the answer arrives it jumps. If something goes wrong it looks sorry and offers to try again.
 
-The idea is that the buddy is the face and you provide the agent. It could know your documentation or your products or only your sense of humour. You would decide what it can talk about, and visitors would still be able to turn it off.
+## You decide who answers
 
-## What stays the same
+The buddy sends the question to an address on your site and shows the text that comes back. What sits behind that address is up to you:
 
-Version 1 stays free and works without any server. The chat is meant to be an optional layer, so a site that only wants a mascot loses nothing. Everything in this site works with the published version today.
+- **An AI model.** `npx sprite-buddy chat` writes the function for Claude, Gemini, OpenAI or the Vercel AI SDK. You describe your site in a few sentences and choose what it may talk about.
+- **Your own answers.** A short list of questions and replies, with no AI and no key. The buddy on this site works like that.
+- **Something you already have.** Any server that takes JSON and returns plain text will do.
 
-## Help shape it
+## Short answers and long ones
 
-If you have a use for a buddy that can answer questions I would like to hear it, because that will decide what gets built first. The plan lives on the [roadmap page](/roadmap) and you can share an idea on [GitHub](https://github.com/pranaybathini/sprite-buddy/issues/new).
+The conversation starts in speech bubbles next to the buddy, so the page stays readable. For a longer talk the visitor can expand it into a window in the middle of the screen and go back at any time without losing a message.
+
+## It stays optional
+
+A buddy without a `chat-url` has no chat button and sends nothing. If you update from 0.1.1, your site works as it did. Visitors can also switch the chat off in the buddy's menu.
+
+## Add it to your site
+
+- [Let visitors chat with your buddy, free with Gemini](/blog/chat-with-your-buddy-using-gemini) uses a model
+- [A website chatbot without AI](/blog/website-chatbot-without-ai) uses answers you write
+- The [chat docs](/docs/chat) have every option
+
+If you are missing something, [open an issue on GitHub](https://github.com/pranaybathini/sprite-buddy/issues/new).

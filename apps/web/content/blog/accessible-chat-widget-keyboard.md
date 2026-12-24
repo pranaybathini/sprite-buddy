@@ -1,38 +1,51 @@
 ---
 title: A chat widget that works without a mouse
-description: Seven things to check so that people who use a keyboard or a screen reader can use the chat on your website, with the mistakes I made in mine.
+description: Seven things a chat widget needs so that people with a keyboard or a screen reader can use it, with the code for each and how Sprite Buddy does it.
 date: 2026-12-24
 order: 8
 cover: /img/post-keyboard.webp
 ---
 
-Put your mouse in a drawer and try the chat on your favourite website. Can you open it? Can you get out again? A lot of them fail at one of those two.
+Put your mouse aside and try the chat on a website you like. Can you open it with the keyboard? Can you close it again?
 
-I went through my own chat this way before I released it and found more than I expected. This is the list I use now. It works for any chat widget, not only mine.
+These seven points cover what a keyboard or screen reader user needs. They apply to any chat widget. Under each one is how the Sprite Buddy chat handles it.
 
-## 1. You can reach the button
+## 1. A real button opens it
 
-Press Tab until you get to the chat. If you never do, it is probably a clickable `div`. Use a real `button`. You also need to see where you are, so do not remove the focus outline without drawing another one.
+Use a `button` and not a clickable `div`. A button can be reached with Tab and pressed with Enter or Space without any extra code. Keep a visible outline on it when it has the focus.
 
-## 2. Opening it puts you in the box
+*In Sprite Buddy the chat, search and settings buttons under the buddy are real buttons with labels.*
 
-When the chat opens, the cursor should be in the text field. Nobody opens a chat to look at it.
+## 2. The cursor starts in the text field
 
-## 3. Escape closes it, and you are back where you were
+Somebody who opens a chat wants to type. Move the focus into the field when it opens:
 
-After closing, the focus belongs on the button that opened the chat. Otherwise a keyboard user starts again at the top of the page.
+```js
+chat.hidden = false
+input.focus()
+```
 
-There is a trap here. My chat first listened for Escape everywhere on the page. So if you pressed Escape in a form next to it, the chat closed too. Now it leaves that key alone when you are busy somewhere else.
+*In Sprite Buddy the field is ready as soon as the chat is open.*
 
-## 4. It never steals your cursor
+## 3. Escape closes it and returns the focus
 
-I had this bug. A visitor asks something, goes back to filling in a form, and the answer arrives. My chat grabbed the cursor and the rest of their sentence landed in the chat box. An answer may appear whenever it likes, but it may not move the focus.
+Put the focus back on the button that opened the chat. Without this a keyboard user is sent back to the top of the page.
 
-## 5. Enter does one thing
+Listen for Escape with care. If the visitor is in a form or a dialog of your page, that key belongs to the page.
 
-Enter sends the message. It should not also cancel the answer that is on its way because the button happens to say Stop at that moment. Mine did.
+*In Sprite Buddy Escape closes the chat and the focus returns to the chat button. The key is left alone while the visitor is typing in one of your fields.*
 
-If you write in Japanese or Chinese, Enter also confirms the word you are composing. The browser tells you when that is happening with `event.isComposing`, so check it before you send:
+## 4. New answers leave the focus alone
+
+A visitor may ask something and go on filling in a form while the answer is written. If the chat takes the focus when the answer arrives, the rest of their sentence ends up in the wrong box.
+
+*In Sprite Buddy an answer never moves the cursor out of a field on your page.*
+
+## 5. Enter sends and does nothing else
+
+Many chats turn the Send button into a Stop button while an answer is running. Make sure that Enter does not press it by accident. A button with `type="button"` is not triggered by Enter in the text field.
+
+Enter also confirms a word in Japanese, Chinese and Korean input. The browser tells you when that is happening:
 
 ```js
 input.addEventListener('keydown', (event) => {
@@ -41,18 +54,30 @@ input.addEventListener('keydown', (event) => {
 })
 ```
 
-## 6. A screen reader hears the answer
+*In Sprite Buddy only a press on Stop itself stops an answer.*
 
-Text that shows up on a page is silent unless you say otherwise. Put the conversation in an element with `role="log"`. New messages are then read out politely, after whatever the reader was saying. Mark it as busy while an answer is still arriving, or people hear it in scraps.
+## 6. A screen reader announces the answer
 
-## 7. It is calm and readable
+New text on a page is silent by default. Give the conversation `role="log"` and new messages are read out after the current sentence. Set `aria-busy` while an answer is still arriving, so it is read as a whole:
 
-If someone asked their device for less motion, skip the bouncing. Text needs enough contrast, and 4.5 to 1 is the usual minimum for normal text. On phones, give the text field letters of at least 16 pixels, because Safari on an iPhone zooms the whole page when they are smaller.
+```html
+<div role="log" aria-label="Chat" aria-busy="true"></div>
+```
+
+*Sprite Buddy does both.*
+
+## 7. It is calm and easy to read
+
+- Skip the animations for people who asked their device for less motion
+- Keep the contrast of normal text at 4.5 to 1 or higher
+- Use letters of at least 16 pixels in the text field on phones, because Safari on an iPhone zooms the page when they are smaller
+
+*Sprite Buddy follows the reduced motion setting and uses 16 pixel letters on touch screens. If you change its colours, check the contrast of your own.*
 
 ![The chat with its text field in focus and a visible outline around it](/img/post-keyboard.webp)
 
 ## Try it on this page
 
-The buddy in the corner follows this list. Its buttons come last on the page, so click near the bottom and press Tab until they light up. Open the chat with Enter, then press Escape. Ctrl and K (Cmd and K on a Mac) opens the search from anywhere.
+The buddy in the corner has a chat. Its buttons come last on the page, so click near the bottom and press Tab until they light up. Enter opens the chat and Escape closes it. Ctrl and K (Cmd and K on a Mac) opens the page search from anywhere.
 
-If you find something that does not work for you, I would really like to know. [Open an issue](https://github.com/pranaybathini/sprite-buddy/issues/new) and tell me which browser and screen reader you use. The full list of shortcuts is in [Keyboard and accessibility](/docs/keyboard-and-accessibility).
+All shortcuts are listed in [Keyboard and accessibility](/docs/keyboard-and-accessibility). If something does not work with your browser or screen reader, please [open an issue](https://github.com/pranaybathini/sprite-buddy/issues/new).

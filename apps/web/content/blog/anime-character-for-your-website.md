@@ -8,7 +8,7 @@ cover: /img/post-anime.webp
 
 There is a long tradition of anime characters living in the corner of personal blogs. They blink, they follow your mouse and they say something odd when you poke them.
 
-This site has three of its own now.
+Sprite Buddy can do that too, and this site has three characters to try.
 
 ![Hana with pink twin tails, Sora with blue hair and headphones, and Luna in a purple witch hat](/img/post-anime.webp)
 
@@ -26,9 +26,9 @@ You can swap to any of them right now. Click the settings button under the buddy
 
 Most anime widgets you see on blogs use Live2D. An artist cuts a drawing into layers and the software bends them while you watch, so hair swings and heads turn. It looks lovely. You need a model made for it and Live2D's own runtime on the page.
 
-Mine are simpler. Every character is one picture with all its frames in a grid, like a character in an old game. They will never turn their head as smoothly as a Live2D model. In return you can draw one in any paint program, and the browser only has to show a picture.
+Sprite Buddy characters are simpler. Every character is one picture with all its frames in a grid, like a character in an old game. They will never turn their head as smoothly as a Live2D model. In return you can draw one in any paint program, and the browser only has to show a picture.
 
-The picture is not tiny, to be honest about it. The sheets of these three are between 0.6 and 0.8 MB each.
+Keep an eye on the size of that picture. The sheets of these three are between 0.6 and 0.8 MB each.
 
 ## Add your own character
 
@@ -45,14 +45,14 @@ npx sprite-buddy add ./my-character
 
 If you only want to see how it looks, skip the commands and drop the picture on the [settings page](/lab). It stays in your browser.
 
-One tip from making these: make the head about half of the whole height and keep the outline thick. At the size of a corner buddy, thin lines and small faces turn to mush.
+Make the head about half of the whole height and keep the outline thick. At the size of a corner buddy, thin lines and small faces turn to mush.
 
 ## Can I use Hana, Sora or Luna?
 
-Not yet. For now they live on this website only and they are not in the npm package, which comes with Blip and Ember. If you would like to have them on your own site, [tell me on GitHub](https://github.com/pranaybathini/sprite-buddy/issues/new). That will help me decide.
+They are only on this website for now. The npm package comes with Blip and Ember. If you want the anime characters in the package, [say so on GitHub](https://github.com/pranaybathini/sprite-buddy/issues/new).
 
-Please also use characters that are yours. A drawing of a famous hero belongs to somebody, even when it is a small one.
+When you add a character, use one you drew or have permission to use.
 
 ## Let them talk
 
-A character that answers is more fun than one that only waves. All five can chat on this site, and the answers are ones I wrote in advance. [A website chatbot without AI](/blog/website-chatbot-without-ai) shows how that works.
+Any character can chat, including your own. Set a `chat-url` and the buddy answers in speech bubbles, from [a list you write](/blog/website-chatbot-without-ai) or from [an AI model](/blog/chat-with-your-buddy-using-gemini).

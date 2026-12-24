@@ -6,17 +6,17 @@ order: 2
 cover: /img/chat-bubbles.png
 ---
 
-In an earlier post I said the buddy would learn to talk back. It can now. Chat arrived in version 0.2.0 of Sprite Buddy, and this post walks through adding it with Gemini, because Google has a free tier that is enough to try it.
+Your buddy can answer questions. A visitor types something, the buddy thinks for a moment and the answer appears in its speech bubble. This guide connects it to Gemini, because Google has a free tier that is enough for a small site.
 
-The picture above shows the chat on a test page. The reply in it was written in advance for the screenshot and did not come from Gemini.
+You need Sprite Buddy 0.2.0 or newer on your site, and a host that can run a function. The examples use Vercel.
 
-## The one rule: your key stays on your server
+## How it fits together
 
-A chat needs an API key, and a key in the page is a key anyone can copy. So the buddy never holds one. It sends the conversation to a small function that you run, and that function holds the key and talks to the model. The package calls no model itself and has no dependencies.
+An API key inside a page can be copied by anyone who opens it. So the buddy never holds one. It sends the conversation to a small function on your site, and that function adds the key and talks to Gemini.
 
-## Add it in four steps
+## Set it up
 
-1. Write the function. Run this in your project folder:
+**1. Write the function.** Run this in your project folder:
 
 ```bash
 npx sprite-buddy chat --provider google
@@ -24,13 +24,13 @@ npx sprite-buddy chat --provider google
 
 It creates `api/chat.ts` for a plain or Vite site, or `app/api/chat/route.ts` for the Next.js App Router. A file that exists is kept.
 
-2. Install the Gemini SDK in your project:
+**2. Install Google's library:**
 
 ```bash
 npm install @google/genai
 ```
 
-3. Get a key at [Google AI Studio](https://aistudio.google.com/apikey) and set three variables where your site runs. On Vercel that is Project Settings, then Environment Variables:
+**3. Set three variables.** Get a key at [Google AI Studio](https://aistudio.google.com/apikey). On Vercel the variables go under Project Settings, then Environment Variables:
 
 ```text
 GEMINI_API_KEY         your key
@@ -38,38 +38,66 @@ CHAT_MODEL             gemini-3.5-flash-lite
 CHAT_ALLOWED_ORIGINS   https://yoursite.com
 ```
 
-4. Point the buddy at the function:
+**4. Turn the chat on:**
 
 ```html
 <sprite-buddy chat-url="/api/chat"></sprite-buddy>
 ```
 
-A chat button joins the dock. In React the prop is `chatUrl`.
+In React the prop is `chatUrl`. A chat button now sits under the buddy.
 
-## Which model
+## Choose a model
 
-I used `gemini-3.5-flash-lite`. Google lists it as free for input and output, and for a buddy that answers in a sentence or two you do not need a bigger one. Model names change. While testing I tried an older Flash-Lite name and a new key got a not found error from Google, so pick a current name from Google's model list instead of copying one from an old post. When the model call fails the visitor sees a plain "Sorry, I couldn't answer that" and the details only go to your server log.
+`gemini-3.5-flash-lite` is part of the free tier and quick enough for answers of a sentence or two. Google retires model names over time, so take a current one from [the model list](https://ai.google.dev/gemini-api/docs/models) if this one is gone.
 
-## Where the chat sits
+## Teach it about your site
 
-The chat speaks in the buddy's own comic speech bubbles. The buddy waves, a bubble greets the visitor, and the box to type in opens beside the buddy. A thought cloud shows while an answer is on its way, and the answer comes back as a bubble with its tail on the buddy. Lists, code and links in an answer are drawn properly. You can give it a greeting and a few tap-to-ask suggestions with `chat-greeting` and `chat-suggestions`.
+Open the function and find `SYSTEM_PROMPT`. Whatever you write there is what the buddy knows about you:
 
-Two round buttons sit on the outline of the top bubble. One expands the chat into a dialog for longer conversations, and the visitor's choice is remembered. The other closes it. When chat is on, the page search also ends with a row like "Ask Blip about stilltab" that carries the question over.
+```text
+You are Blip, the helper on the website of Corner Bakery in Leeds.
+We are open Tuesday to Sunday, 8 to 6. Cakes need two days' notice.
+Answer in one or two sentences. If you do not know something, say so.
+```
 
-## What the function protects
+## Greet people and suggest questions
 
-The generated function checks the `Origin` of every request against `CHAT_ALLOWED_ORIGINS`, keeps only user and assistant messages so a page cannot slip in its own instructions, caps how many messages and how long they can be, caps the reply, and limits how often one visitor can ask. The limit lives in the function's memory, so it is best effort. Turn on your host's own rate limiting too, because anyone can call a public address and every call costs you something.
+```html
+<sprite-buddy
+  chat-url="/api/chat"
+  chat-greeting="Hey! What are you looking for?"
+  chat-suggestions="When are you open?|Can I order a cake?"
+></sprite-buddy>
+```
 
-## One thing to know about the free tier
+The suggestions show as buttons under the greeting, and pressing one sends it. Answers can contain lists, links and code. A visitor can expand the chat into a larger window, and the buddy remembers that choice.
 
-On Gemini's free tier Google may use prompts and replies to improve its products. For a public site that means your visitors' messages could be used. A paid key does not do that. Decide before you put it on a busy page, and say so in your privacy notice either way.
+If the page search is on, it ends with a row such as "Ask Blip about cakes", which carries the question over to the chat.
 
-## Other models
+## Limits that are already in place
 
-Gemini is one of four choices. `--provider anthropic` is the default, `openai` and `ai-sdk` are the others, and each writes a function for that provider's own SDK. The part that talks to the model is one short function at the top of the file, so you can also swap in any other SDK by editing it.
+- Only the sites in `CHAT_ALLOWED_ORIGINS` get an answer
+- A page cannot send its own instructions to the model
+- Messages, conversations and answers have a maximum length
+- One visitor can send 20 messages a minute
 
-## What I tested
+The last limit is counted in the memory of each server, so turn on rate limiting at your host as well. On Vercel it is under Firewall.
 
-I ran the generated Gemini function against the real API from my own machine, opened the chat on a test page in a real browser, and sent a message. The reply streamed back, the key did not appear in the page or in anything the browser received, and Escape closed the window. I have not yet run this on a deployed site, so check your first deploy before you tell anyone.
+## When it does not answer
 
-If you try it, I would like to hear how it goes. You can tell me on [GitHub](https://github.com/pranaybathini/sprite-buddy/issues/new). The full guide is in the [chat docs](/docs/chat).
+The visitor sees a short apology and a Try again button. Open the Network tab of your browser and look at the status of the request to `/api/chat`:
+
+| Status | What to fix |
+|---|---|
+| 403 | The address of the page is missing from `CHAT_ALLOWED_ORIGINS`. Include `https://` and leave out the slash at the end |
+| 404 | The function is not deployed, or `chat-url` points somewhere else |
+| 429 | Too many messages in one minute |
+| 502 | Gemini refused the request. Your server log has the reason, usually a wrong key or model name |
+
+## Privacy on the free tier
+
+On the free tier Google may use prompts and answers to improve its products, and that includes what your visitors type. A paid key does not do this. Mention the chat in your privacy notice either way.
+
+## Use another model
+
+`--provider` also accepts `anthropic`, `openai` and `ai-sdk`. The part that calls the model is one function named `reply`, so you can put any other library in there. All options are in the [chat docs](/docs/chat).

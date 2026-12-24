@@ -6,9 +6,9 @@ order: 6
 cover: /img/post-mascot.webp
 ---
 
-A mascot is the quickest way to make a site feel like somebody lives there. It is also the quickest way to annoy people, if you are old enough to remember a certain paper clip.
+A small character can make a website feel friendlier. It can also get on people's nerves if it covers the page or never stops talking.
 
-The difference is mostly manners. Let me start with those, and then we will put one on a page.
+This guide covers what a good mascot does, which file format to use and how to put one on your page.
 
 ## Good manners for a mascot
 
@@ -16,9 +16,9 @@ The difference is mostly manners. Let me start with those, and then we will put 
 
 **It can leave.** One key or one click and it is gone, and it stays gone on the next page.
 
-**It does not talk all the time.** A line when you arrive on a page is friendly. A line every ten seconds is a car alarm.
+**It does not talk all the time.** One line when somebody arrives on a page is enough.
 
-**It respects reduced motion.** Some people get dizzy from things that move. They have told their device about it, so listen.
+**It respects reduced motion.** Some people get dizzy from things that move and have set their device to show less of it. Follow that setting.
 
 **It is useful once in a while.** A mascot that can find a page or answer a question has a reason to be there.
 
@@ -50,7 +50,7 @@ npm install sprite-buddy
 npx sprite-buddy init
 ```
 
-You now have Blip in the corner. It waves, it can be dragged, and Alt and H hides it. The manners from above are built in.
+You now have Blip in the corner. Visitors can drag it, hide it with Alt and H, or turn off its speech bubbles in the menu, and it follows the reduced motion setting.
 
 ![Five characters side by side: Blip, Ember, Hana, Sora and Luna](/img/post-mascot.webp)
 
@@ -69,6 +69,6 @@ Point the buddy at it with `lines="/lines.json"`. Write the way you would talk t
 
 ## Make it your own character
 
-The sample characters are a start. Your logo with two eyes and a pair of arms will do more for you than mine will. Draw nine rows of frames, one for each mood, and follow [Make your own buddy from a blank canvas](/blog/make-your-own-pet).
+The sample characters are a start. Your logo with two eyes and a pair of arms may suit your site better. Draw nine rows of frames, one for each mood, and follow [Make your own buddy from a blank canvas](/blog/make-your-own-pet).
 
 If you want to see moods, sizes and colours before you install anything, open the [playground](/playground) and play with it.

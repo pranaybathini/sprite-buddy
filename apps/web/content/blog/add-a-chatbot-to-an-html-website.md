@@ -6,7 +6,7 @@ order: 3
 cover: /img/post-html.webp
 ---
 
-Most guides for this end with "now sign up for our widget". You do not have to. If you can edit an HTML file and put it online, you can have a chatbot that belongs to you.
+You can add a chatbot to a plain HTML site without signing up for a widget service. If you can edit an HTML file and put it online, you have what you need.
 
 There are two parts. The page shows the chat. A small function on a server writes the answers, because that is the only safe place for an API key.
 
@@ -23,8 +23,6 @@ Look at it through a small local server, for example with `npx serve`. The chat 
 
 ![A plain HTML page with a chat in speech bubbles above a small character](/img/post-html.webp)
 
-The answer in this picture was written in advance.
-
 ## Part two is the function
 
 Go to the folder of your site in a terminal and run:
@@ -33,7 +31,7 @@ Go to the folder of your site in a terminal and run:
 npx sprite-buddy chat --provider google
 ```
 
-This writes one file, `api/chat.ts`. It checks which site is asking, limits how much one visitor can send, and passes the question to Gemini. I use Google in this example because it has a free tier. `openai`, `anthropic` and `ai-sdk` work as well.
+This writes one file, `api/chat.ts`. It checks which site is asking, limits how much one visitor can send, and passes the question to Gemini. Google has a free tier, which makes it a good start. `openai`, `anthropic` and `ai-sdk` work as well.
 
 The function needs Google's library, so install it next to your page:
 
@@ -74,10 +72,10 @@ This is the website of Corner Bakery in Leeds. Open Tuesday to Sunday, 8 to 6.
 Cakes need two days' notice. If you do not know something, say so and give the phone number.
 ```
 
-That last sentence does more for quality than a bigger model would.
+The last sentence matters. It keeps the model from guessing when a visitor asks for something you did not mention.
 
 ## If you do not want AI at all
 
-Skip the key and write the answers yourself. It is about twenty lines, and it is what the buddy on this site does. I explain it in [A website chatbot without AI](/blog/website-chatbot-without-ai).
+Skip the key and write the answers yourself. [A website chatbot without AI](/blog/website-chatbot-without-ai) has the function, which is about twenty lines.
 
 The [chat docs](/docs/chat) list every option, and the [playground](/playground) lets you try the look before you touch your own site.

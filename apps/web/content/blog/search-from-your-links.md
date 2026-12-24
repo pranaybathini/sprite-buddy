@@ -6,11 +6,11 @@ order: 4
 cover: /img/search.webp
 ---
 
-When I built my documentation I wanted a search box and I did not want to run a search service. Nothing about the site was big enough to deserve one. It had about thirty pages and I could list every one of them by hand.
+A small documentation site or portfolio rarely needs a search service. With a few dozen pages you could list every one of them by hand, and that list is all the buddy needs to give your site a search box.
 
 ## A palette that already knows your pages
 
-The buddy has a page search built in. It starts from the links on the page you are looking at and from a sitemap if you have one. A visitor presses Ctrl and K (or Cmd and K on a Mac) and a small window opens. They type a few letters and pick a page.
+The buddy has a page search built in. It starts from the links on the page you are looking at and from a sitemap if you have one. A visitor presses Ctrl and K (or Cmd and K on a Mac) and a small panel opens next to the buddy. They type a few letters and pick a page.
 
 ![The search panel open next to the buddy on a documentation page](/img/search.webp)
 

@@ -42,4 +42,4 @@ sprite-buddy::part(bubble) { font-family: Georgia, serif; }
 
 ## The buddy itself
 
-Colours only go so far for a brand mascot. If you can draw you can replace the buddy entirely, and [Make your own buddy](/blog/make-your-own-pet) tells that story. The full list of properties and parts is in the [theming docs](/docs/theming).
+Colours only go so far for a brand mascot. If you can draw you can replace the buddy entirely. [Make your own buddy](/blog/make-your-own-pet) shows how. The full list of properties and parts is in the [theming docs](/docs/theming).

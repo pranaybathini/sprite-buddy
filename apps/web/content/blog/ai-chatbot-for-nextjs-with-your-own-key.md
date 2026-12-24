@@ -6,9 +6,9 @@ order: 4
 cover: /img/post-nextjs.webp
 ---
 
-Building a chat in Next.js is a nice weekend project. Then you find out that the window, the scrolling, the loading state, the errors and the mobile layout take much longer than the part that calls the model.
+Calling a model from Next.js takes a few lines. The rest of a chat takes longer: the window, the scrolling, the loading state, the errors and the layout on a phone.
 
-Here is the short way. You get the whole interface as one component, and the route that talks to the model is a file in your project that you can read and change.
+Sprite Buddy gives you that part as one component. The route that talks to the model is a file in your project that you can read and change.
 
 ## Install it
 
@@ -39,7 +39,7 @@ ANTHROPIC_API_KEY=your-key
 CHAT_ALLOWED_ORIGINS=http://localhost:3000
 ```
 
-Do not start the name with `NEXT_PUBLIC_`. Next.js copies those values into the JavaScript that every visitor downloads, and then your key is public. I wrote more about that in [Keep your AI API key out of the browser](/blog/keep-your-ai-api-key-out-of-the-browser).
+Do not start the name with `NEXT_PUBLIC_`. Next.js copies those values into the JavaScript that every visitor downloads, and then your key is public. [Keep your AI API key out of the browser](/blog/keep-your-ai-api-key-out-of-the-browser) explains how that happens.
 
 On your live site use your real address for `CHAT_ALLOWED_ORIGINS`.
 
@@ -56,11 +56,9 @@ Open `app/_buddy/Buddy.tsx` and add one prop:
 />
 ```
 
-Restart the dev server so it reads the new variables. A chat button now sits under the buddy, and answers appear word by word as the model writes them.
+A chat button now sits under the buddy, and answers appear word by word as the model writes them. Visitors can keep the chat in small speech bubbles or expand it into a window.
 
 ![The chat open as a dialog on a Next.js site](/img/post-nextjs.webp)
-
-This picture is from the site you are reading, which runs on Next.js. The answers here are prepared, so no model wrote them.
 
 ## Make it yours
 

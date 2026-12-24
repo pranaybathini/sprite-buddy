@@ -6,7 +6,7 @@ order: 5
 cover: /img/post-key.webp
 ---
 
-The first chat most people build calls OpenAI or Gemini straight from the page. It works on the first try, which is the problem. The key is now part of a file that you hand to every visitor.
+The first chat most people build calls OpenAI or Gemini straight from the page. It works, but the key is now part of a file that every visitor downloads.
 
 ## Why hiding it does not work
 
@@ -64,6 +64,6 @@ Now the key is safe, but the address is public. Someone could send thousands of 
 
 The generated function does all of these. Two more are up to you, and they matter most on a bad day: turn on rate limiting at your host, and set a monthly spending cap at your provider.
 
-## No key, no problem
+## Or leave the key out
 
-If your visitors mostly ask the same things, you may not need a model. The chat on this site has prepared answers and no key at all, which is the safest key there is. That is the story in [A website chatbot without AI](/blog/website-chatbot-without-ai).
+If your visitors mostly ask the same things, you may not need a model at all. [A website chatbot without AI](/blog/website-chatbot-without-ai) shows a chat with prepared answers and no key to protect.

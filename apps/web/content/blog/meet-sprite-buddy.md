@@ -12,15 +12,15 @@ I wanted something small that said hello without getting in the way. I did not w
 
 ## What I built
 
-Sprite Buddy is a package you add to a website. It places an animated buddy in the corner of every page. The buddy waves and you can pick it up and drop it somewhere else. When you click it says a line that I wrote for the page you are on.
+Sprite Buddy is a package you add to a website. It places an animated buddy in the corner of every page. The buddy waves and you can pick it up and drop it somewhere else. When you click it, it says a line written for the page you are on.
 
 ![A portfolio website with a small teal buddy in the bottom corner](/img/ex-portfolio.webp)
 
 ## A buddy is just a picture
 
-The part that surprised people is how simple the buddies are. A buddy is one image that holds a grid of frames, and that image is called a spritesheet. Each row of the grid is a different animation such as idling or waving or jumping. The page shows one frame at a time and moves along the row fast enough that the character looks alive.
+A buddy is one image that holds a grid of frames, and that image is called a spritesheet. Each row of the grid is a different animation such as idling or waving or jumping. The page shows one frame at a time and moves along the row fast enough that the character looks alive.
 
-Because the format is only an image and a short description file you can draw your own buddy. You can also use pets made for Codex without converting them, which I added because I wanted to reuse the ones I already had.
+Because the format is only an image and a short description file you can draw your own buddy. You can also use pets made for Codex without converting them.
 
 ## Why visitors get a say
 
@@ -32,4 +32,4 @@ You are the host of your site, so you decide which of those controls exist. A do
 
 ## Try it before you install it
 
-The fastest way to understand all of this is to touch it. The [playground](/playground) has a real page with a real buddy that updates as you change options. The [example sites](/examples) show six different ways to use it. When you are ready the [getting started guide](/docs/getting-started) takes about five minutes.
+The fastest way to understand all of this is to touch it. The [playground](/playground) has a real page with a real buddy that updates as you change options. The [example sites](/examples) show seven different ways to use it. When you are ready the [getting started guide](/docs/getting-started) takes about five minutes.

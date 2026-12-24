@@ -6,9 +6,9 @@ order: 1
 cover: /img/post-without-ai.webp
 ---
 
-The buddy in the corner of this page can chat. Press the speech bubble under it and ask how to install it, or what it costs, or whether it is a real AI. It will tell you that it is not. I wrote every answer in advance and a small script picks the one that fits.
+Not every chatbot needs a language model. If your visitors keep asking the same things, a list of good answers and a small script that picks the right one will do.
 
-That is on purpose. The questions about a small package like this one are easy to guess, and a written answer is the same every time.
+The buddy in the corner of this page works that way. Press the speech bubble under it and ask how to install it or what it costs.
 
 ## When prepared answers are enough
 
@@ -21,11 +21,11 @@ Prepared answers have a few things going for them:
 - Nobody's message goes to an AI company
 - They still work when a provider has a bad day
 
-The weak spot is easy to see too. Ask something I did not think of and you get a polite "I have no answer for that one". If your visitors ask a lot of different questions, a real model will serve them better.
+The limit is that it only knows what is on the list. If your visitors ask a lot of different questions, a real model will serve them better.
 
 ## The whole thing in twenty lines
 
-The buddy sends the conversation to an address on your site and shows whatever text comes back. It does not care who wrote that text. So the "bot" is a list and a bit of counting:
+The buddy sends the conversation to an address on your site and shows whatever text comes back. So the bot can be a list and a bit of counting:
 
 ```ts
 const answers = [
@@ -48,6 +48,8 @@ export async function POST(request: Request) {
 }
 ```
 
+The [bakery example](/examples#chat) runs on a list like this one.
+
 In a Next.js project this file is `app/api/chat/route.ts`. On a plain site hosted on Vercel it is `api/chat.ts`.
 
 Then tell the buddy where to send the questions:
@@ -60,13 +62,13 @@ Then tell the buddy where to send the questions:
 ></sprite-buddy>
 ```
 
-## Small things that make it feel good
+## Get better matches and happier visitors
 
 **Use half words.** `allerg` finds allergy, allergies and allergic. Watch out for very short ones though. A plain check like the one above finds "hi" inside "hide", and then says hello to somebody who wants the buddy gone.
 
-**Offer the questions.** The `chat-suggestions` show up as buttons. Most people will press one instead of typing, and you already know those have an answer.
+**Offer the questions.** The `chat-suggestions` show up as buttons. Pressing one is easier than typing, and you know that each of them has an answer.
 
-**Say what it is.** The greeting on this site tells you that the answers are written in advance. People are kinder to a simple bot when it does not pretend to be a clever one.
+**Say what it is.** Use the greeting to tell visitors that the answers are prepared, so they know what to expect.
 
 **Make the fallback useful.** "I do not understand" is a dead end. List what it does know, or link to your contact page.
 
@@ -74,4 +76,4 @@ Then tell the buddy where to send the questions:
 
 Nothing in the page has to change. When the list gets too long, run `npx sprite-buddy chat` and it writes a function that talks to a model instead. The buddy keeps sending to the same address. [Let visitors chat with your buddy, free with Gemini](/blog/chat-with-your-buddy-using-gemini) shows that version.
 
-If you want to see how this site does it, the list is one file in the [source on GitHub](https://github.com/pranaybathini/sprite-buddy/blob/main/apps/web/src/lib/replies.ts).
+The answers of the buddy on this page are one file in the [source on GitHub](https://github.com/pranaybathini/sprite-buddy/blob/main/apps/web/src/lib/replies.ts).
