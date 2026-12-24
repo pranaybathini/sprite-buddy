@@ -1,7 +1,7 @@
 {
   "entries": [
     { "path": "/playground", "title": "Playground", "hint": "Change every option and copy the code" },
-    { "path": "/examples", "title": "Examples", "hint": "Six ways sites use a buddy" },
+    { "path": "/examples", "title": "Examples", "hint": "Seven sites, one with a chat" },
     { "path": "/lab", "title": "Settings page", "hint": "Pick a buddy, upload your own, edit what it says" },
     { "path": "/docs/getting-started", "title": "Getting started", "hint": "Install and add the buddy" },
     { "path": "/docs/frameworks", "title": "Frameworks", "hint": "Next.js, Astro, Vite, Vue, plain HTML" },
@@ -10,6 +10,18 @@
     { "path": "/docs/page-search", "title": "Page search", "hint": "Ctrl or Cmd and K" },
     { "path": "/docs/features-and-settings", "title": "Features and settings", "hint": "Choose what visitors get" },
     { "path": "/docs/chat", "title": "Chat", "hint": "Let visitors talk to the buddy" },
+    { "path": "/docs/theming", "title": "Theming", "hint": "CSS properties and parts" },
+    { "path": "/docs/pet-format", "title": "Buddy format", "hint": "Codex pets and the sheet layout" },
+    { "path": "/docs/privacy-and-csp", "title": "Privacy and CSP", "hint": "What stays in the browser" },
+    { "path": "/docs/what-is-sprite-buddy", "title": "What is Sprite Buddy", "hint": "A short introduction" },
+    { "path": "/docs/react-api", "title": "React and Next.js", "hint": "Components and props" },
+    { "path": "/docs/make-your-own-pet", "title": "Make your own buddy", "hint": "Draw one and add it" },
+    { "path": "/docs/cli", "title": "Command line", "hint": "init, add, inspect, chat" },
+    { "path": "/docs/keyboard-and-accessibility", "title": "Keyboard and accessibility", "hint": "All shortcuts" },
+    { "path": "/docs/troubleshooting", "title": "Troubleshooting", "hint": "When something looks wrong" },
+    { "path": "/docs/journey-atlas", "title": "Use it with Journey Atlas", "hint": "A guide on a 3D globe" },
+    { "path": "/roadmap", "title": "What is new", "hint": "Version 0.2.0" },
+    { "path": "/blog", "title": "Blog", "hint": "One short post per feature" },
     { "path": "/blog/chat-with-your-buddy-using-gemini", "title": "Chat with your buddy, free with Gemini", "hint": "Add chat in four steps" },
     { "path": "/blog/website-chatbot-without-ai", "title": "A website chatbot without AI", "hint": "Answers you write yourself" },
     { "path": "/blog/add-a-chatbot-to-an-html-website", "title": "Add a chatbot to an HTML website", "hint": "No build step" },
@@ -18,9 +30,14 @@
     { "path": "/blog/add-an-animated-mascot-to-your-website", "title": "Add an animated mascot", "hint": "Formats and good manners" },
     { "path": "/blog/anime-character-for-your-website", "title": "Anime characters for your website", "hint": "Meet Hana, Sora and Luna" },
     { "path": "/blog/accessible-chat-widget-keyboard", "title": "A chat that works without a mouse", "hint": "Seven things to check" },
-    { "path": "/docs/theming", "title": "Theming", "hint": "CSS properties and parts" },
-    { "path": "/docs/pet-format", "title": "Buddy format", "hint": "Codex pets and the sheet layout" },
-    { "path": "/docs/privacy-and-csp", "title": "Privacy and CSP", "hint": "What stays in the browser" },
-    { "path": "/blog", "title": "Blog", "hint": "One short post per feature" }
+    { "path": "/blog/the-buddy-that-can-talk-back", "title": "The buddy that can talk back", "hint": "What the chat can do" },
+    { "path": "/blog/meet-sprite-buddy", "title": "Meet Sprite Buddy", "hint": "Why it exists" },
+    { "path": "/blog/add-a-pet-in-five-minutes", "title": "Add a buddy in five minutes", "hint": "For beginners" },
+    { "path": "/blog/give-your-pet-a-voice", "title": "Give your buddy a voice", "hint": "Lines for each page" },
+    { "path": "/blog/search-from-your-links", "title": "A search box for small sites", "hint": "Built from your links" },
+    { "path": "/blog/match-your-brand", "title": "Match your brand", "hint": "Colours and corners" },
+    { "path": "/blog/what-stays-in-the-browser", "title": "What stays in the browser", "hint": "Privacy and storage" },
+    { "path": "/blog/make-your-own-pet", "title": "Draw a buddy from scratch", "hint": "A walkthrough" },
+    { "path": "/blog/a-guide-for-your-globe", "title": "A guide for your globe", "hint": "With Journey Atlas" }
   ]
 }
