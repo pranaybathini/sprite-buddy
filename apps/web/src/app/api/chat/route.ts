@@ -31,7 +31,8 @@ export async function POST(request: Request) {
   // behind a proxy the server may not know its own public address, and the browser does (a sandboxed frame says "null")
   const sent = request.headers.get('origin')
   const origin = sent?.startsWith('http') ? sent : self
-  const voice = searchParams.get('about') === 'ada' ? VOICES.ada : VOICES.blip
+  const about = searchParams.get('about')
+  const voice = about === 'ada' || about === 'bakery' ? VOICES[about] : VOICES.blip
   // the buddy only follows full addresses
   const text = answerTo(question, voice).replaceAll('](/', `](${origin}/`)
 

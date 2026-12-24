@@ -48,6 +48,15 @@ test("Ada's buddy knows Ada", () => {
   assert.match(answerTo('Where is Ada based?', VOICES.ada), /Lagos/)
 })
 
+test('the bakery knows its hours, allergies and cakes', () => {
+  assert.match(answerTo('When are you open?', VOICES.bakery), /8 to 6/)
+  assert.match(answerTo('Is anything vegan?', VOICES.bakery), /seeded loaf is vegan/)
+  assert.match(answerTo('I have a nut allergy', VOICES.bakery), /may contain traces/)
+  assert.match(answerTo('Can I order a cake?', VOICES.bakery), /two days/)
+  assert.match(answerTo('how much is a croissant', VOICES.bakery), /2\.10/)
+  assert.equal(answerTo('Who won the match?', VOICES.bakery), VOICES.bakery.fallback)
+})
+
 test('every link in an answer leads to a page that exists', () => {
   const pages = new Set(['/', '/lab', '/docs', '/blog', '/roadmap', '/examples', '/playground'])
   for (const kind of ['docs', 'blog']) for (const f of fs.readdirSync(path.join(root, 'content', kind))) pages.add(`/${kind}/${f.replace(/\.md$/, '')}`)

@@ -98,7 +98,7 @@ const blip: Voice = {
     },
     {
       words: ['example', 'demo', 'playground', 'try it', 'preview', 'see it'],
-      text: 'Two good places:\n\n- The [playground](/playground) lets you change every option and copy the code\n- The [examples](/examples) are six small websites with a buddy on each',
+      text: 'Two good places:\n\n- The [playground](/playground) lets you change every option and copy the code\n- The [examples](/examples) are seven small websites with a buddy on each',
     },
     { words: ['blog', 'read', 'article', 'post', 'tutorial', 'guide'], text: 'The [blog](/blog) has short posts that each explain one thing. If you want a chat like this one, start with [a website chatbot without AI](/blog/website-chatbot-without-ai).' },
     { words: ['who made', 'who built', 'who wrote', 'author', 'creator', 'pranay', 'behind this'], text: 'Pranay Bathini made me, as an open source project. The code is on [GitHub](https://github.com/pranaybathini/sprite-buddy).' },
@@ -125,7 +125,23 @@ const ada: Voice = {
   fallback: 'I only know about Ada, her projects and how to reach her. Try asking what she has built.',
 }
 
-export const VOICES = { blip, ada }
+/** The buddy in the made up bakery of the examples page. */
+const bakery: Voice = {
+  answers: [
+    { words: ['hi', 'hello', 'hey', 'good morning'], text: 'Hello! What can I get you?' },
+    { words: ['thank', 'thanks', 'cool', 'nice', 'great', 'yum'], text: 'See you at the counter!' },
+    { words: ['hour', 'open', 'close', 'closing', 'when', 'today', 'sunday', 'monday', 'weekend'], text: 'We are open **8 to 6, Tuesday to Sunday**. Mondays are for sleeping in.' },
+    { words: ['vegan', 'nuts', 'allerg', 'gluten', 'milk', 'dairy', 'eggs', 'ingredient'], text: '- The seeded loaf is vegan\n- The croissants and knots contain butter and egg\n- Our kitchen uses nuts, so everything may contain traces\n\nWe have no gluten free bread.' },
+    { words: ['cake', 'birthday', 'wedding', 'order', 'custom', 'notice'], text: 'Yes! Cakes start at 28 and need two days. Call us on `555 0142` and tell us the date, the size and what to write on top.' },
+    { words: ['price', 'cost', 'much', 'how much', 'pay', 'card', 'cash'], text: 'A seeded loaf is 4.20, a croissant 2.10 and a cinnamon knot 2.60. We take cards and cash.' },
+    { words: ['where', 'address', 'parking', 'find you', 'phone', 'call', 'contact', 'deliver'], text: 'We are on the corner of Mill Lane, next to the post office. The phone number is `555 0142`. We do not deliver yet.' },
+    { words: ['bread', 'loaf', 'croissant', 'cinnamon', 'recommend', 'best', 'fresh'], text: 'Take the seeded loaf if there is one left. It comes out of the oven at eight and is usually gone by noon.' },
+    { words: ['ai', 'bot', 'real', 'chatgpt', 'human', 'sprite', 'install'], text: 'This bakery is made up and my answers are a prepared list, with no AI. You can [build the same chat](/blog/website-chatbot-without-ai) for your own site.' },
+  ],
+  fallback: 'I do not know that one. Ask me about opening hours, allergies, prices or ordering a cake.',
+}
+
+export const VOICES = { blip, ada, bakery }
 
 const plain = (text: string) => ` ${text.toLowerCase().replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}'.]+/gu, ' ').replace(/\.(?=\s|$)/g, '').trim()} `
 

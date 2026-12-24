@@ -14,12 +14,12 @@ const VISITORS = [
   ['Find any page', 'Ctrl or Cmd and K opens a search made from your links or a sitemap you already have.'],
 ]
 const EXAMPLES = [
+  ['chat', 'A shop that answers questions'],
   ['portfolio', 'A portfolio that answers'],
   ['docs', 'A docs site with search'],
   ['onboarding', 'Tips inside a product'],
   ['brand', 'A brand mascot'],
   ['settings', 'Settings of your own'],
-  ['minimal', 'Almost nothing at all'],
 ]
 
 export default function Home() {
@@ -84,7 +84,7 @@ export default function Home() {
 
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
         <p className="pixel text-sm text-accent">Example sites</p>
-        <h2 className="mt-2 max-w-3xl font-display text-[clamp(1.9rem,3.8vw,3rem)] leading-[1.05] font-bold tracking-tight">See it on six different websites.</h2>
+        <h2 className="mt-2 max-w-3xl font-display text-[clamp(1.9rem,3.8vw,3rem)] leading-[1.05] font-bold tracking-tight">See it on different websites.</h2>
         <ul className="mt-10 grid grid-cols-2 gap-5 lg:grid-cols-3">
           {EXAMPLES.map(([id, label]) => (
             <li key={id}>
@@ -98,6 +98,7 @@ export default function Home() {
             </li>
           ))}
         </ul>
+        <Link href="/examples" className="btn btn-quiet mt-10">See all seven examples</Link>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">

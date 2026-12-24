@@ -1,13 +1,32 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { BrowserFrame } from '@/components/BrowserFrame'
 import { CodeBlock } from '@/components/CodeBlock'
 
 export const metadata: Metadata = {
   title: 'Example sites',
-  description: 'Six small websites with a real Sprite Buddy on each. Drag the buddy and click it, then copy the code behind it.',
+  description: 'Seven small websites with a real Sprite Buddy on each. Drag the buddy and click it, then copy the code behind it.',
 }
 
-const EXAMPLES = [
+type Example = { id: string; path: string; host: string; title: string; story: string; try: string; lang: string; code: string; more?: [href: string, label: string] }
+
+const EXAMPLES: Example[] = [
+  {
+    id: 'chat',
+    path: '/demo/bakery',
+    host: 'corner-bakery.example',
+    title: 'A shop that answers questions',
+    story: 'People ask a bakery the same things every day. When are you open, is it vegan, can I order a cake? The buddy answers them from a short list the owner wrote, so there is no AI and no monthly bill. Point chat-url at a function with a model instead and nothing else on the page changes.',
+    try: 'Press the speech bubble under the buddy and pick a question, or type your own.',
+    lang: 'html',
+    code: `<sprite-buddy
+  features="talk chat"
+  chat-url="/api/chat"
+  chat-greeting="Hi! Ask me about opening hours, allergies or cakes."
+  chat-suggestions="When are you open?|Is anything vegan?|Can I order a cake?"
+></sprite-buddy>`,
+    more: ['/blog/website-chatbot-without-ai', 'Read how to write the answers'],
+  },
   {
     id: 'portfolio',
     path: '/demo/portfolio',
@@ -99,7 +118,7 @@ export default function Page() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
       <div className="mb-14 max-w-3xl">
         <p className="pixel text-sm text-accent">Example sites</p>
-        <h1 className="mt-2 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.02] font-bold tracking-tight">Six websites with a buddy on each.</h1>
+        <h1 className="mt-2 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.02] font-bold tracking-tight">Seven websites with a buddy on each.</h1>
         <p className="mt-4 text-lg leading-8 text-fg-muted">Every window is a small website built for this page. The buddy on each one is the real package, so drag it and click it and open its menu. Use the arrow at the top right of a window to open that site full screen.</p>
       </div>
       <div className="grid grid-cols-1 gap-24">
@@ -111,6 +130,7 @@ export default function Page() {
               <p className="text-lg leading-8 text-fg-muted">{e.story}</p>
               <p className="sticker bg-pop-soft px-4 py-3 text-sm font-medium leading-6">Try it · {e.try}</p>
               <CodeBlock code={e.code} lang={e.lang} />
+              {e.more && <Link href={e.more[0]} className="link w-fit text-sm font-medium">{e.more[1]}</Link>}
             </div>
             <div className={`min-w-0 ${i % 2 ? 'lg:order-1' : ''}`}>
               <BrowserFrame url={e.host} href={e.path}>
