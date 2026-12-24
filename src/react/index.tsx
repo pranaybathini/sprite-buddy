@@ -30,7 +30,7 @@ interface SharedProps {
   /** What the buddy says first in the chat. */
   chatGreeting?: string;
   /** Short questions offered under the greeting, as a list or separated by `|`. */
-  chatSuggestions?: string | string[];
+  chatSuggestions?: string | readonly string[];
   className?: string;
   style?: CSSProperties;
   onPetChange?: (pet: Pet) => void;
@@ -129,7 +129,7 @@ function useElement(tag: string, props: SpriteBuddyProps) {
     'chat-url': chatUrl,
     'chat-view': chatView,
     'chat-greeting': chatGreeting,
-    'chat-suggestions': Array.isArray(chatSuggestions) ? chatSuggestions.join('|') : chatSuggestions,
+    'chat-suggestions': typeof chatSuggestions === 'string' ? chatSuggestions : chatSuggestions?.join('|'),
     'search-label': searchLabel,
     'chat-label': chatLabel,
     'settings-label': settingsLabel,
