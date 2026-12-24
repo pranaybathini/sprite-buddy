@@ -71,7 +71,7 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-fg-subtle sm:px-6 md:flex-row md:justify-between">
-          <p>Blip and Ember are original to this project and released as CC0. No other buddies are included.</p>
+          <p>Blip and Ember are original to this project and released as CC0. Hana, Sora and Luna are original to this project too and live on this website only.</p>
           <p>Sprite Buddy reads the pet format used by OpenAI&apos;s Codex. It is an independent project and not affiliated with OpenAI.</p>
         </div>
       </div>
