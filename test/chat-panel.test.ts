@@ -831,3 +831,37 @@ describe('chat history fold', () => {
     expect(panel.element.querySelectorAll('.stack .bubble, .stack .pill')).toHaveLength(3);
   });
 });
+
+describe('leaving the chat', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('stops watching the size of every bubble, folded ones too', async () => {
+    const watching = new Set<object>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {
+          watching.add(this);
+        }
+        disconnect() {
+          watching.delete(this);
+        }
+      },
+    );
+    const { panel, say, send } = open(
+      async (_m, onText) => onText('ok'),
+      () => {},
+      { view: 'docked' },
+    );
+    for (const q of ['one', 'two', 'three']) {
+      say(q);
+      await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    }
+    // folded away, a bubble is not watched; the three newest messages hold two
+    expect(watching.size).toBe(2);
+    panel.element.querySelector<HTMLButtonElement>('.earlier')!.click();
+    expect(watching.size).toBe(4);
+    panel.destroy();
+    expect(watching.size).toBe(0);
+  });
+});
