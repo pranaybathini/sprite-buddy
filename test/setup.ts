@@ -20,3 +20,9 @@ if (typeof Blob !== 'undefined' && typeof window !== 'undefined' && !('arrayBuff
     },
   });
 }
+
+// jsdom draws no pseudo-elements and logs an error when asked about one
+if (typeof window !== 'undefined') {
+  const styleOf = window.getComputedStyle.bind(window);
+  window.getComputedStyle = (el) => styleOf(el);
+}

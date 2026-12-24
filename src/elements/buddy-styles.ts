@@ -124,7 +124,7 @@ export const BUDDY_CSS = `${THEME}
 .composer .send{width:30px;height:30px;margin-left:2px;background:var(--_accent);color:var(--_on-accent)}
 .composer .send:hover:not(:disabled),.composer .send:focus-visible{background:var(--_accent);filter:brightness(1.1)}
 .composer .send:disabled{background:var(--_surface);color:var(--_muted);opacity:1}
-.buddy.chatting .dock,.buddy.searching .dock{opacity:0;pointer-events:none}
+.buddy.chatting .dock,.buddy.searching .dock{visibility:hidden}
 @keyframes rise{from{opacity:0;transform:translateY(6px) scale(.94)}}
 @keyframes float{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
 .log + .bar{border-top:1px solid var(--_border);border-bottom:0}

@@ -1,5 +1,6 @@
 import type { SearchEntry } from '../core/own-search';
 import { recentSearches, rememberSearch } from '../core/recent';
+import { keepTabInside } from './controls';
 import { h, icon } from './dom';
 import type { SitePage } from './pages';
 import { restBeside } from './rest';
@@ -231,10 +232,13 @@ export function searchPalette({ go, close, ask, onResults }: PaletteOptions) {
       class: 'mage floating',
       part: 'search',
       onkeydown: (e: KeyboardEvent) => {
+        // the Enter that ends a composed word belongs to the keyboard
+        if (e.isComposing) return;
         if (e.key === 'ArrowDown') move(1);
         else if (e.key === 'ArrowUp') move(-1);
         else if (e.key === 'Enter') choose(choices[active]);
         else if (e.key === 'Escape') close();
+        else if (e.key === 'Tab') keepTabInside(sheet, e);
         else return;
         e.preventDefault();
         e.stopPropagation();

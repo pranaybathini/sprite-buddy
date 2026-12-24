@@ -2,6 +2,7 @@ import { MAX_CHAT_CHARS, type ChatMessage } from '../core/chat';
 import type { Settings } from '../core/settings';
 import type { PetState } from '../core/types';
 import { speechBubble, type BubbleVariant } from './bubble';
+import { keepTabInside } from './controls';
 import { h, icon } from './dom';
 import { renderMarkdown } from './markdown';
 import { MARGIN, restBeside } from './rest';
@@ -42,6 +43,8 @@ const ABOVE = -8;
 
 /** Shown for any failure. What the endpoint said is never shown, because it is not ours to trust. */
 const FAILED = "Sorry, I couldn't answer that.";
+/** Shown after the words that did arrive when an answer breaks off. */
+const CUT_OFF = 'Sorry, my answer was cut off.';
 
 /** The comic bubble that suits what the pet is saying: a thought cloud, a jagged oops, a burst, or a plain one. */
 function moodOf(entry: Entry): BubbleVariant {
@@ -94,7 +97,14 @@ export function chatPanel({
   let typedAt = 0;
   let geometry = { up: true, right: true, petWidth: 72 };
 
-  const log = h('div', { class: 'log', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
+  // reachable with the keyboard, so a long conversation can be scrolled with the arrow keys
+  const log = h('div', {
+    class: 'log',
+    role: 'log',
+    tabindex: '0',
+    'aria-live': 'polite',
+    'aria-label': `Chat with ${name}`,
+  });
   const feed = h('div', { class: 'feed', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
   const input = h('input', {
     type: 'text',
@@ -116,10 +126,11 @@ export function chatPanel({
       type: 'submit',
       'aria-label': 'Send',
       onclick: (e: Event) => {
-        // while an answer is coming the button stops it; Enter in the box never does
         if (!busy) return;
         e.preventDefault();
         request?.abort();
+        // the button is about to be switched off, which would drop the keyboard
+        input.focus();
       },
     },
     icon('arrowUp'),
@@ -128,8 +139,12 @@ export function chatPanel({
   /** The send button is a stop button while an answer is on its way, and off while there is nothing to send. */
   function sync() {
     submit.disabled = !busy && !input.value.trim();
+    // Enter in the box presses the form's submit button, and it must never stop an answer
+    submit.type = busy ? 'button' : 'submit';
     submit.setAttribute('aria-label', busy ? 'Stop' : 'Send');
     submit.replaceChildren(icon(busy ? 'square' : 'arrowUp'));
+    // a screen reader waits for the whole answer instead of reading it again with every word
+    for (const list of [log, feed]) list.setAttribute('aria-busy', String(busy));
   }
 
   // chips offered under the greeting, gone as soon as the visitor has said something
@@ -152,10 +167,10 @@ export function chatPanel({
   };
 
   const retry = () => {
-    const failed = entries.at(-1);
-    if (!lastAsked || busy || failed?.kind !== 'failed') return;
-    entries.pop();
-    forget(failed);
+    if (!lastAsked || busy || entries.at(-1)?.kind !== 'failed') return;
+    // an answer that broke off is still in the conversation, together with its question
+    if (!entries.at(-2)?.mine) history.splice(-2);
+    while (!entries.at(-1)!.mine) forget(entries.pop()!);
     void ask(lastAsked, { again: true });
   };
   const retryButton = () =>
@@ -314,6 +329,8 @@ export function chatPanel({
     const sent = (request = new AbortController());
     busy = true;
     sync();
+    // the chip or button that was pressed may be gone by now
+    input.focus();
     react('running', 120_000);
     const stick = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     try {
@@ -322,8 +339,9 @@ export function chatPanel({
         (chunk) => {
           if (sent.signal.aborted) return;
           const follow = stick();
-          const first = reply.kind === 'thinking';
           reply.text += chunk;
+          if (!reply.text.trim()) return;
+          const first = reply.kind === 'thinking';
           reply.kind = 'say';
           logNodes.get(reply)?.replaceChildren(...content(reply));
           paint(reply, first);
@@ -331,7 +349,7 @@ export function chatPanel({
         },
         sent.signal,
       );
-      if (reply.text) {
+      if (reply.text.trim()) {
         history.push({ role: 'assistant', content: reply.text });
         // the shape depends on the whole reply, which was not known when its first words arrived
         if (!sent.signal.aborted && moodOf(reply) !== reply.shape) paint(reply, true);
@@ -342,24 +360,32 @@ export function chatPanel({
     }
     if (sent.signal.aborted) {
       // stopped: keep what was said, drop an empty reply
-      if (!closed && !reply.text) {
+      if (!closed && !reply.text.trim()) {
         history.pop();
         entries.splice(entries.indexOf(reply), 1);
         forget(reply);
         arrange();
-      } else if (reply.text) history.push({ role: 'assistant', content: reply.text });
+      } else if (reply.text.trim()) history.push({ role: 'assistant', content: reply.text });
       if (!closed) react('idle');
     }
     busy = false;
     sync();
-    if (!closed) input.focus();
   }
 
   function fail(reply: Entry) {
-    history.pop();
-    reply.kind = 'failed';
-    reply.text = FAILED;
-    paint(reply, true);
+    if (reply.text.trim()) {
+      // what arrived stays, and the pet says that there should have been more
+      history.push({ role: 'assistant', content: reply.text });
+      const note: Entry = { mine: false, text: CUT_OFF, kind: 'failed' };
+      entries.push(note);
+      paint(reply, true);
+      paint(note);
+    } else {
+      history.pop();
+      reply.kind = 'failed';
+      reply.text = FAILED;
+      paint(reply, true);
+    }
     react('failed', 2200);
   }
 
@@ -439,6 +465,7 @@ export function chatPanel({
       class: 'mage',
       part: 'chat',
       onkeydown: (e: KeyboardEvent) => {
+        if (e.key === 'Tab' && current === 'dialog') keepTabInside(sheet, e);
         if (e.key !== 'Escape' || e.isComposing) return;
         e.preventDefault();
         e.stopPropagation();

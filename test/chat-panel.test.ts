@@ -303,6 +303,8 @@ describe('chat defects found in review', () => {
     say('hi');
     await vi.waitFor(() => expect(signal).toBeTruthy());
     input.value = 'and another thing';
+    // Enter presses the form's submit button when it has one, so the Stop button must not be that
+    expect(panel.element.querySelector('form [type="submit"]')).toBeNull();
     panel.element.querySelector('form')!.requestSubmit();
     expect(signal.aborted).toBe(false);
     send().click();
@@ -542,6 +544,90 @@ describe('chat conversation details', () => {
     panel.setView('dialog');
     panel.setView('docked');
     expect(input.value).toBe('half written');
+  });
+
+  it('keeps older messages folded or unfolded when the visitor changes view', async () => {
+    const { panel, say, pieces } = open(
+      async (_m, onText) => onText('ok'),
+      () => {},
+      { view: 'docked' },
+    );
+    for (const [text, count] of [
+      ['a', 3],
+      ['b', 5],
+    ] as const) {
+      say(text);
+      await vi.waitFor(() => expect(panel.element.querySelectorAll('.log .msg')).toHaveLength(count));
+      await vi.waitFor(() => expect(panel.element.querySelector('.send')!.getAttribute('aria-label')).toBe('Send'));
+    }
+    const thereAndBack = () => {
+      panel.setView('dialog');
+      panel.setView('docked');
+    };
+    thereAndBack();
+    expect(pieces()).toHaveLength(3);
+    panel.element.querySelector<HTMLElement>('.earlier')!.click();
+    thereAndBack();
+    expect(pieces()).toHaveLength(5);
+  });
+});
+
+describe('a reply that breaks off', () => {
+  const broken = (seen: ChatMessage[][] = []) =>
+    open(async (messages, onText) => {
+      seen.push(messages.map((m) => ({ ...m })));
+      if (seen.length > 1) return onText('A whole answer');
+      onText('Half an ans');
+      throw new Error('connection lost');
+    });
+
+  it('keeps the words that arrived and says that it stopped', async () => {
+    const { say, entries } = broken();
+    say('hi');
+    await vi.waitFor(() => expect(entries()).toHaveLength(3));
+    expect(entries()[1].textContent).toBe('Half an ans');
+    expect(entries()[2].textContent).toContain('Sorry, my answer was cut off.');
+  });
+
+  it('replaces the broken answer when the visitor tries again', async () => {
+    const seen: ChatMessage[][] = [];
+    const { panel, say, entries, send } = broken(seen);
+    say('hi');
+    await vi.waitFor(() => expect(entries()).toHaveLength(3));
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    panel.element.querySelector<HTMLElement>('.log .msg:last-child .chip')!.click();
+    await vi.waitFor(() => expect(entries().map((e) => e.textContent)).toEqual(['hi', 'A whole answer']));
+    expect(seen[1]).toEqual([{ role: 'user', content: 'hi' }]);
+  });
+
+  it('keeps the broken answer in the conversation when the visitor goes on', async () => {
+    const seen: ChatMessage[][] = [];
+    const { say, entries, send } = broken(seen);
+    say('hi');
+    await vi.waitFor(() => expect(entries()).toHaveLength(3));
+    await vi.waitFor(() => expect(send().getAttribute('aria-label')).toBe('Send'));
+    say('go on');
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[1].map((m) => m.content)).toEqual(['hi', 'Half an ans', 'go on']);
+  });
+
+  it('treats a reply of only blanks as no reply', async () => {
+    const { say, entries } = open(async (_m, onText) => onText(' \n'));
+    say('hi');
+    await vi.waitFor(() => expect(entries()[1]?.textContent).toContain("Sorry, I couldn't answer that."));
+  });
+
+  it('tells screen readers to wait until the reply is complete', async () => {
+    let finish!: () => void;
+    const { panel, say } = open((_m, onText) => {
+      onText('Hel');
+      return new Promise((resolve) => (finish = resolve));
+    });
+    const lists = () => [...panel.element.querySelectorAll('[aria-live]')].map((el) => el.getAttribute('aria-busy'));
+    say('hi');
+    await vi.waitFor(() => expect(lists()).toEqual(['true', 'true']));
+    finish();
+    await vi.waitFor(() => expect(lists()).toEqual(['false', 'false']));
   });
 });
 

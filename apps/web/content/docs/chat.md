@@ -50,11 +50,11 @@ Replies are drawn as Markdown: paragraphs, lists, code blocks, bold, italic, inl
 
 The default view is compact and is made of comic speech bubbles with an ink outline. When the chat opens the buddy waves and a bubble greets the visitor. The dock steps aside and a pill-shaped box to type in opens beside the buddy. The newest answer has a pointed tail to the buddy, and the visitor's words are small pills.
 
-The shape of a bubble follows the moment. A thought cloud shows while an answer is on its way. A short answer that ends with an exclamation mark is a burst, an error is a jagged bubble, and everything else is round. The buddy joins in. It waits while the visitor types, works while it thinks, jumps when the answer arrives and looks sorry when it fails. The send button turns into a Stop button during an answer, and a failed answer offers Try again.
+The shape of a bubble follows the moment. A thought cloud shows while an answer is on its way. A short answer that ends with an exclamation mark is a burst, an error is a jagged bubble, and everything else is round. The buddy joins in. It waits while the visitor types, works while it thinks, jumps when the answer arrives and looks sorry when it fails. The send button turns into a Stop button during an answer, and a failed answer offers Try again. When an answer breaks off, the words that arrived stay.
 
 The three newest messages stay in view. Older ones fold into a button such as "2 earlier", and pressing it shows them again.
 
-Two round buttons sit on the outline of the top bubble. One expands the chat and the other closes it. Escape also closes it, wherever the focus is on the page.
+Two round buttons sit on the outline of the top bubble. One expands the chat and the other closes it. Escape also closes it, unless the visitor is typing in a field of your page or has one of your dialogs open.
 
 The expanded view is a dialog in the middle of the window, with a backdrop and the whole conversation to scroll. A button in its header goes back to the compact view. The conversation and anything the visitor was typing stay as they are. Set `chat-view="dialog"` to start in this view. The visitor's own choice is remembered and wins over the attribute. The ordinary speech bubble hides while the chat is open.
 

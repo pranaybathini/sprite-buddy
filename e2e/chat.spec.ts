@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { buddy, expect, open, pet, test } from './helpers';
 
 const PAGE = '/e2e/fixtures/chat.html';
@@ -136,7 +137,7 @@ test('rests the bubbles above the buddy and the composer beside it, and leaves t
   expect(middle).toBeLessThan(sprite.y + sprite.height);
   expect(composer.x).toBeGreaterThanOrEqual(0);
   // the dock steps aside for the composer
-  await expect(buddy(page).locator('.dock')).toHaveCSS('opacity', '0');
+  await expect(buddy(page).locator('.dock')).toBeHidden();
   // nothing covers the page: a click in the middle reaches the page, not the buddy
   const hit = await page.evaluate(() => document.elementFromPoint(300, 200)?.closest('sprite-buddy') ?? null);
   expect(hit).toBeNull();
@@ -249,7 +250,7 @@ test('keeps the search box clear of the dock when the buddy is near the top', as
     .locator('.buddy')
     .evaluate((el) => el.dispatchEvent(new Event('pointerleave')));
   await page.keyboard.press('Control+k');
-  await expect(buddy(page).locator('.dock')).toHaveCSS('opacity', '0');
+  await expect(buddy(page).locator('.dock')).toBeHidden();
   const sheet = (await settled(page, '.mage[part="search"] .sheet'))!;
   const sprite = (await pet(page).boundingBox())!;
   expect(sheet.y).toBeGreaterThanOrEqual(sprite.y + sprite.height);
@@ -527,4 +528,103 @@ test('keeps showing the newest words of a long reply as it streams in, and again
   await expect(buddy(page).locator('.feed')).toContainText('again');
   await page.waitForTimeout(300);
   expect(await atBottom()).toBe(true);
+});
+
+/** Puts a text field on the page, as a site's own form would. */
+const addField = (page: Page) =>
+  page.evaluate(() => {
+    const field = Object.assign(document.createElement('input'), { id: 'email', type: 'text' });
+    document.querySelector('main')!.append(field);
+  });
+
+/** What has the keyboard, inside the buddy or on the page. */
+const focused = (page: Page) =>
+  page.evaluate(() => {
+    const inner = document.activeElement?.shadowRoot?.activeElement ?? document.activeElement;
+    return inner?.getAttribute('aria-label') ?? inner?.id ?? '';
+  });
+
+/** Answers when `finish` is called, so a test can act while the reply is on its way. */
+async function slowReply(page: Page) {
+  let finish!: () => void;
+  const ready = new Promise<void>((resolve) => (finish = resolve));
+  await page.route('**/api/chat', async (route) => {
+    await ready;
+    await route.fulfill({ contentType: 'text/plain', body: 'The whole answer' });
+  });
+  return finish;
+}
+
+test('Enter in the box does not cut off a reply that is on its way', async ({ page }) => {
+  const finish = await slowReply(page);
+  await openChat(page);
+  await say(page, 'hi');
+  await expect(buddy(page).getByRole('button', { name: 'Stop' })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await buddy(page).locator('.composer input').fill('next');
+  await page.keyboard.press('Enter');
+  finish();
+  await expect(reply(page)).toHaveText('The whole answer');
+  await expect(buddy(page).locator('.composer input')).toHaveValue('next');
+});
+
+test('a reply that arrives leaves the keyboard where the visitor is typing', async ({ page }) => {
+  const finish = await slowReply(page);
+  await openChat(page);
+  await addField(page);
+  await say(page, 'hi');
+  await page.locator('#email').click();
+  await page.keyboard.type('me@');
+  finish();
+  await expect(reply(page)).toHaveText('The whole answer');
+  await expect(buddy(page).getByRole('button', { name: 'Send' })).toBeVisible();
+  await page.keyboard.type('example.com');
+  await expect(page.locator('#email')).toHaveValue('me@example.com');
+});
+
+test("Escape in the page's own field or dialog leaves the chat open", async ({ page }) => {
+  await openChat(page);
+  await addField(page);
+  await page.locator('#email').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#email')).toBeFocused();
+  await expect(buddy(page).locator('.composer')).toBeVisible();
+
+  await page.evaluate(() => {
+    const dialog = document.createElement('dialog');
+    dialog.append(Object.assign(document.createElement('button'), { textContent: 'Fine' }));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toBeHidden();
+  await expect(buddy(page).locator('.composer')).toBeVisible();
+});
+
+test('the expanded chat keeps the Tab key inside, in both directions', async ({ page }) => {
+  await openChat(page);
+  await buddy(page).getByRole('button', { name: 'Expand the conversation' }).click();
+  await expect(buddy(page).locator('.dialog .sheet')).toBeVisible();
+  await buddy(page).locator('form input').fill('draft');
+  for (const [key, names] of [
+    ['Tab', ['Send', 'Shrink the conversation', 'Close chat', 'Chat with Blip', 'Your message']],
+    ['Shift+Tab', ['Chat with Blip', 'Close chat', 'Shrink the conversation', 'Send', 'Your message']],
+  ] as const)
+    for (const name of names) {
+      await page.keyboard.press(key);
+      expect(await focused(page)).toBe(name);
+    }
+});
+
+test('the keyboard never lands on the dock while the chat covers it', async ({ page }) => {
+  await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
+  await openChat(page);
+  await expect(buddy(page).locator('.dock')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(buddy(page).locator('.dock [data-key="chat"]')).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('zebra');
+  await page.keyboard.press('Enter');
+  await expect(reply(page)).toHaveText('Hello');
+  await expect(buddy(page).locator('.composer input')).toBeFocused();
 });

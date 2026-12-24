@@ -18,7 +18,7 @@ import { listSettings } from '../core/extras';
 import { findPages } from './pages';
 import { mergeEntries, questionFor, searchPalette } from './search';
 import { BuddyBase, MENU_FEATURES } from './shared';
-import { isSearchShortcut, shortcutFor } from './shortcuts';
+import { isForPage, isSearchShortcut, shortcutFor } from './shortcuts';
 import { Talker } from './talker';
 import { Walker } from './walker';
 
@@ -286,7 +286,8 @@ export class SpriteBuddyElement extends BuddyBase {
       this.root.append(this.back);
       return;
     }
-    this.closeSearch();
+    // a change of place or size leaves an open search as it is
+    if (!this.searchOn) this.closeSearch();
     this.back?.remove();
     this.back = undefined;
     void this.usePet(item, settings);
@@ -399,7 +400,7 @@ export class SpriteBuddyElement extends BuddyBase {
   /** Whether the menu would hold anything: a control, a setting the site added, or the lab link. */
   private get settingsOffered() {
     return (
-      MENU_FEATURES.some((name) => (name === 'chat' ? !!this.chatUrl : this.feature(name))) ||
+      MENU_FEATURES.some((name) => this.feature(name) && (name !== 'chat' || !!this.chatUrl)) ||
       listSettings().length > 0 ||
       !!this.labLink
     );
@@ -473,7 +474,8 @@ export class SpriteBuddyElement extends BuddyBase {
       name: this.petName,
       ...chatTexts(this.getAttribute('chat-greeting'), this.getAttribute('chat-suggestions')),
       react: (state, ms) => this.play(state, ms),
-      send: (messages, onText, signal) => sendChat(url, messages, onText, signal),
+      // the page may give another address while the chat is open
+      send: (messages, onText, signal) => sendChat(this.chatUrl ?? url, messages, onText, signal),
       close: () => this.closeChat(true),
     }));
     this.root.append(chat.element);
@@ -496,11 +498,14 @@ export class SpriteBuddyElement extends BuddyBase {
     this.palette?.place(this.button.getBoundingClientRect());
   }
 
-  /** Escape closes the open chat or search wherever the focus is, unless the page already used the key. */
+  /** Escape closes the open chat or search wherever the focus is, unless the page uses the key itself. */
   private escape(e: KeyboardEvent) {
-    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
-    if (this.chatWindow) this.closeChat(true);
-    else if (this.palette) this.closeSearch(true);
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || isForPage(e, this)) return;
+    // the keyboard only moves to the dock when nothing on the page has it
+    const { activeElement } = document;
+    const refocus = !activeElement || activeElement === document.body || this.matches(':focus-within');
+    if (this.chatWindow) this.closeChat(refocus);
+    else if (this.palette) this.closeSearch(refocus);
   }
 
   private closeChat(refocus = false) {

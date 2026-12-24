@@ -54,7 +54,9 @@ describe('a site that does not use chat', () => {
   });
 
   it('keeps a feature list written before chat existed working, and leaves chat out of it', async () => {
-    const el = await buddy('features="search talk pets upload size wander look hide corner shortcuts"');
+    const el = await buddy(
+      'chat-url="/api/chat" features="search talk pets upload size wander look hide corner shortcuts"',
+    );
     expect($(el, '.dock [data-key="chat"]').hidden).toBe(true);
     expect($(el, '.dock [data-key="search"]').hidden).toBe(false);
   });

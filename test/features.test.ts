@@ -338,6 +338,23 @@ describe('chat on the buddy', () => {
     expect($(el, '.mage[part="search"]')).toBeNull();
   });
 
+  it('leaves the Enter that ends a composed word to the keyboard', async () => {
+    stubChat();
+    const el = await openSearch('chat-url="/api/chat"');
+    search(el, 'stilltab');
+    const enter = { key: 'Enter', bubbles: true, isComposing: true };
+    searchBox(el).dispatchEvent(new KeyboardEvent('keydown', enter));
+    expect($(el, '.mage[part="search"]')).toBeTruthy();
+  });
+
+  it('stays open when only the place of the buddy changes', async () => {
+    const el = await openSearch('');
+    search(el, 'home');
+    saveSettings({ x: -40, y: -20 });
+    await new Promise((done) => setTimeout(done, 20));
+    expect(searchBox(el)?.value).toBe('home');
+  });
+
   it('is still there when no page matches, and is then the active row', async () => {
     stubChat();
     const el = await openSearch('chat-url="/api/chat"');
@@ -384,6 +401,12 @@ describe('features on the buddy menu', () => {
     expect($(el, '.panel .companions')).toBeNull();
     expect($(el, '.panel .hero')).toBeTruthy();
     expect($(el, '[data-key="settings"]').hidden).toBe(false);
+  });
+
+  it('has no settings button for a chat the site did not list', async () => {
+    const el = await buddy('chat-url="/api/chat" features=""');
+    expect($(el, '.dock').hidden).toBe(true);
+    expect($(el, '.dock [data-key="settings"]').hidden).toBe(true);
   });
 
   it('hides the whole dock when there is nothing to offer', async () => {
