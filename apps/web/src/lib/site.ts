@@ -13,7 +13,7 @@ export const site = {
   supportUrl: 'https://pranaybathini.com/support',
   version: '0.2.0',
   description:
-    'An animated buddy for any website. Drag it, let it talk, chat with it, and give visitors a settings page to pick their own. No dependencies, about 41 KB gzipped, free and open source.',
+    'An animated buddy for any website that answers questions and finds pages. Connect an AI model or write the answers yourself. Free and open source. No dependencies, about 41 KB gzipped, free and open source.',
 }
 
 export const INSTALL = 'npm install sprite-buddy'

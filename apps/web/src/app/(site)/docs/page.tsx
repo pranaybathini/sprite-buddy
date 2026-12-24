@@ -2,14 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { docGroups } from '@/lib/content'
 
-export const metadata: Metadata = { title: 'Docs', description: 'A guided tour of Sprite Buddy, from what it is to every attribute it accepts.' }
+export const metadata: Metadata = { title: 'Docs', description: 'How to install Sprite Buddy, add a chat and a page search, match your colours and draw your own buddy.' }
 
 export default function Page() {
   return (
     <>
       <p className="pixel text-sm text-accent">Documentation</p>
-      <h1 className="mt-2 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.02] font-bold tracking-tight">Learn Sprite Buddy at your own pace.</h1>
-      <p className="mt-4 max-w-[58ch] text-lg leading-8 text-fg-muted">The pages are written as a short story. Start at the top if you are new, because each page builds on the one before it. If you already know what you want, jump straight to the reference.</p>
+      <h1 className="mt-2 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.02] font-bold tracking-tight">Sprite Buddy docs</h1>
+      <p className="mt-4 max-w-[58ch] text-lg leading-8 text-fg-muted">New here? Follow the pages from the top. To add a chat to a buddy you already have, go straight to <Link href="/docs/chat" className="link text-fg">Chat</Link>. Every attribute, prop and event is in the reference.</p>
       {docGroups().map((g) => (
         <section key={g.name} className="mt-14">
           <h2 className="pixel text-sm text-pop">{g.name}</h2>

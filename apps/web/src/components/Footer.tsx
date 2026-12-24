@@ -18,6 +18,8 @@ const COLS = [
     links: [
       ['/docs/what-is-sprite-buddy', 'What is Sprite Buddy'],
       ['/docs/getting-started', 'Getting started'],
+      ['/docs/chat', 'Chat'],
+      ['/docs/page-search', 'Page search'],
       ['/docs/attributes', 'Attributes and methods'],
       ['/blog', 'Blog'],
     ],
@@ -42,7 +44,7 @@ export function Footer() {
             Sprite Buddy
           </Link>
           <p className="max-w-[38ch] leading-7 text-fg-muted">
-            An animated buddy for any website. A personal project by{' '}
+            An animated buddy for any website that answers questions and finds pages. A personal project by{' '}
             <a href={site.homeUrl} target="_blank" rel="noopener noreferrer" className="link text-fg">
               {site.homeHost}
             </a>
