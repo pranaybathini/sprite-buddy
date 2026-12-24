@@ -282,6 +282,8 @@ describe('chat on the buddy', () => {
     });
     expect($(el, '.mage[part="search"]')).toBeNull();
     expect($(el, '.mage[part="chat"]')).toBeTruthy();
+    // what is said to the chat is never kept
+    expect(recentSearches()).toEqual([]);
   });
 
   it.each([

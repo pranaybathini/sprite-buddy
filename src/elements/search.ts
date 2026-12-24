@@ -121,7 +121,6 @@ export function searchPalette({ go, close, ask, onResults }: PaletteOptions) {
       return;
     }
     if (choice.kind === 'ask') {
-      rememberSearch(choice.query);
       close();
       return ask?.run(choice.query);
     }
