@@ -6,9 +6,9 @@
   the buddy, in a shape that suits the moment (a thought cloud with three floating dots while it thinks, a burst
   for a short exclamation, a jagged one for an error, a round one otherwise). The composer sits beside the
   buddy, the buddy's replies are drawn as Markdown (paragraphs, lists, code blocks with a copy button, bold,
-  italic, links that can only be `http` or `https`), and the expand and close buttons sit in a small pill in a row of their own at the
-  far end of the conversation, with the "earlier" button on the other side, so they never touch a message and stay
-  put while it fills. Older messages are quieter and fold into
+  italic, links that can only be `http` or `https`), and the expand and close buttons sit in a small ink-outlined pill in a
+  row of their own, resting on the top message, with the "earlier" button on the other side, so they never touch
+  a message. Older messages are quieter and fold into
   an "earlier" button; asking something new folds them again. The buddy waits while you type, works while it
   thinks, jumps for an answer and is sorry for an error.
 - The expanded chat is centred in the window whatever the buddy is doing, keeps its scroll position and draft

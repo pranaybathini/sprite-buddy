@@ -54,13 +54,11 @@ export const BUDDY_CSS = `${THEME}
 .docked .stack{position:fixed;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .utility{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;min-height:32px;pointer-events:none}
 .utility>*{pointer-events:auto}
-.feed{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-end;gap:6px;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;pointer-events:none}
+.feed{display:flex;flex:0 1 auto;flex-direction:column;align-items:flex-end;gap:6px;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;pointer-events:none}
 .stack.left .feed{align-items:flex-start}
 .stack.below .feed{flex-direction:column-reverse}
 .feed>*{pointer-events:auto}
-.feed>:first-child{margin-top:auto}
 .stack.below .utility{order:2}
-.stack.below .feed>:first-child{margin-top:0;margin-bottom:auto}
 .earlier{display:inline-flex;align-items:center;gap:5px;flex:none;height:24px;padding:0 9px;border-radius:999px;background:var(--_surface);font-size:11.5px;font-weight:600;color:var(--_muted);transition:background-color .12s,color .12s}
 .earlier:hover,.earlier:focus-visible{background:var(--_surface);color:var(--_fg)}
 .stack .bubble{position:relative;inset:auto;width:auto;max-width:92%;flex:none;transform-origin:right bottom;animation:rise .34s var(--_spring) both;transition:transform .25s}
@@ -106,9 +104,15 @@ export const BUDDY_CSS = `${THEME}
 .composer:focus-within{border-color:var(--_fg);box-shadow:0 6px 20px rgb(15 17 40 / .12),0 0 0 3px color-mix(in srgb,var(--_accent) 12%,transparent)}
 .composer input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:0;font-size:14px}
 .composer input::placeholder{color:var(--_muted)}
-.tools{display:flex;flex:none;gap:2px;margin-left:auto;padding:2px;border:1px solid var(--_border);border-radius:999px;background:var(--_bg);box-shadow:0 2px 8px rgb(15 17 40 / .10)}
-.tools .iconbtn{width:28px;height:28px;color:var(--_muted)}
-.tools .iconbtn:hover,.tools .iconbtn:focus-visible{background:var(--_surface);color:var(--_fg)}
+.tools{display:flex;flex:none;gap:3px;margin-left:auto;padding:3px;border:1.8px solid color-mix(in srgb,var(--_fg) 85%,transparent);border-radius:999px;background:var(--_bg);box-shadow:0 3px 10px rgb(15 17 40 / .12)}
+.tools .iconbtn{width:28px;height:28px;color:var(--_fg)}
+.tools svg{stroke-width:2.2;transition:transform .3s var(--_spring)}
+.tools .iconbtn:hover,.tools .iconbtn:focus-visible{background:var(--_surface);color:var(--_accent)}
+.tools .view:hover svg{transform:scale(1.14)}
+.tools .close svg{stroke-width:2.8}
+.tools .close{background:color-mix(in srgb,var(--_danger) 16%,var(--_bg));color:var(--_danger)}
+.tools .close:hover,.tools .close:focus-visible{background:var(--_danger);color:var(--_bg)}
+.tools .close:hover svg{transform:rotate(90deg)}
 @media (pointer:coarse){.tools .iconbtn{width:36px;height:36px}.earlier{height:32px}}
 .composer .send{width:30px;height:30px;margin-left:2px;background:var(--_accent);color:var(--_on-accent)}
 .composer .send:hover:not(:disabled),.composer .send:focus-visible{background:var(--_accent);filter:brightness(1.1)}

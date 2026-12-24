@@ -353,7 +353,7 @@ describe('chat defects found in review', () => {
     expect(document.activeElement).toBe(panel.element.querySelector('input'));
   });
 
-  it('gives the conversation a box that fits the room, so the controls do not move as it fills', () => {
+  it('limits the conversation to the room there is, and to a set size when there is plenty', () => {
     Object.defineProperty(document.documentElement, 'clientWidth', { value: 1000, configurable: true });
     Object.defineProperty(document.documentElement, 'clientHeight', { value: 680, configurable: true });
     const { panel } = open(
@@ -363,10 +363,10 @@ describe('chat defects found in review', () => {
     );
     panel.place({ top: 200, bottom: 300, left: 900, right: 980, width: 80 } as DOMRect);
     const box = () => panel.element.querySelector<HTMLElement>('.stack')!.style;
-    expect(box().height).toBe('200px');
+    expect(box().maxHeight).toBe('200px');
     // with plenty of room it stops growing at a set size
     panel.place({ top: 600, bottom: 660, left: 900, right: 980, width: 80 } as DOMRect);
-    expect(box().height).toBe('320px');
+    expect(box().maxHeight).toBe('320px');
   });
 });
 

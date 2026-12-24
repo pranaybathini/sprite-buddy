@@ -128,16 +128,15 @@ test('rests the bubbles above the buddy and the composer beside it, and leaves t
   await expect(buddy(page).locator('.mage')).toHaveClass(/docked/);
 });
 
-test('keeps the conversation box where it is as it fills, with the newest bubble next to the buddy', async ({
-  page,
-}) => {
+test('grows away from the buddy as it fills, with the newest bubble next to the buddy', async ({ page }) => {
   await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello again' }));
   await openChat(page);
   const before = (await settled(page, '.stack'))!;
   await say(page, 'one');
   await expect(reply(page)).toHaveText('Hello again');
   const after = (await settled(page, '.stack'))!;
-  expect(after).toEqual(before);
+  expect(after.y + after.height).toBeCloseTo(before.y + before.height, 0);
+  expect(after.height).toBeLessThanOrEqual(320);
   const newest = (await buddy(page).locator('.feed .bubble.fresh').boundingBox())!;
   expect(newest.y + newest.height).toBeGreaterThan(after.y + after.height - 40);
 });
@@ -343,7 +342,10 @@ async function dragTo(page: Parameters<typeof open>[0], corner: { x: number; y: 
 
 const rectOf = async (page: Parameters<typeof open>[0], selector: string) => {
   const piece = buddy(page).locator(selector).first();
-  await piece.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  // a bubble that is drawn again cancels its entrance, which counts as finished here
+  await piece.evaluate(async (el) => {
+    await Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished));
+  });
   return (await piece.boundingBox())!;
 };
 
@@ -370,13 +372,33 @@ for (const view of VIEWPORTS) {
       const tools = await rectOf(page, '.utility .tools');
       expect(inView(tools)).toBe(true);
       await expect(buddy(page).locator('.utility .earlier')).toBeHidden();
+      // the row rests right on the messages, however short the conversation is
+      const gap = async () => {
+        const row = await rectOf(page, '.utility');
+        const feed = await rectOf(page, '.feed');
+        return row.y < feed.y ? feed.y - (row.y + row.height) : row.y - (feed.y + feed.height);
+      };
+      const slack = () =>
+        buddy(page)
+          .locator('.feed')
+          .evaluate((el) => {
+            const boxes = [...el.children].map((c) => c.getBoundingClientRect());
+            const outer = el.getBoundingClientRect();
+            return el.getRootNode() instanceof ShadowRoot && el.closest('.below')
+              ? outer.bottom - Math.max(...boxes.map((b) => b.bottom))
+              : Math.min(...boxes.map((b) => b.top)) - outer.top;
+          });
+      expect(await gap()).toBeLessThanOrEqual(8);
+      expect(await slack()).toBeLessThanOrEqual(4);
       for (const word of ['one', 'two', 'three', 'four']) {
         await say(page, word);
         await expect(reply(page)).toHaveText('A reply');
       }
-      // the same row, in the same place, with a history indicator beside it
+      // the same row, still on the messages, with a history indicator beside it
       const after = await rectOf(page, '.utility .tools');
-      expect(after).toEqual(tools);
+      expect(after.x).toBe(tools.x);
+      expect(inView(after)).toBe(true);
+      expect(await gap()).toBeLessThanOrEqual(8);
       const earlier = await rectOf(page, '.utility .earlier');
       expect(earlier.x + earlier.width).toBeLessThanOrEqual(after.x);
       expect(inView(earlier)).toBe(true);
@@ -395,9 +417,12 @@ for (const view of VIEWPORTS) {
       const hit = await buddy(page).locator('.utility .tools .iconbtn').first().boundingBox();
       expect(hit!.width).toBeGreaterThanOrEqual(28);
 
-      // opening the history does not move them
+      // opening the history keeps them on top of it and on the screen
       await buddy(page).locator('.utility .earlier').click();
-      expect(await rectOf(page, '.utility .tools')).toEqual(tools);
+      const opened = await rectOf(page, '.utility .tools');
+      expect(opened.x).toBe(tools.x);
+      expect(inView(opened)).toBe(true);
+      expect(await gap()).toBeLessThanOrEqual(8);
       expect(inView(composer)).toBe(true);
     });
 

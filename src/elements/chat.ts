@@ -244,12 +244,11 @@ export function chatPanel({
     earlier.hidden = entries.length <= SHOWN;
     earlier.setAttribute('aria-expanded', String(showAll));
     earlier.replaceChildren(icon(showAll ? 'chevronUp' : 'clock', 14), showAll ? 'Hide earlier' : `${hidden} earlier`);
-    const next = nodes;
     // only touch the page when what is shown changed: a node taken out and put back replays its entrance
     // a reply that grows while it streams must not count as the visitor having scrolled up
     const following = spots.feed.bottom;
-    if (next.length !== feed.children.length || next.some((n, i) => n !== feed.children[i])) {
-      feed.replaceChildren(...next);
+    if (nodes.length !== feed.children.length || nodes.some((n, i) => n !== feed.children[i])) {
+      feed.replaceChildren(...nodes);
     }
     // keep up with the newest message, unless the visitor has scrolled up to read
     if (following && !stack.classList.contains('below')) feed.scrollTop = feed.scrollHeight;
@@ -361,7 +360,7 @@ export function chatPanel({
     });
   const swapButtons = [swap('view'), swap('view')];
   const closeButton = () =>
-    h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Close chat', onclick: close }, icon('x'));
+    h('button', { class: 'iconbtn close', type: 'button', 'aria-label': 'Close chat', onclick: close }, icon('x'));
   const tools = h('div', { class: 'tools' }, swapButtons[1], closeButton());
   /** Everything about the conversation as a whole sits in this one row above the messages. */
   const utility = h('div', { class: 'utility' }, earlier, tools);
@@ -414,11 +413,11 @@ export function chatPanel({
     if (hadFocus || keepKeyboard) input.focus();
   }
 
-  type Edges = Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'height', string>>;
+  type Edges = Partial<Record<'left' | 'right' | 'top' | 'bottom' | 'width' | 'maxHeight', string>>;
 
   /** Puts the bubbles and the composer at their edges. The composer sits beside the pet, the bubbles above it. */
   function frame(bubbleEdges: Edges, composerEdges: Edges = {}) {
-    const reset = { left: '', right: '', top: '', bottom: '', width: '', height: '' };
+    const reset = { left: '', right: '', top: '', bottom: '', width: '', maxHeight: '' };
     Object.assign(stack.style, reset, bubbleEdges);
     Object.assign(form.style, reset, composerEdges);
   }
@@ -478,8 +477,8 @@ export function chatPanel({
         {
           ...(right ? { right: `${width - anchor.right}px` } : { left: `${anchor.left}px` }),
           width: `${wide}px`,
-          // a box of one size, so the controls at its far end stay put while messages come and go
-          height: `${Math.max(120, Math.min(STACK, (up ? anchor.top : height - anchor.bottom) - MARGIN - ABOVE))}px`,
+          // no taller than its messages, so the controls rest on the conversation instead of floating over it
+          maxHeight: `${Math.max(120, Math.min(STACK, (up ? anchor.top : height - anchor.bottom) - MARGIN - ABOVE))}px`,
           ...(up ? { bottom: `${height - anchor.top + ABOVE}px` } : { top: `${anchor.bottom + ABOVE}px` }),
         },
         {
