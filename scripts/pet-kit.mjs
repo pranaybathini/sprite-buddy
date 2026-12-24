@@ -3,12 +3,8 @@
  * Every frame is one small SVG built from a pose, so a new animation is a new function from time
  * to pose, and a new character is a colour set plus its ears, crown and tail (see make-sample-pet.mjs).
  */
-import sharp from 'sharp';
-import fs from 'node:fs';
+import { FRAME_HEIGHT as FH, FRAME_WIDTH as FW, writePet } from './pet-sheet.mjs';
 
-const FW = 192;
-const FH = 208;
-const COLS = 8;
 const TAU = Math.PI * 2;
 const EYE = '#0b1f24';
 
@@ -18,32 +14,7 @@ const hump = (t) => Math.abs(sin(t, 0.5));
 const star = (x, y, r, fill = '#fde68a') =>
   `<path d="M ${x} ${y - r} Q ${x + r * 0.15} ${y - r * 0.15} ${x + r} ${y} Q ${x + r * 0.15} ${y + r * 0.15} ${x} ${y + r} Q ${x - r * 0.15} ${y + r * 0.15} ${x - r} ${y} Q ${x - r * 0.15} ${y - r * 0.15} ${x} ${y - r} Z" fill="${fill}" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round"/>`;
 
-/** Large glossy eyes: a tall iris with two highlights, a thick upper lash and a small flick at the outer corner. */
-function animeEyes({ eye = 'open', look = 0, lookY = 0 }) {
-  const at = (side) => {
-    const x = side * 23 + look * 0.45;
-    const y = -63 + lookY * 0.45;
-    const lash = (ry) =>
-      `<path d="M ${x - 12.5} ${y - ry * 0.3} Q ${x} ${y - ry - 4} ${x + 12.5} ${y - ry * 0.3}" stroke="${EYE}" stroke-width="4.4" fill="none" stroke-linecap="round"/>
-      <path d="M ${x + side * 12} ${y - ry * 0.32} l ${side * 5.5} -3.5" stroke="${EYE}" stroke-width="3.4" stroke-linecap="round"/>`;
-    if (eye === 'blink')
-      return `<path d="M ${x - 12} ${y} Q ${x} ${y + 8} ${x + 12} ${y}" stroke="${EYE}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M ${x + side * 11} ${y + 1} l ${side * 5} -3" stroke="${EYE}" stroke-width="3.2" stroke-linecap="round"/>`;
-    if (eye === 'happy')
-      return `<path d="M ${x - 12} ${y + 6} Q ${x} ${y - 10} ${x + 12} ${y + 6}" stroke="${EYE}" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M ${x + side * 11} ${y + 1} l ${side * 5} -3" stroke="${EYE}" stroke-width="3.2" stroke-linecap="round"/>`;
-    if (eye === 'x')
-      return `<path d="M ${x - 7} ${y - 7} L ${x + 7} ${y + 7} M ${x + 7} ${y - 7} L ${x - 7} ${y + 7}" stroke="${EYE}" stroke-width="4" stroke-linecap="round"/>`;
-    const ry = eye === 'squint' ? 9 : 16;
-    return `<ellipse cx="${x}" cy="${y}" rx="11.5" ry="${ry}" fill="url(#iris)" stroke="${EYE}" stroke-width="2"/>
-      <ellipse cx="${x + look * 0.12}" cy="${y + 1.5}" rx="6" ry="${ry * 0.58}" fill="${EYE}" opacity=".9"/>
-      <ellipse cx="${x - 3.8}" cy="${y - ry * 0.42}" rx="4.6" ry="${ry * 0.3}" fill="#fff"/>
-      <circle cx="${x + 5}" cy="${y + ry * 0.45}" r="2.2" fill="#fff" opacity=".92"/>${lash(ry)}`;
-  };
-  return at(-1) + at(1);
-}
-
-function eyes(pose, c) {
-  if (c?.iris) return animeEyes(pose);
-  const { eye = 'open', look = 0, lookY = 0 } = pose;
+function eyes({ eye = 'open', look = 0, lookY = 0 }) {
   const at = (x) => {
     const lx = x + look * 0.55;
     const ly = -66 + lookY * 0.55;
@@ -112,14 +83,14 @@ function frame(pose, flip, c) {
   const cheeks = blush
     ? `<ellipse cx="-36" cy="-52" rx="9" ry="5.5" fill="${c.cheek}" opacity=".75"/><ellipse cx="36" cy="-52" rx="9" ry="5.5" fill="${c.cheek}" opacity=".75"/>`
     : '';
-  const face = eyes(pose, c) + cheeks + (c.nose ?? '') + mouth(mouthKind);
+  const face = eyes(pose) + cheeks + (c.nose ?? '') + mouth(mouthKind);
   const art = `<ellipse cx="${96 + dx}" cy="188" rx="${46 - Math.min(0, dy) / 3 - lift / 2}" ry="7" fill="#0f172a" opacity="${(0.2 - Math.min(0, dy) / 600).toFixed(2)}"/>
     <g transform="translate(${96 + dx} ${176 + dy}) rotate(${tilt}) scale(${sx} ${sy})">
       ${c.back(pose)}${c.ears()}${foot(-1, footL, c)}${foot(1, footR, c)}${arm(-1, armL, c)}${body}${c.crown(sway)}${face}${arm(1, armR, c)}${front}
     </g>${extras}`;
   const wrapped = flip ? `<g transform="translate(${FW} 0) scale(-1 1)">${art}</g>` : art;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${FW}" height="${FH}">
-  <defs>${c.iris ? `<linearGradient id="iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.iris[1]}"/><stop offset=".6" stop-color="${c.iris[0]}"/><stop offset="1" stop-color="${c.iris[2] ?? c.iris[0]}"/></linearGradient>` : ''}<radialGradient id="skin" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="${c.skin[0]}"/><stop offset=".55" stop-color="${c.skin[1]}"/><stop offset="1" stop-color="${c.skin[2]}"/></radialGradient></defs>
+  <defs><radialGradient id="skin" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="${c.skin[0]}"/><stop offset=".55" stop-color="${c.skin[1]}"/><stop offset="1" stop-color="${c.skin[2]}"/></radialGradient></defs>
   ${wrapped}</svg>`;
 }
 
@@ -296,47 +267,13 @@ const LOOKS = Array.from({ length: 16 }, (_, i) => {
 });
 
 /** Draws a character's sheet and pet.json into `assets/<id>/`. */
-export async function drawPet(character, outDir = new URL('../assets/', import.meta.url)) {
-  const layers = [];
-  LOOKS.forEach((pose, i) =>
-    layers.push({
-      input: Buffer.from(frame(pose, false, character)),
-      left: (i % COLS) * FW,
-      top: (STATES.length + Math.floor(i / COLS)) * FH,
-    }),
+export async function drawPet(character) {
+  const looks = LOOKS.map((pose) => frame(pose, false, character));
+  const rows = STATES.map(([, n, flip, motion]) =>
+    Array.from({ length: n }, (_, c) => frame(motion(c / n, c), flip, character)),
   );
-  STATES.forEach(([, n, flip, motion], row) => {
-    for (let c = 0; c < n; c++)
-      layers.push({ input: Buffer.from(frame(motion(c / n, c), flip, character)), left: c * FW, top: row * FH });
+  await writePet(character, [...rows, looks.slice(0, 8), looks.slice(8)], new URL('../assets/', import.meta.url), {
+    quality: 90,
+    alphaQuality: 100,
   });
-
-  const out = new URL(`${character.id}/`, outDir);
-  fs.mkdirSync(out, { recursive: true });
-  await sharp({
-    create: {
-      width: COLS * FW,
-      height: (STATES.length + 2) * FH,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite(layers)
-    .webp({ quality: 90, alphaQuality: 100 })
-    .toFile(new URL('spritesheet.webp', out).pathname);
-  fs.writeFileSync(
-    new URL('pet.json', out),
-    JSON.stringify(
-      {
-        id: character.id,
-        displayName: character.displayName,
-        description: character.description,
-        spriteVersionNumber: 2,
-        spritesheetPath: 'spritesheet.webp',
-        frameCounts: STATES.map(([, n]) => n),
-      },
-      null,
-      2,
-    ) + '\n',
-  );
-  console.log(`wrote ${character.id}`);
 }
