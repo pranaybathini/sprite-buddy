@@ -458,8 +458,10 @@ export class SpriteBuddyElement extends BuddyBase {
     let code;
     try {
       code = await Promise.all([import('./chat'), import('../core/chat')]);
-    } catch {
-      return;
+    } catch (e) {
+      // the file may be gone after the site was updated
+      this.play('failed');
+      return this.fail(e);
     }
     // the page may have moved on while the code loaded
     if (this.chatWindow || !this.isConnected || !this.chatOn) return;
