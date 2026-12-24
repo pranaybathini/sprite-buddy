@@ -1,7 +1,7 @@
 {
   "entries": [
     { "path": "/playground", "title": "Playground", "hint": "Change every option and copy the code" },
-    { "path": "/examples", "title": "Examples", "hint": "Seven sites, one with a chat" },
+    { "path": "/examples", "title": "Examples", "hint": "Six sites with chat and search" },
     { "path": "/lab", "title": "Settings page", "hint": "Pick a buddy, upload your own, edit what it says" },
     { "path": "/docs/getting-started", "title": "Getting started", "hint": "Install and add the buddy" },
     { "path": "/docs/frameworks", "title": "Frameworks", "hint": "Next.js, Astro, Vite, Vue, plain HTML" },

@@ -1,0 +1,7 @@
+{
+  "entries": [
+    { "path": "/demo/app", "title": "Dashboard", "hint": "Income and unpaid invoices" },
+    { "path": "/demo/app/billing", "title": "Billing", "hint": "All invoices" },
+    { "path": "/demo/app/team", "title": "Team", "hint": "People and roles" }
+  ]
+}

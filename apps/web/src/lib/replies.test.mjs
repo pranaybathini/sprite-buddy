@@ -57,6 +57,22 @@ test('the bakery knows its hours, allergies and cakes', () => {
   assert.equal(answerTo('Who won the match?', VOICES.bakery), VOICES.bakery.fallback)
 })
 
+test('the coffee roaster picks beans', () => {
+  assert.match(answerTo('A flat white', VOICES.coffee), /Ember blend/)
+  assert.match(answerTo('Black, from a filter', VOICES.coffee), /Morning light/)
+  assert.match(answerTo('something strong for espresso', VOICES.coffee), /Night shift/)
+  assert.match(answerTo('When do you ship?', VOICES.coffee), /Wednesday/)
+  assert.match(answerTo('how much is it', VOICES.coffee), /\$16/)
+})
+
+test('the invoicing app explains itself', () => {
+  assert.match(answerTo('An invoice is overdue', VOICES.ledgerly), /INV-1043/)
+  assert.match(answerTo('Who can see billing?', VOICES.ledgerly), /Members cannot/)
+  assert.match(answerTo('What is unpaid?', VOICES.ledgerly), /7,380/)
+  assert.match(answerTo('how do I create a new invoice', VOICES.ledgerly), /New invoice/)
+  assert.match(answerTo('Tell me about team', VOICES.ledgerly), /Mina/)
+})
+
 test('every link in an answer leads to a page that exists', () => {
   const pages = new Set(['/', '/lab', '/docs', '/blog', '/roadmap', '/examples', '/playground'])
   for (const kind of ['docs', 'blog']) for (const f of fs.readdirSync(path.join(root, 'content', kind))) pages.add(`/${kind}/${f.replace(/\.md$/, '')}`)

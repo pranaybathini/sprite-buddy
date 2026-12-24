@@ -12,7 +12,7 @@ export function GET() {
     '',
     '## Main pages',
     `- [Playground](${site.url}/playground): change every option and copy the code`,
-    `- [Examples](${site.url}/examples): seven live examples, one of them a chat with prepared answers`,
+    `- [Examples](${site.url}/examples): six live examples with chat, search, page tips and custom settings`,
     `- [Settings page](${site.url}/lab): the page every visitor gets`,
     `- [Roadmap](${site.url}/roadmap): what is new and what may come next`,
     '',

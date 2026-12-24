@@ -98,7 +98,7 @@ const blip: Voice = {
     },
     {
       words: ['example', 'demo', 'playground', 'try it', 'preview', 'see it'],
-      text: 'Two good places:\n\n- The [playground](/playground) lets you change every option and copy the code\n- The [examples](/examples) are seven small websites with a buddy on each',
+      text: 'Two good places:\n\n- The [playground](/playground) lets you change every option and copy the code\n- The [examples](/examples) are six small websites with a buddy on each',
     },
     { words: ['blog', 'read', 'article', 'post', 'tutorial', 'guide'], text: 'The [blog](/blog) has short posts that each explain one thing. If you want a chat like this one, start with [a website chatbot without AI](/blog/website-chatbot-without-ai).' },
     { words: ['who made', 'who built', 'who wrote', 'author', 'creator', 'pranay', 'behind this'], text: 'Pranay Bathini made me, as an open source project. The code is on [GitHub](https://github.com/pranaybathini/sprite-buddy).' },
@@ -141,7 +141,43 @@ const bakery: Voice = {
   fallback: 'I do not know that one. Ask me about opening hours, allergies, prices or ordering a cake.',
 }
 
-export const VOICES = { blip, ada, bakery }
+/** The buddy of the coffee roaster on the examples page. */
+const coffee: Voice = {
+  answers: [
+    { words: ['hi', 'hello', 'hey', 'good morning'], text: 'Hey! Milk or black?' },
+    { words: ['thank', 'thanks', 'cool', 'nice', 'great'], text: 'Enjoy the first cup!' },
+    { words: ['flat white', 'latte', 'cappuccino', 'milk', 'cortado'], text: 'Take the **Ember blend**. Dark chocolate and orange peel come through the milk nicely. It is $16 for 250 g.' },
+    { words: ['black', 'filter', 'pour over', 'v60', 'drip', 'aeropress', 'light', 'fruity'], text: 'Then **Morning light** is yours. It tastes of honey and stone fruit, and milk would hide that. It is $18 for 250 g.' },
+    { words: ['espresso', 'moka', 'strong', 'dark', 'smoky'], text: 'Try **Night shift**, with smoke and toasted almond. It is $17 for 250 g.' },
+    { words: ['ship', 'delivery', 'deliver', 'arrive', 'when', 'post', 'fresh', 'roast'], text: 'We roast on **Tuesday** and post on **Wednesday**, so the beans are a day old when they leave.' },
+    { words: ['price', 'cost', 'much', 'how much', 'cheap'], text: '- Ember blend, $16\n- Night shift, $17\n- Morning light, $18\n\nAll of them for 250 g.' },
+    { words: ['where', 'located', 'pune', 'visit'], text: 'The roastery is in Pune.' },
+    { words: ['decaf', 'tea'], text: 'We only roast three coffees, and none of them is that one. Sorry!' },
+    { words: ['recommend', 'best', 'beans', 'coffee', 'which', 'favourite', 'favorite'], text: 'With milk, take the **Ember blend**. Black, take **Morning light**. For espresso, take **Night shift**.' },
+    { words: ['ai', 'bot', 'real', 'chatgpt', 'human', 'sprite', 'install'], text: 'This shop is made up and my answers are a prepared list, with no AI. The colours come from [a few lines of CSS](/blog/match-your-brand).' },
+  ],
+  fallback: 'I only know coffee. Tell me how you drink it, or ask about prices and shipping.',
+}
+
+/** The buddy inside the invoicing app of the examples page. */
+const ledgerly: Voice = {
+  answers: [
+    { words: ['hi', 'hello', 'hey', 'good morning'], text: 'Hello! What are you trying to do?' },
+    { words: ['thank', 'thanks', 'cool', 'nice', 'great'], text: 'Happy to help!' },
+    { words: ['overdue', 'late', 'reminder', 'remind', 'northwind', 'not paid'], text: 'One invoice is overdue: **INV-1043** to Northwind Ltd, for $2,400.\n\n1. Open **Billing**\n2. Check the amount and the date with your customer\n3. Agree on a new date before you send another invoice' },
+    { words: ['unpaid', 'owe', 'open invoices', 'waiting', 'outstanding'], text: 'You are waiting for **$7,380** in total. The dashboard shows the sum, and **Billing** lists every invoice with its status.' },
+    { words: ['who can see', 'role', 'permission', 'admin', 'member', 'access', 'billing', 'see billing'], text: 'Admins and people with the Billing role can see invoices. Members cannot. The **Team** page shows who has which role.' },
+    { words: ['team', 'mina', 'tomas', 'colleague', 'people'], text: 'There are three of you: Mina is Admin, Tomas has Billing and Zoe is a Member.' },
+    { words: ['new invoice', 'create', 'make an invoice', 'send an invoice', 'invoice'], text: 'Press **New invoice** at the top right of any page. I step aside there, so nothing covers the form.' },
+    { words: ['status', 'sent', 'paid', 'mean'], text: '- **Sent** is on its way to the customer\n- **Paid** is done\n- **Overdue** is past its date' },
+    { words: ['income', 'chart', 'bar', 'dashboard', 'month'], text: 'The chart on the dashboard shows the last seven weeks. The orange bar is this week. This month you were paid $18,900.' },
+    { words: ['find', 'search', 'page', 'where', 'shortcut'], text: 'Press **Ctrl K** (Cmd K on a Mac) and type the name of the page.' },
+    { words: ['ai', 'bot', 'real', 'chatgpt', 'human', 'sprite', 'install'], text: 'Ledgerly is made up and my answers are a prepared list, with no AI. In your own app you can [connect a model](/docs/chat) that knows your help pages.' },
+  ],
+  fallback: 'I do not know that one. Ask me about invoices, overdue payments or who can see what.',
+}
+
+export const VOICES = { blip, ada, bakery, coffee, ledgerly }
 
 const plain = (text: string) => ` ${text.toLowerCase().replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}'.]+/gu, ' ').replace(/\.(?=\s|$)/g, '').trim()} `
 

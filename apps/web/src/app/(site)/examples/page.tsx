@@ -5,7 +5,7 @@ import { CodeBlock } from '@/components/CodeBlock'
 
 export const metadata: Metadata = {
   title: 'Example sites',
-  description: 'Seven small websites with a real Sprite Buddy on each. Drag the buddy and click it, then copy the code behind it.',
+  description: 'Six small websites with a real Sprite Buddy on each. Drag the buddy and click it, then copy the code behind it.',
 }
 
 type Example = { id: string; path: string; host: string; title: string; story: string; try: string; lang: string; code: string; more?: [href: string, label: string] }
@@ -60,56 +60,65 @@ const EXAMPLES: Example[] = [
     id: 'onboarding',
     path: '/demo/app',
     host: 'app.ledgerly.example',
-    title: 'Onboarding tips inside a product',
-    story: 'Ledgerly is an invoicing app. The buddy says where the invoices live on the billing page and who can see what on the team page. It hides itself on checkout so it never sits next to a payment form.',
-    try: 'Switch between Billing and Team and watch what it says. Open New invoice to see it leave.',
+    title: 'Help inside a product',
+    story: 'Ledgerly is an invoicing app, and the buddy is its help desk. It gives a tip on each page, finds pages with the search and answers questions in the chat. A search can turn into a question too. The buddy hides on checkout, so it never sits next to a payment form.',
+    try: 'Press Ctrl or Cmd and K, type overdue and choose Ask Ember.',
     lang: 'html',
     code: `<sprite-buddy
   lines="/tips.json"
-  features="talk hide"
+  search-index="/app-pages.json"
+  chat-url="/api/chat"
+  features="talk hide search chat"
   hide-on="/checkout*"
-></sprite-buddy>
-
-<!-- /tips.json -->
-{ "/billing": ["Invoices live here."], "*": ["Need a hand?"] }`,
+></sprite-buddy>`,
+    more: ['/docs/page-search', 'Read how search and chat work together'],
   },
   {
     id: 'brand',
     path: '/demo/coffee',
     host: 'ember-coffee.example',
-    title: 'A brand mascot in your colours',
-    story: 'A coffee roaster wants the buddy to look like part of the brand. Three CSS custom properties give it an orange accent and square corners, and the dark theme keeps its menu readable on a dark page.',
-    try: 'Open the buddy menu to see the orange accent.',
-    lang: 'css',
-    code: `sprite-buddy {
-  --buddy-accent: #ff7a3d;
-  --buddy-on-accent: #1a0a00;
-  --buddy-radius: 4px;
-}`,
+    title: 'A shop assistant in your colours',
+    story: 'A coffee roaster lets the buddy recommend beans. A few CSS custom properties give the chat and the menu the brown and orange of the shop. The chat button carries the words of the shop as well.',
+    try: 'Press the speech bubble and say how you drink your coffee.',
+    lang: 'html',
+    code: `<style>
+  sprite-buddy {
+    --buddy-accent: #ff7a3d;
+    --buddy-on-accent: #1a0a00;
+    --buddy-bg: #1f140d;
+    --buddy-surface: #2b1d14;
+    --buddy-fg: #f6ede4;
+    --buddy-radius: 4px;
+  }
+</style>
+
+<sprite-buddy
+  theme="dark"
+  chat-url="/api/chat"
+  chat-label="Ask the roaster"
+></sprite-buddy>`,
+    more: ['/docs/theming', 'See everything you can restyle'],
   },
   {
     id: 'settings',
     path: '/demo/notes',
     host: 'pocketnotes.example',
-    title: 'Settings that belong to your app',
-    story: 'A notes app adds two switches of its own to the buddy menu. A visitor turns confetti off or makes the voice loud, the choice is saved in their browser, and the app reads it back the next time they press Save.',
-    try: 'Open the buddy menu, change a setting and press Save note.',
+    title: 'Part of your own app',
+    story: 'In a notes app the search finds notes and opens them without loading the page again, because the app listens for the result. The app also adds two switches of its own to the buddy menu. What a visitor picks there is saved in their browser, and the app reads it back on Save.',
+    try: 'Press Ctrl or Cmd and K and open Trip to Lisbon. Then change the voice in the buddy menu and save.',
     lang: 'js',
     code: `import { defineSetting, getSetting } from 'sprite-buddy';
 
-defineSetting({ id: 'confetti', label: 'Confetti when I save', type: 'toggle', default: true });
+// open a search result in your own router
+buddy.addEventListener('buddy-navigate', (event) => {
+  event.preventDefault();
+  openNote(event.detail.path);
+});
 
+// your own switch in the buddy menu
+defineSetting({ id: 'confetti', label: 'Confetti when I save', type: 'toggle', default: true });
 if (getSetting('confetti')) launchConfetti();`,
-  },
-  {
-    id: 'minimal',
-    path: '/demo/reader',
-    host: 'quietreader.example',
-    title: 'Almost nothing at all',
-    story: 'A reading site wants calm. The features attribute names only the size buttons, so every other button and shortcut disappears and the buddy is just a small friend that can be made bigger or smaller.',
-    try: 'Open the menu. There is only one control.',
-    lang: 'html',
-    code: `<sprite-buddy features="size"></sprite-buddy>`,
+    more: ['/docs/features-and-settings', 'Read about features and settings'],
   },
 ]
 
@@ -118,8 +127,8 @@ export default function Page() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
       <div className="mb-14 max-w-3xl">
         <p className="pixel text-sm text-accent">Example sites</p>
-        <h1 className="mt-2 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.02] font-bold tracking-tight">Seven websites with a buddy on each.</h1>
-        <p className="mt-4 text-lg leading-8 text-fg-muted">Every window is a small website built for this page. The buddy on each one is the real package, so drag it and click it and open its menu. Use the arrow at the top right of a window to open that site full screen.</p>
+        <h1 className="mt-2 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.02] font-bold tracking-tight">Six websites with a buddy on each.</h1>
+        <p className="mt-4 text-lg leading-8 text-fg-muted">Every window is a small website built for this page. The buddy on each one is the real package, so drag it, search with it and ask it something. Use the arrow at the top right of a window to open that site full screen.</p>
       </div>
       <div className="grid grid-cols-1 gap-24">
         {EXAMPLES.map((e, i) => (
