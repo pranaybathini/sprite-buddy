@@ -28,7 +28,7 @@ You do not need a framework to use them because they are web components, which m
 
 ## What stays private
 
-Everything a visitor chooses is saved in their own browser. The package has no server and no accounts and it sends nothing anywhere. A visitor who uploads a buddy keeps it on their own device.
+Everything a visitor chooses is saved in their own browser. The package has no server and no accounts and it sends nothing anywhere. The one exception is the optional [chat](/docs/chat), which sends the conversation to the address you give it. A visitor who uploads a buddy keeps it on their own device.
 
 ## Is it for you
 

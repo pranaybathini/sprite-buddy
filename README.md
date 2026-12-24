@@ -94,7 +94,7 @@ npx sprite-buddy inspect ~/.codex/pets/<name>  # check a folder without copying
 ```
 
 Install `sharp` (`npm install -D sharp`) and `add` also shrinks the sheet and records the frame
-counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `--dry-run`.
+counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `--yes`, `--dry-run`.
 
 ## `<sprite-buddy>`
 
@@ -108,13 +108,17 @@ counts, so browsers load the pet faster. Options: `--dir`, `--cwd`, `--force`, `
 | `sitemap` | A sitemap whose pages are offered in the page search and the speech editor. A `<link rel="sitemap">` is used too | none |
 | `search-index` | URL of a JSON list of search results `{ path, title, hint }` made by your server or build (see Page search) | none |
 | `features` | What to offer at all, as a list of names (see [Choose what visitors get](#choose-what-visitors-get)). Left out, everything is on | all |
+| `chat-url` | Address of your chat function. Without it there is no chat | none |
+| `chat-greeting` | What the buddy says first in the chat, up to 140 characters | a short hello |
+| `chat-suggestions` | Up to four short questions separated by `\|`, shown as buttons | none |
+| `chat-view` | Where the chat starts: `docked` or `dialog` | `docked` |
 | `lab-url` | Link to your settings page, shown in the menu | none |
 | `search-label`, `chat-label`, `settings-label`, `lab-label` | Your words for a dock button: its tooltip and accessible name, up to 40 characters (see [Theming](#theming)) | `Search`, `Chat`, `Settings`, `Pet Lab` |
 | `hide-on` | Comma separated paths to stay away from, e.g. `/checkout*,/play` | none |
 | `inline` | Sit in the page flow instead of floating | off |
 | `theme` | `light` or `dark` | follows the page: a `dark` class or `data-theme` on `<html>`, its `color-scheme`, or its background colour |
 
-A visitor's own choices override `pet`, `size` and `wander`.
+A visitor's own choices override `pet`, `size`, `wander` and `chat-view`.
 
 **Methods:** `play(state, ms?)`, `say(text, ms?)`, `hide()`, `show()`.
 
@@ -155,7 +159,7 @@ Layers are applied from your site to the visitor, and the later one wins for the
 file you serve is only data, so you can generate it from a CMS or at build time in any language.
 `features` is a site decision: a part you leave out has no buttons, shortcut or settings, and a value the
 visitor saved earlier for it is ignored. The visitor's own switches only choose among what you offer. Give
-`<buddy-lab>` the same `features`, `lines`, `sitemap` and `search-index` as your buddy.
+`<buddy-lab>` the same `features`, `lines`, `sitemap`, `search-index` and `chat-url` as your buddy.
 
 ### Choose what visitors get
 
@@ -342,8 +346,9 @@ key wins. `idle` lines appear now and then while someone stays on a page.
 
 A preview of every animation, a pet picker, upload (drop a spritesheet, optionally with its
 `pet.json`), rename and remove, behaviour settings, an editor for what each pet says on each page, and a
-list of keyboard shortcuts. It accepts `pets`, `pet`, `size`, `wander`,
-`lines` and `theme`; give it the same values as your buddy. It has no page title, so add your own heading.
+list of keyboard shortcuts. It accepts `pets`, `pet`, `size`, `wander`, `lines`, `theme`, `features`,
+`sitemap`, `search-index` and `chat-url`; give it the same values as your buddy. Without the `chat-url` it
+has no Chat switch. It has no page title, so add your own heading.
 
 ## Theming
 
@@ -366,8 +371,9 @@ sprite-buddy { --buddy-offset: 24px; --buddy-z: 50; }
 ```
 
 Setting a colour pins it in both light and dark, so scope dark values under your own dark selector.
-For deeper changes use `::part()`: `pet`, `sprite`, `bubble`, `panel`, `tool`, `back` on the buddy,
-and `stage`, `pets`, `picker`, `upload`, `settings` on the lab.
+For deeper changes use `::part()`: `buddy`, `pet`, `sprite`, `bubble`, `dock`, `tool`, `panel`, `search`,
+`chat`, `back` on the buddy, and `stage`, `pets`, `picker`, `upload`, `settings`, `speech`, `search`,
+`shortcuts` on the lab.
 
 `tool` is every button in the dock; `tool-search`, `tool-chat`, `tool-settings` and `tool-lab` are one each.
 Give a button your own icon with a child in the slot `icon-search`, `icon-chat`, `icon-settings` or

@@ -26,13 +26,13 @@ npx sprite-buddy chat --provider google  # Gemini
 npx sprite-buddy chat --provider ai-sdk  # any model, through the Vercel AI SDK
 ```
 
-It writes `api/chat.ts` for a plain or Vite site and `app/api/chat/route.ts` for the Next.js App Router, and never overwrites a file that exists. For Astro, SvelteKit, Nuxt and other projects it prints what the function has to do. Then install the SDK it uses, for example `npm install @google/genai`, and set these in your host's environment settings:
+It writes `api/chat.ts` for a plain or Vite site and `app/api/chat/route.ts` for the Next.js App Router (`route.js` when the project has no TypeScript). A file that exists is kept. To change provider later run it again with `--force`, which loses the edits you made to it. For Astro, SvelteKit, Nuxt and other projects it prints what the function has to do. Then install the SDK it uses, for example `npm install @google/genai`, and set these in your host's environment settings:
 
 | Variable | Meaning |
 |---|---|
 | `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `AI_GATEWAY_API_KEY` (for `ai-sdk`) | Your key, for the provider you chose |
 | `CHAT_MODEL` | The model to use. Claude has a default. The others need one, for example `gemini-3.5-flash-lite` |
-| `CHAT_ALLOWED_ORIGINS` | The sites allowed to chat, separated by commas, for example `https://example.com` |
+| `CHAT_ALLOWED_ORIGINS` | The sites allowed to chat, separated by commas, for example `https://example.com`. Add your local address while you develop, such as `http://localhost:3000` |
 
 Model names change. If the model call fails, the visitor sees a short apology and the real error goes to your server log, so check there first.
 

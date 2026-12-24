@@ -41,9 +41,9 @@ When a property is not enough the buddy exposes named parts that you can style w
 
 | Element | Parts |
 |---|---|
-| `<sprite-buddy>` | `pet` and `sprite` and `bubble` and `panel` and `back` |
+| `<sprite-buddy>` | `buddy` and `pet` and `sprite` and `bubble` and `dock` and `panel` and `search` and `chat` and `back` |
 | `<sprite-buddy>` dock buttons | `tool` for all of them and `tool-search` and `tool-chat` and `tool-settings` and `tool-lab` for one |
-| `<buddy-lab>` | `stage` and `pets` and `picker` and `upload` and `settings` |
+| `<buddy-lab>` | `stage` and `pets` and `picker` and `upload` and `settings` and `speech` and `search` and `shortcuts` |
 
 ```css
 sprite-buddy::part(bubble) { font-family: Georgia, serif; }

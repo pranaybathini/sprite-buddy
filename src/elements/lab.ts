@@ -52,7 +52,7 @@ const SHORTCUTS: [keys: string[], what: string, feature?: string][] = [
   [['Tab'], 'Focus it, then:'],
   [['Arrow keys'], 'Move it a little (hold Shift for a lot)'],
   [['Home'], 'Back to the corner'],
-  [['Esc'], 'Close the menu or a speech bubble'],
+  [['Esc'], 'Close the menu, the search, the chat or a speech bubble'],
 ];
 
 function startOver() {

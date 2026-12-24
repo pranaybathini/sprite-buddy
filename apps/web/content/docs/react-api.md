@@ -36,6 +36,7 @@ import { SpriteBuddy, BuddyLab } from 'sprite-buddy/react';
 | `labUrl` | `string` |
 | `hideOn` | `string` |
 | `inline` | `boolean` |
+| `className` and `style` | as on any element |
 | `children` | your own dock icons |
 | `onPetClick` and `onPetChange` and `onError` | callbacks |
 

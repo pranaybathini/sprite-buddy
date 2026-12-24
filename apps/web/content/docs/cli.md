@@ -47,7 +47,7 @@ Checks a buddy folder without copying it. This is the quickest way to find out w
 npx sprite-buddy chat --provider google
 ```
 
-Writes the function that powers the [chat](/docs/chat): `api/chat.ts` for a plain or Vite site, `app/api/chat/route.ts` for the Next.js App Router. It never overwrites a file that exists, and prints what to install and which variables to set. `--provider` is `anthropic` (the default), `openai`, `google` or `ai-sdk`.
+Writes the function that powers the [chat](/docs/chat): `api/chat.ts` for a plain or Vite site, `app/api/chat/route.ts` for the Next.js App Router (`route.js` when the project has no TypeScript). It prints what to install and which variables to set. `--provider` is `anthropic` (the default), `openai`, `google` or `ai-sdk`. A file that exists is kept unless you add `--force`, which writes it again and loses the edits you made to it.
 
 ## Options
 
@@ -55,6 +55,7 @@ Writes the function that powers the [chat](/docs/chat): `api/chat.ts` for a plai
 |---|---|
 | `--dir` | Where the buddies folder lives |
 | `--cwd` | Run as if you were in another folder |
-| `--force` | Replace a buddy that already exists |
+| `--force` | Replace a buddy or a chat function that already exists |
+| `--yes` | Answer yes to the questions `init` asks |
 | `--provider` | Which model provider `chat` writes the function for |
 | `--dry-run` | Show what would happen and change nothing |

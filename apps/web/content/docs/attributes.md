@@ -79,4 +79,4 @@ buddy.addEventListener('buddy-click', () => openMySearch());
 
 ## Attributes of buddy-lab
 
-The settings page accepts `pets` and `pet` and `size` and `wander` and `lines` and `theme`. Give it the same values as your buddy. It has no page title of its own so add your own heading. See it on the [settings page](/lab) of this site.
+The settings page accepts `pets` and `pet` and `size` and `wander` and `lines` and `theme` and `features` and `sitemap` and `search-index` and `chat-url`. Give it the same values as your buddy. Without the `chat-url` it has no Chat switch. It has no page title of its own so add your own heading. See it on the [settings page](/lab) of this site.
