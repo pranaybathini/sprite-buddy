@@ -38,7 +38,7 @@
   "files": [
     "dist",
     "assets",
-    "docs",
+    "docs/ARCHITECTURE.md",
     "CHANGELOG.md",
     "SECURITY.md",
     "CONTRIBUTING.md"
