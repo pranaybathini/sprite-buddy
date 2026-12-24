@@ -89,6 +89,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
     await openChat(page);
+    await expect(buddy(page)).toHaveAttribute('data-scheme', scheme);
     await say(page, 'hi');
     await expect(reply(page)).toHaveText('Hello');
     const pill = await buddy(page)
@@ -290,6 +291,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Hello' }));
     await openChat(page);
+    await expect(buddy(page)).toHaveAttribute('data-scheme', scheme);
     await say(page, 'one');
     await expect(reply(page)).toHaveText('Hello');
     await say(page, 'two');
