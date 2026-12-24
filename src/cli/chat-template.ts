@@ -130,6 +130,9 @@ const SYSTEM_PROMPT =
 
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 2000;
+// The largest request in bytes. The buddy's longest conversation (the two limits above) is 240 KB when every
+// character takes the most room it can, six bytes such as \u0001, so nothing real is refused.
+const MAX_BODY = 256 * 1024;
 const MAX_TOKENS = 500;
 const MAX_MS = 60_000; // the longest one answer may take
 // Requests one visitor may send in a minute. Servers that run many copies of this file each count
@@ -180,9 +183,30 @@ function tooMany(request: Request) {
   return false;
 }
 
+/** The request as text, or null once it turns out to be larger than MAX_BODY. The rest is not read. */
+async function readBody(request: Request): Promise<string | null> {
+  const reader = request.body?.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_BODY) return null;
+    text += decoder.decode(value, { stream: true });
+  }
+  return text;
+}
+
 /** Keeps only what a visitor and the buddy may say, newest last, and cuts it to size. */
-function conversation(body: unknown): Message[] {
-  const list = (body as { messages?: unknown } | null)?.messages;
+function conversation(body: string): Message[] {
+  let list: unknown;
+  try {
+    list = JSON.parse(body)?.messages;
+  } catch {
+    // not JSON, so there is no conversation in it
+  }
   if (!Array.isArray(list)) return [];
   const clean: Message[] = [];
   for (const item of list) {
@@ -229,7 +253,9 @@ export async function POST(request: Request): Promise<Response> {
   const headers = corsHeaders(origin);
   if (tooMany(request)) return new Response('Too many requests', { status: 429, headers });
 
-  const messages = conversation(await request.json().catch(() => null));
+  const body = await readBody(request).catch(() => '');
+  if (body === null) return new Response('Too large', { status: 413, headers });
+  const messages = conversation(body);
   if (messages.at(-1)?.role !== 'user') return new Response('Bad request', { status: 400, headers });
 
   // ends the call to the model when the visitor leaves, the host stops reading or time is up

@@ -231,6 +231,49 @@ describe.each(CHAT_PROVIDERS)('the generated chat function for %s', (provider) =
     expect(fake().calls).toHaveLength(0);
   });
 
+  it('refuses a body that is too large without reading the rest of it', async () => {
+    const { POST } = await load(provider);
+    const piece = new TextEncoder().encode(' '.repeat(64 * 1024));
+    let read = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (++read > 100) controller.close();
+        else controller.enqueue(piece);
+      },
+    });
+    const upload = { method: 'POST', headers: { origin: ORIGIN }, body, duplex: 'half' } as RequestInit;
+    const res = await POST(new Request('https://site.test/api/chat', upload));
+    expect(res.status).toBe(413);
+    expect(res.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(read).toBeLessThan(10);
+    expect(fake().calls).toHaveLength(0);
+  });
+
+  it('accepts the largest conversation the buddy can send', async () => {
+    const { POST } = await load(provider);
+    // JSON writes a control character as six bytes, the most any character takes
+    const content = '\u0001'.repeat(2000);
+    const messages = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'user' : 'assistant', content }));
+    expect(JSON.stringify({ messages }).length).toBeGreaterThan(240_000);
+    expect((await POST(ask({ messages }))).status).toBe(200);
+  });
+
+  it('keeps a character whole when it arrives in two parts', async () => {
+    const { POST } = await load(provider);
+    const bytes = new TextEncoder().encode(
+      JSON.stringify({ messages: [{ role: 'user', content: 'h\u00e9 \ud83d\ude00' }] }),
+    );
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const byte of bytes) controller.enqueue(new Uint8Array([byte]));
+        controller.close();
+      },
+    });
+    const upload = { method: 'POST', headers: { origin: ORIGIN }, body, duplex: 'half' } as RequestInit;
+    await POST(new Request('https://site.test/api/chat', upload));
+    expect(received().messages[0]?.content).toBe('h\u00e9 \ud83d\ude00');
+  });
+
   it('answers 502 without passing on what the provider said, and logs it for the owner', async () => {
     fake().fail = 'billing problem for key sk-secret';
     const { POST } = await load(provider);

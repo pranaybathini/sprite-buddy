@@ -15,6 +15,7 @@ The site owner and their code are trusted. These are not:
 | `pet.json`, `index.json`, spritesheets | Downloaded pet folders, other domains, visitor uploads |
 | Lines files | Any URL given to the `lines` attribute |
 | Saved settings and stored pets | Browser storage, which other scripts on the origin can write |
+| Requests to the function `sprite-buddy chat` writes | Anyone on the internet, with any headers and any body |
 
 ## Protections
 
@@ -41,6 +42,7 @@ The site owner and their code are trusted. These are not:
 | Recent searches | What the visitor searched for is kept only in their own browser, never a question handed to the chat, at most 5 entries of 100 characters, shown as text, and read back through a check that drops anything that is not a short string; a full or blocked store is ignored | `core/recent.ts`, `test/recent.test.ts` |
 | Where a chat is sent | `chat-url` must be `https:` or a path on this site (`http:` only for localhost); the request carries no cookies; a conversation is cut to 20 messages of 2,000 characters before it is sent | `core/chat.ts` |
 | Who may use the owner's chat key (the function `sprite-buddy chat` writes) | `Origin` must be listed in `CHAT_ALLOWED_ORIGINS`; CORS answers only a listed origin, never `*`; only `user` and `assistant` messages are kept and the page's own system prompt is ignored; 20 messages of 2,000 characters and 500 reply tokens at most; a best effort limit of 20 requests a minute per visitor, which remembers the last 5,000 visitors by the first 64 characters of their address and does not count refused requests; provider errors are never passed on, only logged on the server | `cli/chat-template.ts`, `cli/chat.ts` |
+| Huge requests to the same function | The body is read as a stream and refused with a 413 above 256 KB, before it is parsed; the buddy's longest conversation is 240 KB | `cli/chat-template.ts` |
 | A model call that outlives its visitor, or a provider that never answers (the same function) | One signal ends the call when the visitor leaves, when the host stops reading the reply, or after 60 seconds; one question reaches the provider at most twice. On Vercel the visitor leaving is only reported when `supportsCancellation` is set in `vercel.json`, which the command says | `cli/chat-template.ts`, `cli/chat.ts` |
 | `javascript:` in `lab-url` | Only http, https and relative links are shown | `elements/menu.ts` |
 | Losing an owner's files | `init` never overwrites; edits need consent; `remove` deletes only its own files | `cli/` |
