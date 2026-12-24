@@ -40,6 +40,8 @@ const SHORT = 48;
 /** Space between the pet and the composer beside it, and between the pet's head and the newest bubble. */
 const BESIDE = 8;
 const ABOVE = -8;
+/** The room the newest bubble keeps for its tail, as in the styles. */
+const TAIL = 28;
 /** The height of the composer, the least width it can be written in, and its gap when it goes under the pet. */
 const COMPOSER_HEIGHT = 44;
 const NARROW_COMPOSER = 144;
@@ -306,8 +308,9 @@ export function chatPanel({
       feed.replaceChildren(...nodes);
     }
     perch();
-    // keep up with the newest message, unless the visitor has scrolled up to read
-    if (following && !stack.classList.contains('below')) feed.scrollTop = feed.scrollHeight;
+    // keep up with the newest message, unless the visitor has scrolled away to read
+    // a backwards list counts from its other end, so it needs to be held still while a reply grows
+    if (following || backwards(feed)) restore(feed, 'feed');
     if (current === 'docked') for (const e of visible) bubbles.get(e)?.bubble?.start();
   }
 
@@ -321,15 +324,27 @@ export function chatPanel({
     if (stack.offsetHeight >= parseFloat(stack.style.maxHeight)) stack.classList.remove('perched');
   }
 
-  const nearBottom = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-  /** Where each list was last scrolled to, and whether it was following the newest message. */
+  /**
+   * Below the pet the feed runs backwards: the newest message is at its top, and scrolling counts down from the
+   * oldest. A place in it is measured from the newest message, because Safari miscounts its whole height.
+   */
+  const backwards = (el: HTMLElement) => el === feed && stack.classList.contains('below');
+  const newest = (el: HTMLElement) => el.lastElementChild as HTMLElement;
+  const start = (el: HTMLElement) => (backwards(el) ? newest(el).offsetTop - el.offsetTop : 0);
+  const depth = (el: HTMLElement) => el.scrollTop - start(el);
+  /** The depth that shows the newest words, which are at the end of the newest message. */
+  const newestDepth = (el: HTMLElement) =>
+    backwards(el) ? Math.max(-TAIL, newest(el).offsetHeight - el.clientHeight) : el.scrollHeight - el.clientHeight;
+  const nearNewest = (el: HTMLElement) =>
+    backwards(el) ? Math.abs(depth(el) - newestDepth(el)) < 40 : newestDepth(el) - depth(el) < 40;
+  /** How deep each list was last scrolled, and whether it was following the newest message. */
   const spots = { log: { top: 0, bottom: true }, feed: { top: 0, bottom: true } };
   const remember = (el: HTMLElement, key: keyof typeof spots) =>
     el.addEventListener('scroll', () => {
-      if (el.clientHeight) spots[key] = { top: el.scrollTop, bottom: nearBottom(el) };
+      if (el.clientHeight) spots[key] = { top: depth(el), bottom: nearNewest(el) };
     });
   const restore = (el: HTMLElement, key: keyof typeof spots) => {
-    el.scrollTop = spots[key].bottom ? el.scrollHeight : spots[key].top;
+    el.scrollTop = start(el) + (spots[key].bottom ? newestDepth(el) : spots[key].top);
   };
   remember(log, 'log');
   remember(feed, 'feed');
@@ -545,6 +560,8 @@ export function chatPanel({
         above: 150,
       });
       const petWidth = anchor.width || 72;
+      // the list turns around, so a place in it means nothing any more
+      if (up !== geometry.up) spots.feed.bottom = true;
       if (right !== geometry.right || up !== geometry.up || petWidth !== geometry.petWidth) {
         geometry = { up, right, petWidth };
         for (const e of showAll ? entries : entries.slice(-SHOWN)) paint(e, true);
@@ -560,6 +577,8 @@ export function chatPanel({
         { ...composer.edges, bottom: `${height - composer.top - COMPOSER_HEIGHT}px` },
       );
       perch();
+      // the list has no height of its own to scroll in until it is placed
+      restore(feed, 'feed');
     },
     /** Stops a reply that is still arriving. Nothing is written to the window after this. */
     destroy() {

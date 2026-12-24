@@ -759,3 +759,89 @@ for (const view of [
     expect(problems).toEqual([]);
   });
 }
+
+/** Answers the next question by hand: each call to the returned function sends one more piece. */
+async function answerByHand(page: Parameters<typeof open>[0]) {
+  await page.evaluate(() => {
+    const real = window.fetch;
+    const stream = new ReadableStream<Uint8Array>({
+      start: (controller) => void Object.assign(window, { piece: controller }),
+    });
+    window.fetch = () => ((window.fetch = real), Promise.resolve(new Response(stream)));
+  });
+  return (text: string) =>
+    page.evaluate((words) => {
+      const { piece } = window as unknown as { piece: ReadableStreamDefaultController<Uint8Array> };
+      if (words) piece.enqueue(new TextEncoder().encode(words));
+      else piece.close();
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, text);
+}
+
+const lines = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => `Line ${from + i}.\n\n`).join('');
+
+/** The lines of the conversation that are in view in the compact chat. */
+const inView = (page: Parameters<typeof open>[0]) =>
+  buddy(page).evaluate((el) => {
+    const feed = el.shadowRoot!.querySelector('.feed')!;
+    const { top, bottom } = feed.getBoundingClientRect();
+    return [...feed.querySelectorAll('p, .pill')]
+      .filter((p) => p.getBoundingClientRect().top > top - 4 && p.getBoundingClientRect().bottom < bottom + 4)
+      .map((p) => p.textContent);
+  });
+
+for (const corner of [CORNERS[1], CORNERS[3]]) {
+  test(`follows the newest words, and leaves a visitor who is reading alone, in the ${corner.name}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: 'Short.' }));
+    await openDocked(page, corner);
+    const write = await answerByHand(page);
+    await say(page, 'tell me everything');
+    await write(lines(1, 20));
+    expect(await inView(page)).toContain('Line 20.');
+    await write(lines(21, 25));
+    expect(await inView(page)).toContain('Line 25.');
+
+    // reading an earlier part: what arrives next does not move the page of someone who is reading
+    const feed = buddy(page).locator('.feed');
+    await feed.evaluate((el) => (el.scrollTop -= 200));
+    await page.waitForTimeout(50);
+    const reading = await inView(page);
+    expect(reading).not.toContain('Line 25.');
+    await buddy(page).locator('.utility .tools .view').click();
+    await buddy(page).locator('.sheet .view').click();
+    expect(await inView(page)).toEqual(reading);
+    await write(lines(26, 30));
+    expect(await inView(page)).toEqual(reading);
+    await write('');
+
+    // a new question goes back to the newest words
+    await expect(buddy(page).locator('.send')).toHaveAttribute('aria-label', 'Send');
+    await say(page, 'and now?');
+    await expect(reply(page)).toHaveText('Short.');
+    await expect.poll(() => inView(page)).toEqual(expect.arrayContaining(['and now?', 'Short.']));
+    // and they are still there after a look at the other view
+    await buddy(page).locator('.utility .tools .view').click();
+    await buddy(page).locator('.sheet .view').click();
+    expect(await inView(page)).toEqual(expect.arrayContaining(['and now?', 'Short.']));
+  });
+}
+
+test('opens the expanded chat at the newest words, and goes back to the same place in it', async ({ page }) => {
+  await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: lines(1, 40) }));
+  await openChat(page);
+  await say(page, 'tell me everything');
+  await expect(buddy(page).locator('.feed')).toContainText('Line 40.');
+  await buddy(page).locator('.utility .tools .view').click();
+  const log = buddy(page).locator('.log');
+  // the first time it opens at the newest words
+  expect(await log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(4);
+  await log.evaluate((el) => (el.scrollTop = 200));
+  await page.waitForTimeout(50);
+  await buddy(page).locator('.sheet .view').click();
+  await buddy(page).locator('.utility .tools .view').click();
+  expect(await log.evaluate((el) => el.scrollTop)).toBe(200);
+});
