@@ -231,7 +231,7 @@ export function speechBubble(
   const setContent = (content: (Node | string)[]) => words.replaceChildren(...content);
   const setText = (next: string) => setContent(format ? format(next) : [next]);
   setText(message);
-  const text = h('div', { class: 'text' }, words);
+  const text = h('div', { class: 'text', dir: 'auto' }, words);
   text.style.padding = PADDING[look.variant];
   const frame = h(
     'div',

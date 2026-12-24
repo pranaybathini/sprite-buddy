@@ -150,6 +150,7 @@ export function chatPanel({
   const feed = h('div', { class: 'feed', role: 'log', 'aria-live': 'polite', 'aria-label': `Chat with ${name}` });
   const input = h('input', {
     type: 'text',
+    dir: 'auto',
     'aria-label': 'Your message',
     placeholder: `Ask ${name}…`,
     autocomplete: 'off',
@@ -232,7 +233,7 @@ export function chatPanel({
 
   /** The expanded view's line for an entry. */
   function logLine(entry: Entry) {
-    const node = h('div', { class: entry.mine ? 'msg me' : 'msg' });
+    const node = h('div', { class: entry.mine ? 'msg me' : 'msg', dir: 'auto' });
     node.append(...content(entry));
     if (entry === entries[0]) appendChips(node);
     if (entry.kind === 'failed' && entry === entries.at(-1)) node.append(retryButton());
@@ -243,7 +244,7 @@ export function chatPanel({
   /** The compact view's piece for an entry: a pill for the visitor, a speech bubble for the pet. */
   function compactPiece(entry: Entry) {
     const latestReply = latest(entries, (e) => !e.mine) === entry;
-    if (entry.mine) return { entry: h('div', { class: 'pill' }, entry.text) };
+    if (entry.mine) return { entry: h('div', { class: 'pill', dir: 'auto' }, entry.text) };
     const thinking = entry.kind === 'thinking';
     entry.shape = moodOf(entry);
     const bubble = speechBubble(thinking ? '' : entry.text, {

@@ -90,10 +90,11 @@ export const BUDDY_CSS = `${THEME}
 .dots i:nth-child(3){animation-delay:.28s}
 .text p,.msg p{margin:0;white-space:pre-wrap}
 .text p+p,.text ul,.text ol,.text pre,.msg p+p,.msg ul,.msg ol,.msg pre{margin-top:.55em}
-.text ul,.text ol,.msg ul,.msg ol{margin-bottom:0;padding-left:1.2em}
+.text ul,.text ol,.msg ul,.msg ol{margin-bottom:0;padding-left:0;padding-inline-start:1.2em}
 .text a,.msg a{color:var(--_accent);text-decoration-thickness:1px;text-underline-offset:2px}
 .text code,.msg code{padding:1px 5px;border-radius:5px;background:var(--_surface);font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
-.text pre,.msg pre{position:relative;max-width:100%;margin-bottom:0;padding:10px 34px 10px 12px;border-radius:10px;background:var(--_surface)}
+.text,.msg,.pill{text-align:start}
+.text pre,.msg pre{direction:ltr;text-align:left;position:relative;max-width:100%;margin-bottom:0;padding:10px 34px 10px 12px;border-radius:10px;background:var(--_surface)}
 .text pre code,.msg pre code{display:block;padding:0;background:none;white-space:pre;overflow-x:auto;scrollbar-width:thin}
 .copy{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--_muted)}
 .copy:hover,.copy:focus-visible{background:var(--_bg);color:var(--_fg)}
@@ -134,7 +135,7 @@ export const BUDDY_CSS = `${THEME}
 .msg.me{white-space:pre-wrap}
 .msg.me{align-self:flex-end;background:var(--_accent);color:var(--_bg)}
 .msg:empty::before{content:"…"}
-.mage.docked{display:block;padding:0;pointer-events:none}
+.mage.docked{display:block;padding:0;pointer-events:none;direction:ltr}
 .docked .backdrop,.docked .sheet{display:none}
 .iconbtn{display:grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--_muted);cursor:pointer}
 .iconbtn:hover,.iconbtn:focus-visible{background:var(--_surface);color:var(--_fg)}

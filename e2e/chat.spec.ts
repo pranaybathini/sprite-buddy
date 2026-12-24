@@ -845,3 +845,28 @@ test('opens the expanded chat at the newest words, and goes back to the same pla
   await buddy(page).locator('.utility .tools .view').click();
   expect(await log.evaluate((el) => el.scrollTop)).toBe(200);
 });
+
+for (const corner of CORNERS) {
+  test(`keeps its bubbles at the buddy on a right-to-left page (${corner.name})`, async ({ page }) => {
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => (document.dir = 'rtl')));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let answer = 'مرحبا';
+    await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/plain', body: answer }));
+    await openDocked(page, corner);
+    await say(page, 'hi');
+    await expect(reply(page)).toHaveText('مرحبا');
+    expect(await misplaced(page)).toEqual([]);
+    const { pet: sprite, newest } = await measure(page);
+    // the short bubble hangs from the same edge as the buddy, not from the far side of the column
+    if (corner.x) expect(newest.x + newest.width).toBeCloseTo(sprite.x + sprite.width, -1);
+    else expect(newest.x).toBeCloseTo(sprite.x, -1);
+    const words = buddy(page).locator('.stack .bubble.fresh .text');
+    await expect(words).toHaveCSS('direction', 'rtl');
+    answer = 'Hello there?';
+    await say(page, 'مرحبا');
+    await expect(reply(page)).toHaveText('Hello there?');
+    // words in either language read the right way, so a question mark stays at the end of its sentence
+    await expect(words).toHaveCSS('direction', 'ltr');
+    await expect(buddy(page).locator('.stack .pill').last()).toHaveCSS('direction', 'rtl');
+  });
+}
