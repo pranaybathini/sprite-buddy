@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -489,6 +490,31 @@ describe.each(CHAT_PROVIDERS)('the generated chat function for %s', (provider) =
     const no = await preflight('https://evil.test');
     expect(no.status).toBe(403);
     expect(no.headers.get('access-control-allow-origin')).toBeNull();
+  });
+});
+
+describe.each(CHAT_PROVIDERS)('the JavaScript file for %s', (provider) => {
+  /** The same file for a project without TypeScript. Node itself reads it, so a type left in it is an error. */
+  const loadJs = async () => {
+    installSdk(provider);
+    const file = path.join(dir, `chat-${provider}-${++loads}.mjs`);
+    fs.writeFileSync(file, chatFunction(provider, { typescript: false }));
+    execFileSync(process.execPath, ['--check', file]);
+    return (await import(pathToFileURL(file).href)) as { POST: Handler; OPTIONS: Handler };
+  };
+
+  it('answers a listed site and turns the others away', async () => {
+    const { POST } = await loadJs();
+    expect(await (await POST(ask(hi))).text()).toBe('Hello');
+    expect((await POST(ask(hi, { origin: 'https://evil.test' }))).status).toBe(403);
+  });
+
+  it('is the TypeScript file without its types', () => {
+    const words = (code: string) => code.split(/\W+/).length;
+    const js = chatFunction(provider, { typescript: false });
+    expect(js).not.toMatch(/[«»]|\n\n\n/);
+    expect(chatFunction(provider)).not.toMatch(/[«»]/);
+    expect(words(js)).toBeGreaterThan(words(chatFunction(provider)) * 0.9);
   });
 });
 

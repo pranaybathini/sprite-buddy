@@ -24,7 +24,7 @@ Options
   --cwd <dir>          Project folder (default: current folder)
   --dir <dir>          Pets folder (default: public/pets, or pets for a plain site)
   --provider <name>    For chat: anthropic (default), openai, google or ai-sdk
-  --force              Replace a pet that already exists
+  --force              Replace a pet or a chat function that already exists
   --yes, -y            Make the suggested edits without asking
   --dry-run            Show what would happen and write nothing
   --version, -v        Print the version
@@ -95,7 +95,12 @@ export async function run(args: string[], io: Io = terminal, assets = packageRoo
       break;
     }
     case 'chat': {
-      runChat(project, { provider: values.provider, dryRun: values['dry-run'], log: io.log });
+      runChat(project, {
+        provider: values.provider,
+        force: values.force,
+        dryRun: values['dry-run'],
+        log: io.log,
+      });
       break;
     }
     case 'add': {

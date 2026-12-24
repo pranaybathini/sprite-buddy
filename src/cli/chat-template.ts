@@ -27,7 +27,7 @@ const PROVIDERS: Record<ChatProvider, ProviderSpec> = {
     about: 'Claude, through the Anthropic SDK.',
     env: ['ANTHROPIC_API_KEY      your key', 'CHAT_MODEL             optional, the model to use'],
     imports: "import Anthropic from '@anthropic-ai/sdk';",
-    reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
+    reply: `async function* reply(messages«: Message[]», signal«: AbortSignal»)«: AsyncGenerator<string>» {
   const client = new Anthropic({ maxRetries: 1 }); // reads ANTHROPIC_API_KEY
   const model = process.env.CHAT_MODEL || 'claude-haiku-5-5';
   const stream = client.messages.stream(
@@ -44,7 +44,7 @@ const PROVIDERS: Record<ChatProvider, ProviderSpec> = {
     about: 'OpenAI, through the OpenAI SDK. Set OPENAI_BASE_URL to use a service with a compatible API.',
     env: ['OPENAI_API_KEY         your key', 'CHAT_MODEL             the model to use'],
     imports: "import OpenAI from 'openai';",
-    reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
+    reply: `async function* reply(messages«: Message[]», signal«: AbortSignal»)«: AsyncGenerator<string>» {
 ${NEEDS_MODEL}
   const client = new OpenAI({ maxRetries: 1 }); // reads OPENAI_API_KEY
   const stream = await client.chat.completions.create(
@@ -71,7 +71,7 @@ ${NEEDS_MODEL}
     ],
     note: "On Gemini's free tier Google may use prompts and replies to improve its products, so visitors' messages\ncould be used. A paid key does not do this.",
     imports: "import { GoogleGenAI } from '@google/genai';",
-    reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
+    reply: `async function* reply(messages«: Message[]», signal«: AbortSignal»)«: AsyncGenerator<string>» {
 ${NEEDS_MODEL}
   const client = new GoogleGenAI({}); // reads GEMINI_API_KEY
   const stream = await client.models.generateContentStream({
@@ -92,9 +92,9 @@ ${NEEDS_MODEL}
       'AI_GATEWAY_API_KEY     your gateway key (not needed when deployed on Vercel)',
     ],
     imports: "import { streamText } from 'ai';",
-    reply: `async function* reply(messages: Message[], signal: AbortSignal): AsyncGenerator<string> {
+    reply: `async function* reply(messages«: Message[]», signal«: AbortSignal»)«: AsyncGenerator<string>» {
 ${NEEDS_MODEL}
-  const problems: unknown[] = [];
+  const problems«: unknown[]» = [];
   const result = streamText({
     model,
     system: SYSTEM_PROMPT,
@@ -117,10 +117,13 @@ export function providerSetup(provider: ChatProvider) {
   return { install: `npm install ${install}`, env, note };
 }
 
+/** Everything only TypeScript understands stands between « and », so the same text also makes a JavaScript file. */
+const TYPES = /«([^»]*)»/g;
+
 /** The file for `provider`. It holds no backticks or dollar braces of its own. */
-export function chatFunction(provider: ChatProvider = 'anthropic'): string {
+export function chatFunction(provider: ChatProvider = 'anthropic', { typescript = true } = {}): string {
   const { imports, reply, about, env } = PROVIDERS[provider];
-  return String.raw`// The chat endpoint for sprite-buddy. The API key stays here, on the server.
+  const code = String.raw`// The chat endpoint for sprite-buddy. The API key stays here, on the server.
 // ${about}
 //
 // Set these in your host's environment settings:
@@ -146,20 +149,20 @@ const LIMIT_PER_MINUTE = 20;
 const MAX_VISITORS = 5000; // how many are remembered at once
 
 /** When each visitor's requests came in, with the visitor seen last at the end. */
-const recent = new Map<string, number[]>();
+const recent = new Map«<string, number[]>»();
 
-type Message = { role: 'user' | 'assistant'; content: string };
+«type Message = { role: 'user' | 'assistant'; content: string };
 
-// Swap this function for any other model or SDK: it only has to yield the answer piece by piece.
+»// Swap this function for any other model or SDK: it only has to yield the answer piece by piece.
 // Hand it the signal, so the model stops (and stops costing you) when the visitor leaves.
 ${reply}
 
-function allowed(origin: string) {
+function allowed(origin«: string») {
   const list = (process.env.CHAT_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim());
   return origin !== '' && list.includes(origin);
 }
 
-function corsHeaders(origin: string): Record<string, string> {
+function corsHeaders(origin«: string»)«: Record<string, string>» {
   return {
     'access-control-allow-origin': origin,
     'access-control-allow-methods': 'POST, OPTIONS',
@@ -172,7 +175,7 @@ function corsHeaders(origin: string): Record<string, string> {
  * Whether this visitor has used up the minute. Visitors are told apart by x-forwarded-for, which is only
  * true behind a host or proxy that overwrites it, as Vercel does. Anywhere else a visitor can make it up.
  */
-function tooMany(request: Request) {
+function tooMany(request«: Request») {
   const address = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   const who = address.slice(0, 64);
   const now = Date.now();
@@ -189,7 +192,7 @@ function tooMany(request: Request) {
 }
 
 /** The request as text, or null once it turns out to be larger than MAX_BODY. The rest is not read. */
-async function readBody(request: Request): Promise<string | null> {
+async function readBody(request«: Request»)«: Promise<string | null>» {
   const reader = request.body?.getReader();
   const decoder = new TextDecoder();
   let text = '';
@@ -205,17 +208,17 @@ async function readBody(request: Request): Promise<string | null> {
 }
 
 /** Keeps only what a visitor and the buddy may say, newest last, and cuts it to size. */
-function conversation(body: string): Message[] {
-  let list: unknown;
+function conversation(body«: string»)«: Message[]» {
+  let list«: unknown»;
   try {
     list = JSON.parse(body)?.messages;
   } catch {
     // not JSON, so there is no conversation in it
   }
   if (!Array.isArray(list)) return [];
-  const clean: Message[] = [];
+  const clean«: Message[]» = [];
   for (const item of list) {
-    const { role, content } = (item ?? {}) as { role?: unknown; content?: unknown };
+    const { role, content } = (item ?? {})« as { role?: unknown; content?: unknown }»;
     if ((role === 'user' || role === 'assistant') && typeof content === 'string' && content.trim())
       clean.push({ role, content: content.slice(0, MAX_CHARS) });
   }
@@ -223,16 +226,16 @@ function conversation(body: string): Message[] {
 }
 
 /** Tells the owner why there is no answer. A visitor who left is not a problem, a model that is too slow is. */
-function report(what: string, error: unknown, signal: AbortSignal) {
+function report(what«: string», error«: unknown», signal«: AbortSignal») {
   if (!signal.aborted || signal.reason?.name === 'TimeoutError') console.error(what, error);
 }
 
 /** The answer as plain text: the piece that is already here, then the rest, up to MAX_REPLY bytes. */
-function textStream(first: string, rest: AsyncGenerator<string>, signal: AbortSignal, stop: () => void) {
+function textStream(first«: string», rest«: AsyncGenerator<string>», signal«: AbortSignal», stop«: () => void») {
   const encoder = new TextEncoder();
   let room = MAX_REPLY;
   /** Passes on what still fits of a piece, in whole characters, and ends the answer when it is full. */
-  function send(controller: ReadableStreamDefaultController<Uint8Array>, piece: string) {
+  function send(controller«: ReadableStreamDefaultController<Uint8Array>», piece«: string») {
     const bytes = new Uint8Array(Math.min(room, piece.length * 3));
     const { read, written } = encoder.encodeInto(piece, bytes);
     room -= written;
@@ -241,7 +244,7 @@ function textStream(first: string, rest: AsyncGenerator<string>, signal: AbortSi
     stop();
     controller.close();
   }
-  return new ReadableStream<Uint8Array>({
+  return new ReadableStream«<Uint8Array>»({
     start: (controller) => send(controller, first),
     async pull(controller) {
       try {
@@ -260,13 +263,13 @@ function textStream(first: string, rest: AsyncGenerator<string>, signal: AbortSi
   });
 }
 
-export async function OPTIONS(request: Request): Promise<Response> {
+export async function OPTIONS(request«: Request»)«: Promise<Response>» {
   const origin = request.headers.get('origin') ?? '';
   if (!allowed(origin)) return new Response(null, { status: 403 });
   return new Response(null, { status: 204, headers: corsHeaders(origin) });
 }
 
-export async function POST(request: Request): Promise<Response> {
+export async function POST(request«: Request»)«: Promise<Response>» {
   const origin = request.headers.get('origin') ?? '';
   if (!allowed(origin)) return new Response('Not allowed', { status: 403 });
   const headers = corsHeaders(origin);
@@ -295,4 +298,5 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 `;
+  return code.replace(TYPES, typescript ? '$1' : '');
 }

@@ -164,6 +164,7 @@ describe('chat command', () => {
   it('writes the route into a Next.js app', async () => {
     write('package.json', JSON.stringify({ dependencies: { next: '15.0.0' } }));
     write('app/layout.tsx', 'export default function L() { return null }');
+    write('tsconfig.json', '{}');
     expect((await cli('chat')).text).toContain('created  app/api/chat/route.ts');
     expect(fs.existsSync(path.join(tmp, 'app/api/chat/route.ts'))).toBe(true);
   });
@@ -174,14 +175,45 @@ describe('chat command', () => {
     expect((await cli('chat')).text).toContain(setting('api/chat.ts'));
     write('package.json', JSON.stringify({ dependencies: { next: '15.0.0' } }));
     write('src/app/layout.tsx', 'export default function L() { return null }');
+    write('tsconfig.json', '{}');
     expect((await cli('chat')).text).toContain(setting('src/app/api/chat/route.ts'));
   });
 
-  it('never replaces a file that is already there', async () => {
+  it('writes JavaScript into a Next.js app without TypeScript, which could not build otherwise', async () => {
+    write('package.json', JSON.stringify({ dependencies: { next: '15.0.0' } }));
+    write('app/layout.jsx', 'export default function L() { return null }');
+    const { text } = await cli('chat');
+    expect(text).toContain('created  app/api/chat/route.js');
+    expect(text).toContain('"app/api/chat/route.js": { "supportsCancellation": true }');
+    expect(fs.readFileSync(path.join(tmp, 'app/api/chat/route.js'), 'utf8')).not.toContain('Promise<Response>');
+    write('tsconfig.json', '{}');
+    // the route that is there counts, whatever the project uses now
+    expect((await cli('chat')).text).toContain('kept     app/api/chat/route.js');
+    expect(fs.existsSync(path.join(tmp, 'app/api/chat/route.ts'))).toBe(false);
+  });
+
+  it('never replaces a file that is already there, and says how to', async () => {
     write('index.html', '<body></body>');
     write('api/chat.ts', 'mine');
-    expect((await cli('chat')).text).toContain('kept     api/chat.ts');
+    const { text } = await cli('chat', '--provider', 'openai');
+    expect(text).toContain('kept     api/chat.ts');
+    expect(text).toContain('--force');
+    // the steps for a provider the file does not use would only mislead
+    expect(text).not.toContain('npm install');
     expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toBe('mine');
+  });
+
+  it('writes the file again for another provider with --force', async () => {
+    write('index.html', '<body></body>');
+    await cli('chat');
+    expect((await cli('chat', '--provider', 'openai', '--force', '--dry-run')).text).toContain(
+      'Would replace  api/chat.ts',
+    );
+    expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toContain('@anthropic-ai/sdk');
+    const { text } = await cli('chat', '--provider', 'openai', '--force');
+    expect(text).toContain('replaced  api/chat.ts');
+    expect(text).toContain('npm install openai');
+    expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toContain("from 'openai'");
   });
 
   it.each([
@@ -189,6 +221,7 @@ describe('chat command', () => {
     ['app/api', 'package.json', '{"dependencies":{"next":"15.0.0"}}', 'app/api/chat/route.ts'],
   ])('says in one line that %s is a file, also on a dry run', async (blocker, marker, content, target) => {
     write(marker, content);
+    write('tsconfig.json', '{}');
     write(blocker, 'mine');
     const message = `Cannot create ${target}: ${blocker} is a file, not a folder.`;
     await expect(cli('chat')).rejects.toThrow(new SheetError(message));
