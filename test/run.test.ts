@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SheetError } from '../src/core/analyze';
 import { printable, safeId } from '../src/cli/files';
 import { run } from '../src/cli/run';
 
@@ -181,6 +182,18 @@ describe('chat command', () => {
     write('api/chat.ts', 'mine');
     expect((await cli('chat')).text).toContain('kept     api/chat.ts');
     expect(fs.readFileSync(path.join(tmp, 'api/chat.ts'), 'utf8')).toBe('mine');
+  });
+
+  it.each([
+    ['api', 'index.html', '<body></body>', 'api/chat.ts'],
+    ['app/api', 'package.json', '{"dependencies":{"next":"15.0.0"}}', 'app/api/chat/route.ts'],
+  ])('says in one line that %s is a file, also on a dry run', async (blocker, marker, content, target) => {
+    write(marker, content);
+    write(blocker, 'mine');
+    const message = `Cannot create ${target}: ${blocker} is a file, not a folder.`;
+    await expect(cli('chat')).rejects.toThrow(new SheetError(message));
+    await expect(cli('chat', '--dry-run')).rejects.toThrow(new SheetError(message));
+    expect(fs.readFileSync(path.join(tmp, blocker), 'utf8')).toBe('mine');
   });
 
   it('writes nothing on a dry run', async () => {

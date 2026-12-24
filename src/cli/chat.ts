@@ -56,6 +56,15 @@ function chosenProvider(name: string | undefined): ChatProvider {
   return found;
 }
 
+/** Refuses a target with a file where one of its folders should be, which could only fail half way. */
+function assertFolders(root: string, file: string) {
+  for (let folder = path.posix.dirname(file); folder !== '.'; folder = path.posix.dirname(folder)) {
+    const place = path.join(root, folder);
+    if (fs.existsSync(place) && !fs.statSync(place).isDirectory())
+      throw new SheetError(`Cannot create ${printable(file)}: ${printable(folder)} is a file, not a folder.`);
+  }
+}
+
 /** Writes the chat function for this project, never over a file that exists. */
 export function runChat(project: Project, opts: { provider?: string; dryRun?: boolean; log: (line: string) => void }) {
   const { log, dryRun } = opts;
@@ -66,6 +75,7 @@ export function runChat(project: Project, opts: { provider?: string; dryRun?: bo
   const shown = printable(file);
   if (fs.existsSync(target)) log(`  kept     ${shown}`);
   else {
+    assertFolders(project.root, file);
     if (!dryRun) {
       assertWritable(project.root, target);
       fs.mkdirSync(path.dirname(target), { recursive: true });
