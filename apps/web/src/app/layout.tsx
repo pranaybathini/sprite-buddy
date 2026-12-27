@@ -13,6 +13,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: 'Sprite Buddy, an animated chat buddy for any website', template: '%s · Sprite Buddy' },
   description: site.description,
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48', type: 'image/x-icon' },
+      { url: '/icon.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+    ],
+    apple: { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+  },
   alternates: { canonical: './' },
   openGraph: { type: 'website', siteName: 'Sprite Buddy', title: 'Sprite Buddy, an animated chat buddy for any website', description: site.description, images: ['/img/og.png'] },
   twitter: { card: 'summary_large_image', images: ['/img/og.png'] },
