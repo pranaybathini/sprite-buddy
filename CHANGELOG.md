@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The website now provides a multi-size favicon at a stable URL.
+
 ## 0.2.0 (2026-12-24)
 
 The buddy can now chat, if you connect it to a model of your own, the page search has a new design, and the
